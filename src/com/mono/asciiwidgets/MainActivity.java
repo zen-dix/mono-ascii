@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private TextView btnClockTz2;
     private LinearLayout rowDistroPills;
     private TextView btnScanlines;
+    private TextView btnCavaFft;
     private TextView btnCheckUpdate;
     private UpdateManager.ReleaseInfo pendingRelease;
 
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
         btnClock24h = findViewById(R.id.btn_clock_24h);
         btnClockTz2 = findViewById(R.id.btn_clock_tz2);
         btnScanlines = findViewById(R.id.btn_scanlines);
+        btnCavaFft = findViewById(R.id.btn_cava_fft);
         btnCheckUpdate = findViewById(R.id.btn_check_update);
 
         loadFields();
@@ -79,6 +81,7 @@ public class MainActivity extends Activity {
         wireActions();
         renderGallery();
         checkForUpdates(true);
+        startCavaIfPinned();
 
         if (Prefs.getGithubLastSync(this) == 0L || Prefs.getWeatherLastSync(this) == 0L) {
             tvStatus.setText("INITIAL SYNC // GITHUB + WEATHER...");
@@ -98,10 +101,32 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void startCavaIfPinned() {
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(this);
+            int[] ids = mgr.getAppWidgetIds(new ComponentName(this, NowPlayingWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                android.content.Intent svc = new android.content.Intent(this, CavaService.class);
+                svc.setAction(CavaService.ACTION_START);
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+                else startService(svc);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         updateToggleLabels();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 1001) {
+            updateToggleLabels();
+            startCavaIfPinned();
+        }
     }
 
     private void loadFields() {
@@ -126,12 +151,19 @@ public class MainActivity extends Activity {
         btnScanlines.setText("CRT: " + (crt ? "ON" : "OFF"));
         btnScanlines.setBackgroundColor(crt ? 0xFFFAFAFA : 0xFF1A1A1E);
         btnScanlines.setTextColor(crt ? 0xFF09090B : 0xFFFAFAFA);
+
+        boolean fftOk = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        btnCavaFft.setText(fftOk ? "CAVA: FFT" : "CAVA: GRANT");
+        btnCavaFft.setBackgroundColor(fftOk ? 0xFFFAFAFA : 0xFF1A1A1E);
+        btnCavaFft.setTextColor(fftOk ? 0xFF09090B : 0xFFFAFAFA);
+
         if (pendingRelease != null && pendingRelease.hasUpdate) {
-            btnCheckUpdate.setText("↓ UPDATE " + pendingRelease.latestTag);
+            btnCheckUpdate.setText("↓ " + pendingRelease.latestTag);
             btnCheckUpdate.setBackgroundColor(0xFFFAFAFA);
             btnCheckUpdate.setTextColor(0xFF09090B);
         } else {
-            btnCheckUpdate.setText("↻ v" + UpdateManager.getCurrentVersion(this) + " CHECK");
+            btnCheckUpdate.setText("↻ v" + UpdateManager.getCurrentVersion(this));
             btnCheckUpdate.setBackgroundColor(0xFF1A1A1E);
             btnCheckUpdate.setTextColor(0xFFFAFAFA);
         }
@@ -300,6 +332,19 @@ public class MainActivity extends Activity {
             updateToggleLabels();
             renderGallery();
             WidgetUpdater.refreshAll(this, false);
+        });
+
+        btnCavaFft.setOnClickListener(v -> {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, 1001);
+            } else {
+                android.content.Intent svc = new android.content.Intent(this, CavaService.class);
+                svc.setAction(CavaService.ACTION_START);
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+                else startService(svc);
+                Toast.makeText(this, "CAVA FFT Engine Active (~22 FPS)", Toast.LENGTH_SHORT).show();
+            }
         });
 
         btnCheckUpdate.setOnClickListener(v -> {

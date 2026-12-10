@@ -26,8 +26,8 @@ echo "[2/6] Linking resources & generating R.java..."
   --java "$BUILD/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 35 \
-  --version-code 5 \
-  --version-name "1.4.0" \
+  --version-code 6 \
+  --version-name "1.5.0" \
   -o "$BUILD/linked_proto.apk" \
   "$BUILD"/res_flat/*.flat
 
@@ -37,8 +37,8 @@ echo "[2/6] Linking resources & generating R.java..."
   --manifest "$ROOT/AndroidManifest.xml" \
   --min-sdk-version 26 \
   --target-sdk-version 35 \
-  --version-code 5 \
-  --version-name "1.4.0" \
+  --version-code 6 \
+  --version-name "1.5.0" \
   -o "$BUILD/base.apk" \
   "$BUILD"/res_flat/*.flat
 
@@ -105,7 +105,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -dname "CN=MONO ASCII, OU=Studio, O=MonoAscii, L=Earth, S=NA, C=US"
 fi
 
-FINAL_APK="$BUILD/out/mono-ascii-widgets-v1.4.apk"
+FINAL_APK="$BUILD/out/mono-ascii-widgets-v1.5.apk"
 "$JAVA" -jar "$APKSIGNER_JAR" sign \
   --ks "$KEYSTORE" \
   --ks-pass pass:android \

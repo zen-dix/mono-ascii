@@ -138,27 +138,41 @@
                     android:id="@+id/btn_scanlines"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="1"
+                    android:layout_weight="0.85"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="CRT: OFF"
                     android:textColor="@color/mono_ink"
-                    android:textSize="10.5sp"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_cava_fft"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1.05"
+                    android:layout_marginStart="6dp"
+                    android:background="@color/mono_surface_elevated"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:text="CAVA: FFT"
+                    android:textColor="@color/mono_ink"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btn_check_update"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="1.3"
+                    android:layout_weight="1.15"
                     android:layout_marginStart="6dp"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
-                    android:text="↻ CHECK UPDATE"
+                    android:text="↻ UPDATE"
                     android:textColor="@color/mono_ink"
-                    android:textSize="10.5sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
