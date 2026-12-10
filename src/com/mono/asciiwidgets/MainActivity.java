@@ -350,8 +350,8 @@ public class MainActivity extends Activity {
                 BtopWidgetProvider.render(this, 320, 148, false), 320, 148);
         addPreviewCard("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO", FastfetchWidgetProvider.class,
                 FastfetchWidgetProvider.render(this, 320, 152), 320, 152);
-        addPreviewCard("CAVA AUDIO [4×2 / 2×2]", "NOW_PLAYING TRACK + SPECTRUM VISUALIZER", NowPlayingWidgetProvider.class,
-                NowPlayingWidgetProvider.render(this, 320, 148), 320, 148);
+        addPreviewCard("CAVA VISUALIZER [4×2 / 2×1]", "PURE LINUX CAVA BARS · REACTS TO SOUND", NowPlayingWidgetProvider.class,
+                NowPlayingWidgetProvider.render(this, 320, 120), 320, 120);
         addPreviewCard("NETSTAT & PING [4×2 / 2×2]", "LOCAL IP · VPN/PROXY · TAP PING 1.1.1.1", NetstatWidgetProvider.class,
                 NetstatWidgetProvider.render(this, 320, 138), 320, 138);
         addPreviewCard("ACTION TOGGLE [2×2]", "INTERACTIVE [ON/OFF] TORCH / WI-FI / TERMUX", ToggleWidgetProvider.class,

@@ -35,7 +35,7 @@ Pure **vibecode** experiment — built directly on-device with zero external lib
 
 - **Btop / Htop Monitor** (`4×2`, `2×2`) — per-core CPU bars, RAM, battery temp & live `RX/TX` KB/s sparklines
 - **Mini Fastfetch** (`4×2`, `2×2`) — selectable ASCII logos (`Android`, `Arch`, `Nix`, `Void`, `Gentoo`) + device specs
-- **Cava Audio** (`4×2`, `2×2`) — `$ cava --track "..."` + full-width CAVA spectrum visualizer
+- **Cava Bars** (`4×2`, `2×1`) — pure Linux-style animated vertical audio bars reacting to device sound (zero text/buttons)
 - **Netstat & Ping** (`4×2`, `2×2`) — local IPv4, network type, VPN/proxy status & tap-to-ping `1.1.1.1`
 - **Action Toggle** (`2×2`) — `[ON/OFF]` switch for Torch, Wi-Fi Panel or launching Termux
 - **Game of Life** (`2×2`) & **Entropy RNG** (`2×2`) — interactive Conway automaton (`[STEP] [SEED]`) & `D20 / COIN / HEX32`
@@ -57,7 +57,7 @@ Pure **vibecode** experiment — built directly on-device with zero external lib
 
 ## Install / Build
 
-- **Install:** grab `mono-ascii-widgets-v1.3.apk` from [Releases](https://github.com/zen-dix/mono-ascii/releases) (`Android 8.0+`, `API 26–35`).
+- **Install:** grab `mono-ascii-widgets-v1.4.apk` from [Releases](https://github.com/zen-dix/mono-ascii/releases) (`Android 8.0+`, `API 26–35`).
 - **Build:**
   ```bash
   bash build.sh

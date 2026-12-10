@@ -56,8 +56,8 @@
     <string name="widget_btop_name">Btop Monitor [ASCII]</string>
     <string name="widget_btop_desc">Live btop/htop per-core CPU graphs, RAM, temp &amp; RX/TX KB/s</string>
 
-    <string name="widget_np_name">Cava Audio [ASCII]</string>
-    <string name="widget_np_desc">Console now_playing track display with full-width CAVA spectrum visualizer</string>
+    <string name="widget_np_name">Cava Bars [ASCII]</string>
+    <string name="widget_np_desc">Pure Linux-style CAVA vertical audio bars reacting to device sound</string>
 
     <string name="widget_netstat_name">Netstat &amp; Ping [ASCII]</string>
     <string name="widget_netstat_desc">Local IP, network type, VPN/proxy status &amp; tap-to-ping 1.1.1.1</string>
