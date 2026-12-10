@@ -82,17 +82,21 @@ public class CounterWidgetProvider extends BaseAsciiWidgetProvider {
         int val = Prefs.getCounterValue(ctx);
         AsciiDraw.drawHeader(sf, "CNT // " + label, "±1");
 
-        Paint numP = AsciiDraw.monoPaint((dpW < 200 ? 34f : 40f) * s, pal.inkPrimary, true);
+        float bodyTop = 34f * s;
+        float btnTop = sf.h - 34f * s;
+        float bodyH = Math.max(34f * s, btnTop - bodyTop);
+
+        float numSize = Math.min(dpW < 200 ? 32f : 40f, bodyH / s * 0.52f) * s;
+        Paint numP = AsciiDraw.monoPaint(numSize, pal.inkPrimary, true);
         numP.setTextAlign(Paint.Align.CENTER);
-        c.drawText(String.format(Locale.US, "%04d", val), sf.w * 0.5f, 74f * s, numP);
+        c.drawText(String.format(Locale.US, "%04d", val), sf.w * 0.5f, bodyTop + bodyH * 0.54f, numP);
 
         float modFrac = (val % 10) / 10f;
         if (val > 0 && val % 10 == 0) modFrac = 1f;
-        AsciiDraw.drawSegmentedBar(c, padX, 86f * s, sf.w - padX * 2f, 6.5f * s, modFrac, 10, pal);
+        AsciiDraw.drawSegmentedBar(c, padX, bodyTop + bodyH * 0.72f, sf.w - padX * 2f, 5.5f * s, modFrac, 10, pal);
 
         // Control pills matching widget_counter.xml weights (1.0, 0.7, 1.3)
-        float btnTop = sf.h - 36f * s;
-        float btnBot = sf.h - 10f * s;
+        float btnBot = sf.h - 8f * s;
         float innerW = sf.w - 20f * s;
         float w1 = innerW * (1.0f / 3.0f);
         float w2 = innerW * (0.7f / 3.0f);

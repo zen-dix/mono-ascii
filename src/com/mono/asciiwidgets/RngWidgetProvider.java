@@ -57,10 +57,7 @@ public class RngWidgetProvider extends BaseAsciiWidgetProvider {
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
             int[] ids = mgr.getAppWidgetIds(new ComponentName(context, RngWidgetProvider.class));
             if (ids != null && ids.length > 0) {
-                Intent i = new Intent(context, RngWidgetProvider.class);
-                i.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                context.sendBroadcast(i);
+                updateAsync(context, mgr, ids, false);
             }
         }
     }
@@ -80,17 +77,21 @@ public class RngWidgetProvider extends BaseAsciiWidgetProvider {
         String out = Prefs.getRngOutput(ctx);
         AsciiDraw.drawHeader(sf, "RNG // " + mode, "ENTROPY");
 
-        float fontSize = out.length() > 5 ? 19f * s : (out.length() > 3 ? 24f * s : 36f * s);
+        float bodyTop = 34f * s;
+        float btnTop = sf.h - 34f * s;
+        float bodyH = Math.max(34f * s, btnTop - bodyTop);
+
+        float baseSize = out.length() > 5 ? 18f : (out.length() > 3 ? 23f : 34f);
+        float fontSize = Math.min(baseSize, bodyH / s * 0.52f) * s;
         Paint op = AsciiDraw.monoPaint(fontSize, pal.inkPrimary, true);
         op.setTextAlign(Paint.Align.CENTER);
-        c.drawText(out, sf.w * 0.5f, 76f * s, op);
+        c.drawText(out, sf.w * 0.5f, bodyTop + bodyH * 0.54f, op);
 
-        Paint sub = AsciiDraw.monoPaint(7.8f * s, pal.inkMuted, false);
+        Paint sub = AsciiDraw.monoPaint(7.4f * s, pal.inkMuted, false);
         sub.setTextAlign(Paint.Align.CENTER);
-        c.drawText("TAP BELOW TO ROLL", sf.w * 0.5f, 95f * s, sub);
+        c.drawText("TAP BELOW TO ROLL", sf.w * 0.5f, bodyTop + bodyH * 0.84f, sub);
 
-        float btnTop = sf.h - 36f * s;
-        float btnBot = sf.h - 10f * s;
+        float btnBot = sf.h - 8f * s;
         float bw = (sf.w - 20f * s) / 3f;
         float x1 = 10f * s;
         drawBtn(c, x1 + 2f * s, btnTop, x1 + bw - 2f * s, btnBot, "D20", "D20".equals(mode), s, pal);

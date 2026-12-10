@@ -9,12 +9,13 @@
 ```
 
 ![Vibecoded](https://img.shields.io/badge/100%25-Vibecoded-09090B?style=flat-square)
-![Platform](https://img.shields.io/badge/Android-8.0%2B%20(OneUI)-18181B?style=flat-square)
+![Platform](https://img.shields.io/badge/Android-8.0%2B%20(All%20ROMs)-18181B?style=flat-square)
 ![Widgets](https://img.shields.io/badge/Widgets-23-27272A?style=flat-square)
+![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only-09090B?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-09090B?style=flat-square)
 
-**Modern monochrome ASCII widgets for Android / Samsung OneUI.**  
-Pure **vibecode** experiment — built and compiled directly on-device with zero external libraries or Gradle bloat (`aapt2` + `javac` + `d8` + `apksigner`).
+**Modern monochrome ASCII widgets for Android** (OneUI, HyperOS/MIUI, ColorOS, Pixel, AOSP).  
+Pure **vibecode** experiment — built directly on-device with zero external libraries, zero Gradle bloat, and **only `INTERNET` + `ACCESS_NETWORK_STATE` permissions**.
 
 ---
 
@@ -32,12 +33,12 @@ Pure **vibecode** experiment — built and compiled directly on-device with zero
 
 ## Widgets (23)
 
-- **Btop / Htop Monitor** (`4×2`, `2×2`) — per-core CPU frequency bars, RAM, battery temp & live `RX/TX` KB/s sparklines
-- **Mini Fastfetch** (`4×2`, `2×2`) — selectable Linux/OS ASCII logos (`Android`, `Arch`, `NixOS`, `Debian`, `Ubuntu`, `Gentoo`, `Void`, `Tux`) + device specs
-- **Terminal Audio** (`4×2`) — `$ now_playing --track "..."` + `[====>-----]` progress, ASCII equalizer & `[<<] [||] [>>]`
+- **Btop / Htop Monitor** (`4×2`, `2×2`) — per-core CPU bars, RAM, battery temp & live `RX/TX` KB/s sparklines
+- **Mini Fastfetch** (`4×2`, `2×2`) — selectable ASCII logos (`Android`, `Arch`, `Nix`, `Void`, `Gentoo`) + device specs
+- **Cava Audio** (`4×2`, `2×2`) — `$ cava --track "..."` + full-width CAVA spectrum visualizer
 - **Netstat & Ping** (`4×2`, `2×2`) — local IPv4, network type, VPN/proxy status & tap-to-ping `1.1.1.1`
-- **Action Toggle** (`2×2`) — `[ON/OFF]` switch for Flashlight, Do Not Disturb or launching Termux
-- **Game of Life** (`2×2`) & **Entropy RNG** (`2×2`) — interactive Conway cellular automaton (`[STEP] [SEED]`) & `D20 / COIN / HEX32`
+- **Action Toggle** (`2×2`) — `[ON/OFF]` switch for Torch, Wi-Fi Panel or launching Termux
+- **Game of Life** (`2×2`) & **Entropy RNG** (`2×2`) — interactive Conway automaton (`[STEP] [SEED]`) & `D20 / COIN / HEX32`
 - **GitHub Contributions** (`2×1`, `4×2`, `4×3`) — live commit heatmap, streak & monthly cadence (no API key)
 - **Weather** (`2×1` mini & `4×2` full) — Open-Meteo ASCII sky art, telemetry & 12h sparkline
 - **System Telemetry** (`4×2`, resizable) — 5 live bars: `BAT`, `RAM`, `DSK`, `CPU`, `VOL`
@@ -46,16 +47,17 @@ Pure **vibecode** experiment — built and compiled directly on-device with zero
 
 ---
 
-## Themes & FX
+## Themes, FX & Updates
 
-- **Themes:** `AUTO` (OneUI Dark/Light) · `OLED` · `PAPER` · `GLASS`
+- **Themes:** `AUTO` (Dark/Light) · `OLED` · `PAPER` · `GLASS`
 - **ASCII Scales:** `░▒▓█` · `.:+*#` · `·∘○●` · **CRT Scanlines FX:** `ON / OFF`
+- **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases and downloads new APKs via system `DownloadManager`.
 
 ---
 
 ## Install / Build
 
-- **Install:** grab `mono-ascii-widgets-v1.2.apk` from Releases (`Android 8.0+`, `API 26–35`).
+- **Install:** grab `mono-ascii-widgets-v1.3.apk` from [Releases](https://github.com/zen-dix/mono-ascii/releases) (`Android 8.0+`, `API 26–35`).
 - **Build:**
   ```bash
   bash build.sh

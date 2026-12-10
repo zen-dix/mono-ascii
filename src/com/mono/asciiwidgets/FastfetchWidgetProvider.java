@@ -25,30 +25,22 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         return render(ctx, dpW, dpH);
     }
 
-    private static String getOneUiVersion() {
-        try {
-            Class<?> sp = Class.forName("android.os.SystemProperties");
-            String v = (String) sp.getMethod("get", String.class, String.class)
-                    .invoke(null, "ro.build.version.oneui", "");
-            if (v != null && !v.isEmpty()) {
-                int code = Integer.parseInt(v.trim());
-                if (code > 10000) {
-                    int maj = code / 10000;
-                    int min = (code % 10000) / 100;
-                    return "OneUI " + maj + "." + min;
-                }
-            }
-        } catch (Throwable ignored) {}
-        return null;
+    private static String getOemTag() {
+        String mfg = Build.MANUFACTURER != null ? Build.MANUFACTURER.trim() : "";
+        if (mfg.equalsIgnoreCase("samsung")) return "OneUI";
+        if (mfg.equalsIgnoreCase("xiaomi") || mfg.equalsIgnoreCase("redmi") || mfg.equalsIgnoreCase("poco")) return "HyperOS";
+        if (mfg.equalsIgnoreCase("oneplus") || mfg.equalsIgnoreCase("oppo") || mfg.equalsIgnoreCase("realme")) return "ColorOS";
+        if (mfg.equalsIgnoreCase("google")) return "Pixel";
+        return mfg.isEmpty() ? null : mfg;
     }
 
     public static final String[] DISTRO_NAMES = {
-        "ANDROID", "ARCH", "NIXOS", "DEBIAN", "UBUNTU", "GENTOO", "VOID", "TUX"
+        "ANDROID", "ARCH", "NIX", "VOID", "GENTOO"
     };
 
     private static String[] getLogoFor(int idx) {
         switch (Math.abs(idx) % DISTRO_NAMES.length) {
-            case 1: // ARCH
+            case 1: // ARCH LINUX
                 return new String[] {
                     "    /\\    ",
                     "   /  \\   ",
@@ -56,43 +48,32 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
                     " /      \\ ",
                     "/   ,,   \\",
                     "/  |  |  \\",
-                    "/_-'  '-_\\",
+                    "/_-'' ''-\\",
                     "          "
                 };
             case 2: // NIXOS
                 return new String[] {
-                    " \\\\  \\\\// ",
-                    "==\\\\//\\\\  ",
-                    " //\\\\//\\\\ ",
-                    "//  \\\\  \\\\",
-                    "\\\\  //  //",
-                    " \\\\//\\\\// ",
-                    "  //\\\\//==",
-                    " //\\\\  \\\\ "
-                };
-            case 3: // DEBIAN
-                return new String[] {
-                    "  ,g$$$P. ",
-                    " ,$$P\"    ",
-                    ",$$'  ,.  ",
-                    "$$   `\"'  ",
-                    "`$$.      ",
-                    " `$$b     ",
-                    "   `\"Y$b. ",
-                    "      `\"  "
-                };
-            case 4: // UBUNTU
-                return new String[] {
-                    "     _    ",
-                    " ---(_)   ",
-                    "_/  --- \\ ",
-                    "(_) |   | ",
-                    " \\  --- _/",
-                    " ---(_)   ",
-                    "     -    ",
+                    " \\\\  \\\\ //",
+                    "==\\\\__\\/  ",
+                    "  //   \\\\ ",
+                    "==/     \\=",
+                    "  \\\\   // ",
+                    "  /\\\\__\\\\=",
+                    " // \\\\  \\\\",
                     "          "
                 };
-            case 5: // GENTOO
+            case 3: // VOID LINUX
+                return new String[] {
+                    "  ______  ",
+                    " / ____ \\ ",
+                    "/ / __ \\ \\",
+                    "| |/  \\| |",
+                    "| |\\__/  |",
+                    " \\ \\____/ ",
+                    "  \\____/  ",
+                    "          "
+                };
+            case 4: // GENTOO
                 return new String[] {
                     "  .vir.   ",
                     " d$$$$$b  ",
@@ -103,36 +84,14 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
                     " `Y$$$$P' ",
                     "   `\"\"'   "
                 };
-            case 6: // VOID
-                return new String[] {
-                    "  ______  ",
-                    " / ____ \\ ",
-                    "/ / __ \\ \\",
-                    "| |(__)| |",
-                    "\\ \\____/ /",
-                    " \\______/ ",
-                    "  \\____/  ",
-                    "          "
-                };
-            case 7: // TUX
-                return new String[] {
-                    "   .--.   ",
-                    "  |o_o |  ",
-                    "  |:_/ |  ",
-                    " //   \\ \\ ",
-                    "(|     | )",
-                    "/'\\_   _/`",
-                    "\\___)=(___",
-                    "          "
-                };
-            default: // ANDROID / MONO
+            default: // ANDROID
                 return new String[] {
                     "  \\    /  ",
                     " .------. ",
                     "/  o  o  \\",
                     "|========|",
-                    "| MONO// |",
-                    "| ASCII  |",
+                    "|  MONO  |",
+                    "|  DROID |",
                     " \\______/ ",
                     "  ||  ||  "
                 };
@@ -149,8 +108,8 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         String model = Build.MODEL != null ? Build.MODEL.replace(" ", "") : "ANDROID";
         String userHost = "root@" + AsciiDraw.ellipsize(model.toLowerCase(Locale.US), 12);
 
-        String oneUi = getOneUiVersion();
-        String osStr = "Android " + Build.VERSION.RELEASE + (oneUi != null ? " · " + oneUi : " · API " + Build.VERSION.SDK_INT);
+        String oem = getOemTag();
+        String osStr = "Android " + Build.VERSION.RELEASE + (oem != null ? " · " + oem : " · API " + Build.VERSION.SDK_INT);
         String kerStr = "Linux " + AsciiDraw.ellipsize(System.getProperty("os.version", "6.x"), 14);
 
         String soc = Build.HARDWARE;

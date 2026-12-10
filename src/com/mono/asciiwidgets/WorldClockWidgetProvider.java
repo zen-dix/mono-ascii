@@ -81,10 +81,10 @@ public class WorldClockWidgetProvider extends BaseAsciiWidgetProvider {
             int diffH = Math.round((tz.getOffset(now.getTime()) - localOffset) / 3600000f);
             String diffStr = (diffH == 0) ? "0H" : ((diffH > 0 ? "+" : "") + diffH + "H");
 
-            c.drawText(labels[i] + " " + icon, cx, cy + 12f * s, lblP);
-            c.drawText(tFmt.format(now), cx, cy + (fourCols ? 38f : 31f) * s, timeP);
+            c.drawText(labels[i] + " " + icon, cx, cy + rowH * 0.24f, lblP);
+            c.drawText(tFmt.format(now), cx, cy + rowH * (fourCols ? 0.62f : 0.64f), timeP);
             c.drawText(dFmt.format(now).toUpperCase(Locale.US) + " · " + diffStr,
-                    cx, cy + (fourCols ? 54f : 43f) * s, subP);
+                    cx, cy + rowH * (fourCols ? 0.86f : 0.90f), subP);
         }
 
         return sf.bitmap;

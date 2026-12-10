@@ -143,13 +143,18 @@ public class FocusWidgetProvider extends BaseAsciiWidgetProvider {
         long ss = totalSec % 60L;
         String timeStr = String.format(Locale.US, "%02d:%02d", mm, ss);
 
-        Paint timeP = AsciiDraw.monoPaint((dpW < 200 ? 28f : 34f) * s, pal.inkPrimary, true);
+        float bodyTop = 34f * s;
+        float btnTop = sf.h - 34f * s;
+        float bodyH = Math.max(36f * s, btnTop - bodyTop);
+
+        float tSize = Math.min(dpW < 200 ? 27f : 34f, bodyH / s * 0.42f) * s;
+        Paint timeP = AsciiDraw.monoPaint(tSize, pal.inkPrimary, true);
         timeP.setTextAlign(Paint.Align.CENTER);
-        c.drawText(timeStr, sf.w * 0.5f, 66f * s, timeP);
+        c.drawText(timeStr, sf.w * 0.5f, bodyTop + bodyH * 0.44f, timeP);
 
         // Progress bar
         float elapsedFrac = 1f - (remMs / (float) Math.max(1L, totalMs));
-        AsciiDraw.drawSegmentedBar(c, padX, 77f * s, sf.w - padX * 2f, 7f * s, elapsedFrac, 16, pal);
+        AsciiDraw.drawSegmentedBar(c, padX, bodyTop + bodyH * 0.56f, sf.w - padX * 2f, 5.5f * s, elapsedFrac, 16, pal);
 
         // Session dots
         StringBuilder sessSb = new StringBuilder("SESS ");
@@ -157,13 +162,12 @@ public class FocusWidgetProvider extends BaseAsciiWidgetProvider {
             sessSb.append(i < (sessions % 4) || (sessions > 0 && sessions % 4 == 0) ? "● " : "○ ");
         }
         if (sessions >= 4) sessSb.append("×").append(sessions);
-        Paint sp = AsciiDraw.monoPaint(8f * s, pal.inkMuted, false);
+        Paint sp = AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, false);
         sp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(sessSb.toString().trim(), sf.w * 0.5f, 99f * s, sp);
+        c.drawText(sessSb.toString().trim(), sf.w * 0.5f, bodyTop + bodyH * 0.86f, sp);
 
         // Bottom control pills matching widget_focus.xml weights (1.4, 0.8, 1.0)
-        float btnTop = sf.h - 36f * s;
-        float btnBot = sf.h - 10f * s;
+        float btnBot = sf.h - 8f * s;
         float innerW = sf.w - 20f * s;
         float w1 = innerW * (1.4f / 3.2f);
         float w2 = innerW * (0.8f / 3.2f);

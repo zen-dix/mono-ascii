@@ -72,7 +72,7 @@ public final class ThemePalette {
                     0x6652525B,
                     0xFFFAFAFA,
                     0xFFD4D4D8,
-                    0xFF71717A,
+                    0xFF8A8A94,
                     new int[] { 0x5527272A, 0xFF52525B, 0xFF8A8A93, 0xFFD4D4D8, 0xFFFFFFFF },
                     glyphs,
                     false
@@ -84,7 +84,7 @@ public final class ThemePalette {
                     0xFF27272A,
                     0xFFFAFAFA,
                     0xFFA1A1AA,
-                    0xFF52525B,
+                    0xFF787882,
                     new int[] { 0xFF18181B, 0xFF3F3F46, 0xFF71717A, 0xFFB4B4BC, 0xFFFAFAFA },
                     glyphs,
                     false

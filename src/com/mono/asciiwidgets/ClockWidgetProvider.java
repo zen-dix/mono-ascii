@@ -31,8 +31,12 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
         rv.setCharSequence(R.id.clock_time, "setFormat24Hour", fmt);
         rv.setCharSequence(R.id.clock_time, "setFormat12Hour", fmt);
 
-        float timeSize = (dpW < 200 || dpH < 90) ? 28f : 40f;
+        float timeSize = (dpW < 200 || dpH < 90) ? 26f : 40f;
         rv.setTextViewTextSize(R.id.clock_time, TypedValue.COMPLEX_UNIT_SP, timeSize);
+        rv.setViewVisibility(R.id.clock_date, dpH < 85 ? android.view.View.GONE : android.view.View.VISIBLE);
+        float d = ctx.getResources().getDisplayMetrics().density;
+        rv.setViewPadding(R.id.clock_live_overlay, Math.round(18 * d), Math.round((dpH < 85 ? 24 : 30) * d),
+                Math.round(18 * d), Math.round(10 * d));
     }
 
     @Override

@@ -63,13 +63,12 @@ public class WeatherWidgetProvider extends BaseAsciiWidgetProvider {
             // Center: Big Temp + Telemetry
             float midX = padX + 76f * s;
             Paint tempP = AsciiDraw.monoPaint(33f * s, pal.inkPrimary, true);
-            String tempStr = String.format(Locale.US, "%+.0f°", temp).replace("+", "");
-            c.drawText(tempStr, midX, 66f * s, tempP);
+            c.drawText(Math.round(temp) + "°", midX, 66f * s, tempP);
 
             Paint metaP = AsciiDraw.monoPaint(8.5f * s, pal.inkSecondary, false);
-            c.drawText(String.format(Locale.US, "FEELS %.0f° · H %d%%", feels, w.humidity), midX, 84f * s, metaP);
-            c.drawText(String.format(Locale.US, "WIND  %.0f km/h", w.windKmh), midX, 97f * s, metaP);
-            c.drawText(String.format(Locale.US, "L %.0f° / H %.0f°", minT, maxT), midX, sf.h - 12f * s, metaP);
+            c.drawText(String.format(Locale.US, "FEELS %d° · H %d%%", Math.round(feels), w.humidity), midX, 84f * s, metaP);
+            c.drawText(String.format(Locale.US, "WIND  %d km/h", Math.round(w.windKmh)), midX, 97f * s, metaP);
+            c.drawText(String.format(Locale.US, "L %d° / H %d°", Math.round(minT), Math.round(maxT)), midX, sf.h - 12f * s, metaP);
 
             // Right: 12h Monochrome Sparkline
             float sparkX = Math.max(midX + 108f * s, sf.w * 0.63f);
@@ -92,13 +91,14 @@ public class WeatherWidgetProvider extends BaseAsciiWidgetProvider {
 
             Paint tempP = AsciiDraw.monoPaint(28f * s, pal.inkPrimary, true);
             tempP.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(String.format(Locale.US, "%.0f°", temp), sf.w - padX, 68f * s, tempP);
+            c.drawText(Math.round(temp) + "°", sf.w - padX, 68f * s, tempP);
 
             Paint condP = AsciiDraw.monoPaint(8.5f * s, pal.inkPrimary, true);
             c.drawText(cond, padX, sf.h - 26f * s, condP);
 
             Paint metaP = AsciiDraw.monoPaint(8f * s, pal.inkMuted, false);
-            c.drawText(String.format(Locale.US, "H:%d%%  W:%.0f  %.0f/%.0f°", w.humidity, w.windKmh, minT, maxT),
+            c.drawText(String.format(Locale.US, "H:%d%%  W:%d  %d/%d°",
+                    w.humidity, Math.round(w.windKmh), Math.round(minT), Math.round(maxT)),
                     padX, sf.h - 12f * s, metaP);
         }
         return sf.bitmap;

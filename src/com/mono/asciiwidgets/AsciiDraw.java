@@ -29,14 +29,14 @@ public final class AsciiDraw {
 
     public static Surface create(Context ctx, int dpWidth, int dpHeight) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.5f, Math.min(density, 2.75f));
+        float s = Math.max(1.25f, Math.min(density, 2.25f));
         int pxW = Math.max(120, Math.round(dpWidth * s));
-        int pxH = Math.max(80, Math.round(dpHeight * s));
+        int pxH = Math.max(72, Math.round(dpHeight * s));
 
-        // Guard RemoteViews Binder memory limit (~6MB max bitmap safely)
+        // Safe Binder IPC cap (~1.9 MB ARGB_8888) across MIUI/HyperOS/ColorOS/OneUI
         long pixels = (long) pxW * pxH;
-        if (pixels > 1_400_000L) {
-            float factor = (float) Math.sqrt(1_400_000.0 / pixels);
+        if (pixels > 480_000L) {
+            float factor = (float) Math.sqrt(480_000.0 / pixels);
             pxW = Math.round(pxW * factor);
             pxH = Math.round(pxH * factor);
             s *= factor;

@@ -365,7 +365,7 @@ public final class Prefs {
 
     // --- Toggle Action Widget ---
     public static final int TOGGLE_TORCH = 0;
-    public static final int TOGGLE_DND = 1;
+    public static final int TOGGLE_WIFI = 1;
     public static final int TOGGLE_TERMUX = 2;
 
     public static int getToggleMode(Context ctx) { return sp(ctx).getInt("toggle_mode", TOGGLE_TORCH); }

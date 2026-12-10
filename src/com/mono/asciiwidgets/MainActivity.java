@@ -41,9 +41,10 @@ public class MainActivity extends Activity {
     private TextView btnWxUnit;
     private TextView btnClock24h;
     private TextView btnClockTz2;
-    private TextView btnDistroCycle;
+    private LinearLayout rowDistroPills;
     private TextView btnScanlines;
-    private TextView btnMediaPerm;
+    private TextView btnCheckUpdate;
+    private UpdateManager.ReleaseInfo pendingRelease;
 
     private static final String[] TZ_CYCLE = {
         "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
@@ -57,6 +58,7 @@ public class MainActivity extends Activity {
         tvStatus = findViewById(R.id.tv_status);
         rowThemePills = findViewById(R.id.row_theme_pills);
         rowStylePills = findViewById(R.id.row_style_pills);
+        rowDistroPills = findViewById(R.id.row_distro_pills);
         galleryContainer = findViewById(R.id.gallery_container);
         wxResultsContainer = findViewById(R.id.wx_results_container);
         etGithubUser = findViewById(R.id.et_github_user);
@@ -69,14 +71,14 @@ public class MainActivity extends Activity {
         btnWxUnit = findViewById(R.id.btn_wx_unit);
         btnClock24h = findViewById(R.id.btn_clock_24h);
         btnClockTz2 = findViewById(R.id.btn_clock_tz2);
-        btnDistroCycle = findViewById(R.id.btn_distro_cycle);
         btnScanlines = findViewById(R.id.btn_scanlines);
-        btnMediaPerm = findViewById(R.id.btn_media_perm);
+        btnCheckUpdate = findViewById(R.id.btn_check_update);
 
         loadFields();
         buildOptionPills();
         wireActions();
         renderGallery();
+        checkForUpdates(true);
 
         if (Prefs.getGithubLastSync(this) == 0L || Prefs.getWeatherLastSync(this) == 0L) {
             tvStatus.setText("INITIAL SYNC // GITHUB + WEATHER...");
@@ -88,7 +90,7 @@ public class MainActivity extends Activity {
                     NetClient.fetchWeather(this);
                 }
                 ui.post(() -> {
-                    tvStatus.setText("ONEUI WIDGET STUDIO · SYNCED");
+                    tvStatus.setText("WIDGET STUDIO v" + UpdateManager.getCurrentVersion(this) + " · SYNCED");
                     renderGallery();
                     WidgetUpdater.refreshAll(this, false);
                 });
@@ -100,9 +102,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateToggleLabels();
-        if (MediaListenerService.isPermissionGranted(this)) {
-            MediaListenerService.syncActiveSession(this);
-        }
     }
 
     private void loadFields() {
@@ -123,14 +122,19 @@ public class MainActivity extends Activity {
         String tz = Prefs.getClockTz2(this);
         String shortTz = tz.contains("/") ? tz.substring(tz.indexOf('/') + 1).toUpperCase() : tz;
         btnClockTz2.setText("TZ2: " + shortTz);
-        int dIdx = Math.abs(Prefs.getDistroLogo(this)) % FastfetchWidgetProvider.DISTRO_NAMES.length;
-        btnDistroCycle.setText("LOGO: " + FastfetchWidgetProvider.DISTRO_NAMES[dIdx]);
         boolean crt = Prefs.isScanlines(this);
         btnScanlines.setText("CRT: " + (crt ? "ON" : "OFF"));
         btnScanlines.setBackgroundColor(crt ? 0xFFFAFAFA : 0xFF1A1A1E);
         btnScanlines.setTextColor(crt ? 0xFF09090B : 0xFFFAFAFA);
-        boolean mediaOk = MediaListenerService.isPermissionGranted(this);
-        btnMediaPerm.setText(mediaOk ? "AUDIO: OK" : "AUDIO: GRANT");
+        if (pendingRelease != null && pendingRelease.hasUpdate) {
+            btnCheckUpdate.setText("↓ UPDATE " + pendingRelease.latestTag);
+            btnCheckUpdate.setBackgroundColor(0xFFFAFAFA);
+            btnCheckUpdate.setTextColor(0xFF09090B);
+        } else {
+            btnCheckUpdate.setText("↻ v" + UpdateManager.getCurrentVersion(this) + " CHECK");
+            btnCheckUpdate.setBackgroundColor(0xFF1A1A1E);
+            btnCheckUpdate.setTextColor(0xFFFAFAFA);
+        }
     }
 
     private void buildOptionPills() {
@@ -158,6 +162,20 @@ public class MainActivity extends Activity {
                 renderGallery();
                 WidgetUpdater.refreshAll(this, false);
             }));
+        }
+
+        rowDistroPills.removeAllViews();
+        int curDistro = Math.abs(Prefs.getDistroLogo(this)) % FastfetchWidgetProvider.DISTRO_NAMES.length;
+        for (int i = 0; i < FastfetchWidgetProvider.DISTRO_NAMES.length; i++) {
+            final int idx = i;
+            TextView pill = makePill(FastfetchWidgetProvider.DISTRO_NAMES[i], i == curDistro, v -> {
+                Prefs.setDistroLogo(this, idx);
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(this, false);
+            });
+            pill.setTextSize(9.5f);
+            rowDistroPills.addView(pill);
         }
     }
 
@@ -277,14 +295,6 @@ public class MainActivity extends Activity {
             WidgetUpdater.refreshAll(this, false);
         });
 
-        btnDistroCycle.setOnClickListener(v -> {
-            int next = (Prefs.getDistroLogo(this) + 1) % FastfetchWidgetProvider.DISTRO_NAMES.length;
-            Prefs.setDistroLogo(this, next);
-            updateToggleLabels();
-            renderGallery();
-            WidgetUpdater.refreshAll(this, false);
-        });
-
         btnScanlines.setOnClickListener(v -> {
             Prefs.setScanlines(this, !Prefs.isScanlines(this));
             updateToggleLabels();
@@ -292,13 +302,14 @@ public class MainActivity extends Activity {
             WidgetUpdater.refreshAll(this, false);
         });
 
-        btnMediaPerm.setOnClickListener(v -> {
-            if (!MediaListenerService.isPermissionGranted(this)) {
-                startActivity(new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        btnCheckUpdate.setOnClickListener(v -> {
+            if (pendingRelease != null && pendingRelease.hasUpdate) {
+                boolean started = UpdateManager.enqueueDownload(this, pendingRelease);
+                Toast.makeText(this, started
+                        ? "Downloading " + pendingRelease.apkName + " to Downloads..."
+                        : "Could not start download", Toast.LENGTH_LONG).show();
             } else {
-                MediaListenerService.syncActiveSession(this);
-                Toast.makeText(this, "Media Access Active — Synced", Toast.LENGTH_SHORT).show();
-                renderGallery();
+                checkForUpdates(false);
             }
         });
 
@@ -315,17 +326,35 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void checkForUpdates(final boolean silent) {
+        if (!silent) tvStatus.setText("CHECKING GITHUB RELEASES...");
+        exec.execute(() -> {
+            UpdateManager.ReleaseInfo info = UpdateManager.checkLatest(this);
+            ui.post(() -> {
+                pendingRelease = info;
+                updateToggleLabels();
+                if (info.hasUpdate) {
+                    tvStatus.setText("UPDATE AVAILABLE: " + info.latestTag + " (TAP UPDATE)");
+                } else if (!silent) {
+                    tvStatus.setText(info.ok
+                            ? ("UP TO DATE: v" + info.currentVersion)
+                            : ("UPDATE CHECK: " + info.error));
+                }
+            });
+        });
+    }
+
     private void renderGallery() {
         galleryContainer.removeAllViews();
         addPreviewCard("BTOP // HTOP MONITOR [4×2 / 2×2]", "PER-CORE CPU · RAM · TEMP · RX/TX KB/S", BtopWidgetProvider.class,
                 BtopWidgetProvider.render(this, 320, 148, false), 320, 148);
-        addPreviewCard("MINI FASTFETCH [4×2 / 2×2]", "DISTRO ASCII LOGO · ONEUI · KERNEL · CPU", FastfetchWidgetProvider.class,
+        addPreviewCard("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO", FastfetchWidgetProvider.class,
                 FastfetchWidgetProvider.render(this, 320, 152), 320, 152);
-        addPreviewCard("TERMINAL AUDIO [4×2 / 2×2]", "NOW_PLAYING COMMAND · [<<] [||] [>>]", NowPlayingWidgetProvider.class,
-                NowPlayingWidgetProvider.render(this, 320, 140), 320, 140);
+        addPreviewCard("CAVA AUDIO [4×2 / 2×2]", "NOW_PLAYING TRACK + SPECTRUM VISUALIZER", NowPlayingWidgetProvider.class,
+                NowPlayingWidgetProvider.render(this, 320, 148), 320, 148);
         addPreviewCard("NETSTAT & PING [4×2 / 2×2]", "LOCAL IP · VPN/PROXY · TAP PING 1.1.1.1", NetstatWidgetProvider.class,
                 NetstatWidgetProvider.render(this, 320, 138), 320, 138);
-        addPreviewCard("ACTION TOGGLE [2×2]", "INTERACTIVE [ON/OFF] TORCH / DND / TERMUX", ToggleWidgetProvider.class,
+        addPreviewCard("ACTION TOGGLE [2×2]", "INTERACTIVE [ON/OFF] TORCH / WI-FI / TERMUX", ToggleWidgetProvider.class,
                 ToggleWidgetProvider.render(this, 170, 158), 170, 158);
         addPreviewCard("GAME OF LIFE [2×2]", "CONWAY ASCII CELLULAR AUTOMATON", LifeWidgetProvider.class,
                 LifeWidgetProvider.render(this, 170, 162), 170, 162);
@@ -429,15 +458,19 @@ public class MainActivity extends Activity {
     }
 
     private void pinWidget(Class<?> providerCls) {
-        AppWidgetManager mgr = AppWidgetManager.getInstance(this);
-        if (mgr.isRequestPinAppWidgetSupported()) {
-            ComponentName cn = new ComponentName(this, providerCls);
-            boolean sent = mgr.requestPinAppWidget(cn, null, null);
-            if (!sent) {
-                Toast.makeText(this, "Add from OneUI Home -> Widgets -> MONO//ASCII", Toast.LENGTH_LONG).show();
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(this);
+            if (mgr != null && mgr.isRequestPinAppWidgetSupported()) {
+                ComponentName cn = new ComponentName(this, providerCls);
+                boolean sent = mgr.requestPinAppWidget(cn, null, null);
+                if (!sent) {
+                    Toast.makeText(this, "Hold Home Screen -> Widgets -> MONO//ASCII", Toast.LENGTH_LONG).show();
+                }
+            } else {
+                Toast.makeText(this, "Hold Home Screen -> Widgets -> MONO//ASCII", Toast.LENGTH_LONG).show();
             }
-        } else {
-            Toast.makeText(this, "Long-press Home Screen -> Widgets -> MONO//ASCII", Toast.LENGTH_LONG).show();
+        } catch (Throwable ignored) {
+            Toast.makeText(this, "Hold Home Screen -> Widgets -> MONO//ASCII", Toast.LENGTH_LONG).show();
         }
     }
 

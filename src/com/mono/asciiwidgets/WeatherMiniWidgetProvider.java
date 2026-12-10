@@ -46,7 +46,7 @@ public class WeatherMiniWidgetProvider extends BaseAsciiWidgetProvider {
 
         Paint tempP = AsciiDraw.monoPaint(24f * s, pal.inkPrimary, true);
         float tempX = padX + 38f * s;
-        c.drawText(String.format(Locale.US, "%.0f°", temp), tempX, sf.h * 0.5f + 8f * s, tempP);
+        c.drawText(Math.round(temp) + "°", tempX, sf.h * 0.5f + 8f * s, tempP);
 
         float rightX = sf.w - padX;
         Paint cityP = AsciiDraw.monoPaint(8.5f * s, pal.inkPrimary, true);
@@ -56,8 +56,8 @@ public class WeatherMiniWidgetProvider extends BaseAsciiWidgetProvider {
         Paint metaP = AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, false);
         metaP.setTextAlign(Paint.Align.RIGHT);
         String meta = dpW >= 210
-                ? String.format(Locale.US, "H%d%% · %.0f/%.0f° · W%.0f", w.humidity, minT, maxT, w.windKmh)
-                : String.format(Locale.US, "%.0f/%.0f° · H%d%%", minT, maxT, w.humidity);
+                ? String.format(Locale.US, "H%d%% · %d/%d° · W%d", w.humidity, Math.round(minT), Math.round(maxT), Math.round(w.windKmh))
+                : String.format(Locale.US, "%d/%d° · H%d%%", Math.round(minT), Math.round(maxT), w.humidity);
         c.drawText(meta, rightX, sf.h * 0.5f + 10f * s, metaP);
 
         return sf.bitmap;

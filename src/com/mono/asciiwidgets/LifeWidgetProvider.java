@@ -57,10 +57,7 @@ public class LifeWidgetProvider extends BaseAsciiWidgetProvider {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, LifeWidgetProvider.class));
         if (ids != null && ids.length > 0) {
-            Intent i = new Intent(ctx, LifeWidgetProvider.class);
-            i.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-            i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-            ctx.sendBroadcast(i);
+            new LifeWidgetProvider().updateAsync(ctx, mgr, ids, false);
         }
     }
 

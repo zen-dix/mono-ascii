@@ -1,77 +1,16 @@
 package com.mono.asciiwidgets;
 
-import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.media.AudioManager;
-import android.provider.Settings;
-import android.view.KeyEvent;
-import android.widget.RemoteViews;
-import java.util.Locale;
 
 public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
 
-    public static final String ACTION_PREV = "com.mono.asciiwidgets.ACTION_NP_PREV";
-    public static final String ACTION_PLAY = "com.mono.asciiwidgets.ACTION_NP_PLAY";
-    public static final String ACTION_NEXT = "com.mono.asciiwidgets.ACTION_NP_NEXT";
-
     @Override protected int getDefaultWidthDp() { return 310; }
-    @Override protected int getDefaultHeightDp() { return 140; }
-    @Override protected int getLayoutId() { return R.layout.widget_nowplaying; }
-
-    @Override
-    protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
-        super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
-        if (!MediaListenerService.isPermissionGranted(ctx)) {
-            Intent permIntent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-            permIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
-                    ctx, 500, permIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        }
-
-        rv.setOnClickPendingIntent(R.id.np_btn_prev, keyPi(ctx, ACTION_PREV, 501));
-        rv.setOnClickPendingIntent(R.id.np_btn_play, keyPi(ctx, ACTION_PLAY, 502));
-        rv.setOnClickPendingIntent(R.id.np_btn_next, keyPi(ctx, ACTION_NEXT, 503));
-    }
-
-    private static PendingIntent keyPi(Context ctx, String action, int code) {
-        Intent i = new Intent(ctx, NowPlayingWidgetProvider.class);
-        i.setAction(action);
-        return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        super.onReceive(context, intent);
-        String act = intent.getAction();
-        if (act == null) return;
-        int keyCode = -1;
-        if (ACTION_PREV.equals(act)) keyCode = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
-        else if (ACTION_PLAY.equals(act)) keyCode = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-        else if (ACTION_NEXT.equals(act)) keyCode = KeyEvent.KEYCODE_MEDIA_NEXT;
-
-        if (keyCode != -1) {
-            try {
-                AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-                if (am != null) {
-                    am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
-                    am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
-                }
-            } catch (Throwable ignored) {}
-            MediaListenerService.syncActiveSession(context);
-            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-            int[] ids = mgr.getAppWidgetIds(new ComponentName(context, NowPlayingWidgetProvider.class));
-            if (ids != null && ids.length > 0) {
-                updateAsync(context, mgr, ids, false);
-            }
-        }
-    }
+    @Override protected int getDefaultHeightDp() { return 148; }
+    @Override protected int getLayoutId() { return R.layout.widget_canvas; }
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
@@ -85,103 +24,90 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         float s = sf.s;
         float padX = 14f * s;
 
-        boolean hasPerm = MediaListenerService.isPermissionGranted(ctx);
-        String artist = Prefs.getNpArtist(ctx);
-        String title = Prefs.getNpTitle(ctx);
-        boolean playing = Prefs.isNpPlaying(ctx);
-        if (!playing) {
-            try {
-                AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-                if (am != null && am.isMusicActive()) playing = true;
-            } catch (Throwable ignored) {}
-        }
-        long pos = Prefs.getNpPosMs(ctx);
-        long dur = Prefs.getNpDurMs(ctx);
+        boolean playing = false;
+        int volPct = 50;
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                playing = am.isMusicActive();
+                int maxV = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                volPct = Math.round(am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / maxV);
+            }
+        } catch (Throwable ignored) {}
 
+        String customTrack = Prefs.getNpTitle(ctx);
         String trackText;
-        if (!title.isEmpty()) {
-            trackText = artist.isEmpty() ? title : (artist + " - " + title);
-        } else if (!hasPerm) {
-            trackText = "TAP TO GRANT MEDIA ACCESS";
-        } else if (playing) {
-            trackText = "STREAM ACTIVE";
+        if (!customTrack.isEmpty()) {
+            trackText = customTrack;
         } else {
-            trackText = "NO ACTIVE TRACK";
+            trackText = playing ? "AUDIO STREAM ACTIVE" : "STANDBY // NO AUDIO";
         }
 
-        AsciiDraw.drawHeader(sf, "TERM // AUDIO", (playing ? "PLAY ●" : "IDLE ○") + "  ↻");
+        AsciiDraw.drawHeader(sf, "CAVA // NOW_PLAYING", (playing ? "LIVE ●" : "IDLE ○") + " · V" + volPct + "%  ↻");
 
-        // Console command prompt
-        String cmd = "$ now_playing --track \"" + trackText + "\"";
-        float cmdSize = dpW < 210 ? 7.8f * s : 8.8f * s;
+        String cmd = "$ cava --track \"" + trackText + "\"";
+        float cmdSize = dpW < 210 ? 7.8f * s : 8.7f * s;
         Paint cmdP = AsciiDraw.monoPaint(cmdSize, pal.inkPrimary, true);
         int maxCols = Math.max(16, (int) ((sf.w - padX * 2f) / (cmdSize * 0.6f)));
+        float afterCmdY;
         if (cmd.length() <= maxCols) {
-            c.drawText(cmd, padX, 45f * s, cmdP);
+            c.drawText(cmd, padX, 44f * s, cmdP);
+            afterCmdY = 56f * s;
         } else {
-            c.drawText(cmd.substring(0, maxCols), padX, 43f * s, cmdP);
-            c.drawText(AsciiDraw.ellipsize(cmd.substring(maxCols).trim(), maxCols), padX, 55f * s, cmdP);
+            c.drawText(cmd.substring(0, maxCols), padX, 42f * s, cmdP);
+            c.drawText(AsciiDraw.ellipsize(cmd.substring(maxCols).trim(), maxCols), padX, 53f * s, cmdP);
+            afterCmdY = 63f * s;
         }
 
-        // ASCII progress bar [====>-----] + visualizer
-        float frac = (dur > 0) ? Math.max(0f, Math.min(1f, pos / (float) dur)) : (playing ? 0.42f : 0f);
-        int barLen = dpW < 210 ? 10 : 18;
-        int arrowIdx = Math.min(barLen - 1, Math.round(frac * (barLen - 1)));
-        StringBuilder pb = new StringBuilder("[");
-        for (int i = 0; i < barLen; i++) {
-            if (i < arrowIdx) pb.append('=');
-            else if (i == arrowIdx && frac > 0f) pb.append('>');
-            else pb.append('-');
-        }
-        pb.append(']');
+        // Full-width CAVA spectrum visualizer with stacked monochrome bars + floating peak caps
+        float specTop = afterCmdY + 6f * s;
+        float specBot = sf.h - 12f * s;
+        float specH = Math.max(24f * s, specBot - specTop);
+        float specW = sf.w - padX * 2f;
 
-        String timeMeta = (dur > 0)
-                ? (fmtTime(pos) + "/" + fmtTime(dur))
-                : (playing ? "LIVE" : "--:--");
+        int cols = dpW < 210 ? 16 : 28;
+        float gap = Math.max(1.8f * s, specW * 0.012f);
+        float colW = (specW - gap * (cols - 1)) / cols;
+        int seed = trackText.hashCode() ^ (int) (System.currentTimeMillis() / 1200L);
 
-        float progY = sf.h - 46f * s;
-        Paint pbP = AsciiDraw.monoPaint(8.4f * s, pal.inkSecondary, false);
-        c.drawText(pb + " " + timeMeta, padX, progY, pbP);
+        Paint barP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint capP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        capP.setColor(pal.inkPrimary);
 
-        // Mini ASCII equalizer bars on right if wide
-        if (dpW >= 220) {
-            String[] eqBars = { "▂", "▄", "▆", "█", "▅", "▃", "▇", "▄" };
-            int shift = (int) ((System.currentTimeMillis() / 1000L) % eqBars.length);
-            StringBuilder eq = new StringBuilder();
-            for (int i = 0; i < 8; i++) {
-                eq.append(playing ? eqBars[(i + shift) % eqBars.length] : "▁");
+        int segments = Math.max(6, Math.min(13, Math.round(specH / (4.4f * s))));
+        float segGap = Math.max(1.2f, specH * 0.03f);
+        float segH = (specH - segGap * (segments - 1)) / segments;
+
+        for (int i = 0; i < cols; i++) {
+            float norm;
+            if (!playing) {
+                norm = 0.08f + 0.06f * (float) Math.sin(i * 0.45);
+            } else {
+                float xNorm = i / (float) (cols - 1);
+                float env = 0.88f - 0.32f * xNorm;
+                float w1 = (float) Math.abs(Math.sin((i * 0.55) + (seed & 0xFF) * 0.1));
+                float w2 = (float) Math.abs(Math.cos((i * 1.15) - ((seed >> 4) & 0xFF) * 0.07));
+                float jit = (((i * 73 + seed) & 0x1F) / 31f) * 0.25f;
+                norm = Math.max(0.16f, Math.min(0.98f, env * (0.35f + 0.45f * w1 + 0.25f * w2) + jit * 0.3f));
             }
-            Paint eqP = AsciiDraw.monoPaint(9.5f * s, playing ? pal.inkPrimary : pal.inkMuted, true);
-            eqP.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(eq.toString(), sf.w - padX, progY, eqP);
-        }
 
-        // Bottom control pills matching widget_nowplaying.xml weights (1, 1, 1)
-        float btnTop = sf.h - 36f * s;
-        float btnBot = sf.h - 10f * s;
-        float innerW = sf.w - 20f * s;
-        float bw = innerW / 3f;
-        float x1 = 10f * s;
-        drawBtn(c, x1 + 2f * s, btnTop, x1 + bw - 2f * s, btnBot, "[ << ]", false, s, pal);
-        drawBtn(c, x1 + bw + 2f * s, btnTop, x1 + bw * 2f - 2f * s, btnBot, playing ? "[ || ]" : "[ ▶ ]", playing, s, pal);
-        drawBtn(c, x1 + bw * 2f + 2f * s, btnTop, x1 + bw * 3f - 2f * s, btnBot, "[ >> ]", false, s, pal);
+            int activeSegs = Math.max(1, Math.round(norm * segments));
+            float bx = padX + i * (colW + gap);
+
+            for (int seg = 0; seg < activeSegs; seg++) {
+                float sy = specBot - (seg + 1) * segH - seg * segGap;
+                float heightRatio = seg / (float) Math.max(1, segments - 1);
+                int lvl = heightRatio > 0.72f ? 4 : (heightRatio > 0.42f ? 3 : (heightRatio > 0.18f ? 2 : 1));
+                barP.setColor(pal.levelColors[lvl]);
+                c.drawRoundRect(bx, sy, bx + colW, sy + segH, 1.4f * s, 1.4f * s, barP);
+            }
+
+            if (playing && activeSegs < segments) {
+                float capY = specBot - (activeSegs + 1) * segH - activeSegs * segGap;
+                c.drawRoundRect(bx, capY + segH * 0.35f, bx + colW, capY + segH * 0.75f, 1f * s, 1f * s, capP);
+            }
+        }
 
         return sf.bitmap;
-    }
-
-    private static String fmtTime(long ms) {
-        long sec = Math.max(0L, ms / 1000L);
-        return String.format(Locale.US, "%02d:%02d", sec / 60L, sec % 60L);
-    }
-
-    private static void drawBtn(Canvas c, float l, float t, float r, float b,
-                                String lbl, boolean active, float s, ThemePalette pal) {
-        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(active ? pal.inkPrimary : pal.bgElevated);
-        c.drawRoundRect(new RectF(l, t, r, b), 8f * s, 8f * s, bg);
-
-        Paint tp = AsciiDraw.monoPaint(8.8f * s, active ? pal.bg : pal.inkPrimary, true);
-        tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(lbl, (l + r) * 0.5f, (t + b) * 0.5f + 3f * s, tp);
     }
 }

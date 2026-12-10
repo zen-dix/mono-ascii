@@ -1,6 +1,5 @@
 package com.mono.asciiwidgets;
 
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
@@ -11,6 +10,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.os.Build;
 import android.provider.Settings;
 import android.widget.RemoteViews;
 import android.widget.Toast;
@@ -52,8 +52,8 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
             if (mode == Prefs.TOGGLE_TORCH) {
                 toggleTorch(context);
                 refresh = true;
-            } else if (mode == Prefs.TOGGLE_DND) {
-                toggleDnd(context);
+            } else if (mode == Prefs.TOGGLE_WIFI) {
+                openWifiPanel(context);
                 refresh = true;
             } else {
                 launchTermux(context);
@@ -86,25 +86,17 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
                 }
             }
         } catch (Throwable e) {
-            Toast.makeText(ctx, "Torch unavailable", Toast.LENGTH_SHORT).show();
+            try { Toast.makeText(ctx, "Torch unavailable", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
         }
     }
 
-    private static void toggleDnd(Context ctx) {
+    private static void openWifiPanel(Context ctx) {
         try {
-            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            if (!nm.isNotificationPolicyAccessGranted()) {
-                Intent i = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
-                i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                ctx.startActivity(i);
-                return;
-            }
-            int cur = nm.getCurrentInterruptionFilter();
-            boolean isDnd = (cur != NotificationManager.INTERRUPTION_FILTER_ALL);
-            nm.setInterruptionFilter(isDnd
-                    ? NotificationManager.INTERRUPTION_FILTER_ALL
-                    : NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+            Intent i = new Intent(Build.VERSION.SDK_INT >= 29
+                    ? Settings.Panel.ACTION_INTERNET_CONNECTIVITY
+                    : Settings.ACTION_WIFI_SETTINGS);
+            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
         } catch (Throwable ignored) {}
     }
 
@@ -117,7 +109,7 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
                 return;
             }
         } catch (Throwable ignored) {}
-        Toast.makeText(ctx, "Termux not installed", Toast.LENGTH_SHORT).show();
+        try { Toast.makeText(ctx, "Termux not installed", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
     }
 
     @Override
@@ -130,7 +122,6 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
-        float padX = 14f * s;
 
         int mode = Prefs.getToggleMode(ctx);
         boolean active = false;
@@ -145,16 +136,10 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
             art = active
                     ? new String[] { "  \\ | /  ", " --(█)-- ", "  / | \\  " }
                     : new String[] { "   ...   ", "  ( o )  ", "   '''   " };
-        } else if (mode == Prefs.TOGGLE_DND) {
-            try {
-                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                active = nm != null && nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL;
-            } catch (Throwable ignored) {}
-            title = "DND";
-            statusStr = active ? "[ ON  ■ ]" : "[ ■ OFF ]";
-            art = active
-                    ? new String[] { "  z Z z  ", " ( -_- ) ", "  SILENT " }
-                    : new String[] { "  (o_o)  ", "  ALERTS ", "   OPEN  " };
+        } else if (mode == Prefs.TOGGLE_WIFI) {
+            title = "NET";
+            statusStr = "[ WI-FI ]";
+            art = new String[] { "  .---.  ", " / .-. \\ ", "  /   \\  " };
         } else {
             title = "TERMUX";
             statusStr = "[ >_ SH ]";
@@ -164,12 +149,13 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
         AsciiDraw.drawHeader(sf, "ACT // " + title, "[MODE]");
 
         float artW = 9f * 5.8f * s;
-        AsciiDraw.drawAsciiBlock(c, art, (sf.w - artW) * 0.5f, 48f * s, 9f * s, 11f * s, 5.8f * s,
+        float artTop = Math.max(36f * s, sf.h * 0.38f);
+        AsciiDraw.drawAsciiBlock(c, art, (sf.w - artW) * 0.5f, artTop, 9f * s, 10.5f * s, 5.8f * s,
                 active ? pal.inkPrimary : pal.inkSecondary, true);
 
-        Paint swP = AsciiDraw.monoPaint(13f * s, active ? pal.inkPrimary : pal.inkSecondary, true);
+        Paint swP = AsciiDraw.monoPaint(12.5f * s, active ? pal.inkPrimary : pal.inkSecondary, true);
         swP.setTextAlign(Paint.Align.CENTER);
-        c.drawText(statusStr, sf.w * 0.5f, sf.h - 14f * s, swP);
+        c.drawText(statusStr, sf.w * 0.5f, sf.h - 12f * s, swP);
 
         return sf.bitmap;
     }

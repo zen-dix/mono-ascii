@@ -115,11 +115,18 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:fontFamily="monospace"
-                android:text="02B // FASTFETCH LOGO &amp; CRT FX"
+                android:text="02B // FASTFETCH DISTRO LOGO"
                 android:textColor="@color/mono_ink_secondary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.08" />
+
+            <LinearLayout
+                android:id="@+id/row_distro_pills"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -128,24 +135,10 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/btn_distro_cycle"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_weight="1.2"
-                    android:background="@color/mono_surface_elevated"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:text="LOGO: ANDROID"
-                    android:textColor="@color/mono_ink"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
                     android:id="@+id/btn_scanlines"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="0.9"
-                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
@@ -155,15 +148,15 @@
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/btn_media_perm"
+                    android:id="@+id/btn_check_update"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="1.0"
+                    android:layout_weight="1.3"
                     android:layout_marginStart="6dp"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
-                    android:text="AUDIO: SET"
+                    android:text="↻ CHECK UPDATE"
                     android:textColor="@color/mono_ink"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />

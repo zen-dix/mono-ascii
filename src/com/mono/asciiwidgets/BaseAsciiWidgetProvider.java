@@ -43,14 +43,19 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
     }
 
     protected int[] resolveDpSize(AppWidgetManager mgr, int appWidgetId) {
-        Bundle opts = mgr.getAppWidgetOptions(appWidgetId);
-        int w = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
-        int h = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        int w = 0;
+        int h = 0;
+        try {
+            Bundle opts = mgr.getAppWidgetOptions(appWidgetId);
+            if (opts != null) {
+                w = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+                h = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            }
+        } catch (Throwable ignored) {}
         if (w <= 0) w = getDefaultWidthDp();
         if (h <= 0) h = getDefaultHeightDp();
-        // Keep aspect sane if launcher reports weird values
-        w = Math.max(96, Math.min(600, w));
-        h = Math.max(48, Math.min(600, h));
+        w = Math.max(96, Math.min(520, w));
+        h = Math.max(48, Math.min(520, h));
         return new int[] { w, h };
     }
 

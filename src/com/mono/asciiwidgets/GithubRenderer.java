@@ -42,12 +42,13 @@ public final class GithubRenderer {
         float s = sf.s;
         float padX = 12f * s;
 
-        Paint hp = AsciiDraw.monoPaint(9f * s, pal.inkSecondary, true);
-        c.drawText("GH//" + userTag, padX, 16f * s, hp);
+        String shortUser = "@" + AsciiDraw.ellipsize(data.username, 8);
+        Paint hp = AsciiDraw.monoPaint(8.8f * s, pal.inkSecondary, true);
+        c.drawText("GH//" + shortUser, padX, 16f * s, hp);
 
-        Paint rp = AsciiDraw.monoPaint(8.5f * s, pal.inkMuted, false);
+        Paint rp = AsciiDraw.monoPaint(8.3f * s, pal.inkMuted, false);
         rp.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(data.total + " · " + data.currentStreak + "d " + syncHint, sf.w - padX, 16f * s, rp);
+        c.drawText(data.total + "·" + data.currentStreak + "d " + syncHint, sf.w - padX, 16f * s, rp);
 
         // Compute how many weeks fit cleanly across width
         float gridTop = 21f * s;
@@ -168,8 +169,10 @@ public final class GithubRenderer {
                                          float x, float baselineY, float w, float s, ThemePalette pal) {
         if (days.isEmpty()) return;
         Paint mp = AsciiDraw.monoPaint(7.5f * s, pal.inkMuted, false);
-        int totalDays = weeks * 7;
-        int startIdx = Math.max(0, days.size() - totalDays);
+        Calendar cal = Calendar.getInstance();
+        int todayRow = cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY;
+        int usedCells = weeks * 7 - (6 - todayRow);
+        int startIdx = Math.max(0, days.size() - usedCells);
         float colW = w / weeks;
         String[] months = { "JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC" };
         String lastMonth = "";

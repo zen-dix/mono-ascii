@@ -56,14 +56,14 @@
     <string name="widget_btop_name">Btop Monitor [ASCII]</string>
     <string name="widget_btop_desc">Live btop/htop per-core CPU graphs, RAM, temp &amp; RX/TX KB/s</string>
 
-    <string name="widget_np_name">Terminal Audio [ASCII]</string>
-    <string name="widget_np_desc">Console now_playing track visualizer with &lt;&lt; || &gt;&gt; controls</string>
+    <string name="widget_np_name">Cava Audio [ASCII]</string>
+    <string name="widget_np_desc">Console now_playing track display with full-width CAVA spectrum visualizer</string>
 
     <string name="widget_netstat_name">Netstat &amp; Ping [ASCII]</string>
     <string name="widget_netstat_desc">Local IP, network type, VPN/proxy status &amp; tap-to-ping 1.1.1.1</string>
 
     <string name="widget_toggle_name">Action Toggle [ASCII]</string>
-    <string name="widget_toggle_desc">Interactive [ON/OFF] switch for Torch, DND or Termux</string>
+    <string name="widget_toggle_desc">Interactive [ON/OFF] switch for Torch, Wi-Fi Panel or Termux</string>
 
     <string name="widget_life_name">Game of Life [ASCII]</string>
     <string name="widget_life_desc">Interactive Conway cellular automaton right on your home screen</string>
