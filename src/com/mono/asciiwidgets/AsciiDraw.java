@@ -180,6 +180,20 @@ public final class AsciiDraw {
         }
     }
 
+    public static void applyScanlines(Context ctx, Bitmap bmp) {
+        if (bmp == null || !Prefs.isScanlines(ctx)) return;
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint();
+        ThemePalette pal = ThemePalette.resolve(ctx);
+        p.setColor(pal.isLight ? 0x12000000 : 0x28000000);
+        p.setStrokeWidth(1.2f);
+        int h = bmp.getHeight();
+        int w = bmp.getWidth();
+        for (int y = 0; y < h; y += 4) {
+            c.drawLine(0, y, w, y, p);
+        }
+    }
+
     public static String ellipsize(String text, int maxChars) {
         if (text == null) return "";
         if (text.length() <= maxChars) return text;

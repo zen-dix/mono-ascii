@@ -10,48 +10,52 @@
 
 ![Vibecoded](https://img.shields.io/badge/100%25-Vibecoded-09090B?style=flat-square)
 ![Platform](https://img.shields.io/badge/Android-8.0%2B%20(OneUI)-18181B?style=flat-square)
-![Widgets](https://img.shields.io/badge/Widgets-17-27272A?style=flat-square)
+![Widgets](https://img.shields.io/badge/Widgets-23-27272A?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-09090B?style=flat-square)
 
 **Modern monochrome ASCII widgets for Android / Samsung OneUI.**  
-Pure **vibecode** experiment — written and compiled directly on-device with zero external libraries, zero Gradle bloat, just raw Android SDK (`aapt2` + `javac` + `d8` + `apksigner`).
+Pure **vibecode** experiment — built and compiled directly on-device with zero external libraries or Gradle bloat (`aapt2` + `javac` + `d8` + `apksigner`).
 
 ---
 
 ## Previews
 
 <p align="center">
-  <img src="Screenshot_20261210_115021_MONOASCII.png" width="160" alt="Studio & Config" />
-  <img src="Screenshot_20261210_115026_MONOASCII.png" width="160" alt="Fastfetch, System 5x & Weather" />
-  <img src="Screenshot_20261210_115037_MONOASCII.png" width="160" alt="GitHub & Chronos Clock" />
-  <img src="Screenshot_20261210_115043_MONOASCII.png" width="160" alt="World, Year Dots & Moon" />
-  <img src="Screenshot_20261210_115049_MONOASCII.png" width="160" alt="Counter, Habits, Calendar & Notes" />
+  <img src="screenshots/Screenshot_20261210_115021_MONOASCII.png" width="120" alt="Studio & Config" />
+  <img src="screenshots/Screenshot_20261210_115026_MONOASCII.png" width="120" alt="Fastfetch, System 5x & Weather" />
+  <img src="screenshots/Screenshot_20261210_115037_MONOASCII.png" width="120" alt="GitHub & Chronos" />
+  <img src="screenshots/Screenshot_20261210_115043_MONOASCII.png" width="120" alt="World, Year Dots & Moon" />
+  <img src="screenshots/Screenshot_20261210_115049_MONOASCII.png" width="120" alt="Counter, Habits, Calendar & Notes" />
 </p>
 
 ---
 
-## Widgets (17)
+## Widgets (23)
 
+- **Btop / Htop Monitor** (`4×2`, `2×2`) — per-core CPU frequency bars, RAM, battery temp & live `RX/TX` KB/s sparklines
+- **Mini Fastfetch** (`4×2`, `2×2`) — selectable Linux/OS ASCII logos (`Android`, `Arch`, `NixOS`, `Debian`, `Ubuntu`, `Gentoo`, `Void`, `Tux`) + device specs
+- **Terminal Audio** (`4×2`) — `$ now_playing --track "..."` + `[====>-----]` progress, ASCII equalizer & `[<<] [||] [>>]`
+- **Netstat & Ping** (`4×2`, `2×2`) — local IPv4, network type, VPN/proxy status & tap-to-ping `1.1.1.1`
+- **Action Toggle** (`2×2`) — `[ON/OFF]` switch for Flashlight, Do Not Disturb or launching Termux
+- **Game of Life** (`2×2`) & **Entropy RNG** (`2×2`) — interactive Conway cellular automaton (`[STEP] [SEED]`) & `D20 / COIN / HEX32`
 - **GitHub Contributions** (`2×1`, `4×2`, `4×3`) — live commit heatmap, streak & monthly cadence (no API key)
 - **Weather** (`2×1` mini & `4×2` full) — Open-Meteo ASCII sky art, telemetry & 12h sparkline
-- **Clock & Chronos** (`4×2`) + **World Zones** (`4×2`) — live `TextClock`, 4 timezones, day/year bars & next alarm
 - **System Telemetry** (`4×2`, resizable) — 5 live bars: `BAT`, `RAM`, `DSK`, `CPU`, `VOL`
-- **Mini Fastfetch** (`4×2`) — ASCII emblem + Android/OneUI specs + monochrome palette
-- **Focus Pomodoro** (`2×2`), **Habit Matrix** (`4×2`), **Tally Counter** (`2×2`) — interactive home-screen controls
-- **Calendar & Countdown** (`2×2`), **Year Dot-Matrix** (`4×2`), **Moon & Solar** (`2×2`), **Terminal Notes** (`4×2`), **Dev Quotes** (`4×2`)
+- **Clock & Chronos** (`4×2`), **World Zones** (`4×2`), **Year Dot-Matrix** (`4×2`), **Calendar & Countdown** (`2×2`), **Moon & Solar** (`2×2`)
+- **Focus Pomodoro** (`2×2`), **Habit Matrix** (`4×2`), **Tally Counter** (`2×2`), **Terminal Notes** (`4×2`), **Dev Quotes** (`4×2`)
 
 ---
 
-## Themes & Glyphs
+## Themes & FX
 
 - **Themes:** `AUTO` (OneUI Dark/Light) · `OLED` · `PAPER` · `GLASS`
-- **ASCII Scales:** `░▒▓█` · `.:+*#` · `·∘○●`
+- **ASCII Scales:** `░▒▓█` · `.:+*#` · `·∘○●` · **CRT Scanlines FX:** `ON / OFF`
 
 ---
 
 ## Install / Build
 
-- **Install:** grab `mono-ascii-widgets-v1.1.apk` from Releases and install on Android 8.0+ (`API 26–35`).
+- **Install:** grab `mono-ascii-widgets-v1.2.apk` from Releases (`Android 8.0+`, `API 26–35`).
 - **Build:**
   ```bash
   bash build.sh

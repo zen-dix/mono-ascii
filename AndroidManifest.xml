@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="2"
-    android:versionName="1.1.0">
+    android:versionCode="3"
+    android:versionName="1.2.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -11,6 +11,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
 
     <application
         android:allowBackup="true"
@@ -29,6 +34,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".MediaListenerService"
+            android:exported="true"
+            android:label="@string/widget_np_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- 1. GitHub Contributions 2x1 Compact -->
         <receiver
@@ -146,7 +161,21 @@
                 android:resource="@xml/widget_system_info" />
         </receiver>
 
-        <!-- 9. Mini Fastfetch -->
+        <!-- 9. Btop Monitor -->
+        <receiver
+            android:name=".BtopWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_btop_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_btop_info" />
+        </receiver>
+
+        <!-- 10. Mini Fastfetch -->
         <receiver
             android:name=".FastfetchWidgetProvider"
             android:exported="true"
@@ -160,7 +189,54 @@
                 android:resource="@xml/widget_fastfetch_info" />
         </receiver>
 
-        <!-- 10. Focus / Pomodoro -->
+        <!-- 11. Terminal Audio Now Playing -->
+        <receiver
+            android:name=".NowPlayingWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_np_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_NP_PREV" />
+                <action android:name="com.mono.asciiwidgets.ACTION_NP_PLAY" />
+                <action android:name="com.mono.asciiwidgets.ACTION_NP_NEXT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_nowplaying_info" />
+        </receiver>
+
+        <!-- 12. Netstat & Ping -->
+        <receiver
+            android:name=".NetstatWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_netstat_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_NET_PING" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_netstat_info" />
+        </receiver>
+
+        <!-- 13. Interactive Action Toggle -->
+        <receiver
+            android:name=".ToggleWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_toggle_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_TOGGLE_TRIGGER" />
+                <action android:name="com.mono.asciiwidgets.ACTION_TOGGLE_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_toggle_info" />
+        </receiver>
+
+        <!-- 14. Focus / Pomodoro -->
         <receiver
             android:name=".FocusWidgetProvider"
             android:exported="true"
@@ -177,7 +253,7 @@
                 android:resource="@xml/widget_focus_info" />
         </receiver>
 
-        <!-- 11. Habit Matrix -->
+        <!-- 15. Habit Matrix -->
         <receiver
             android:name=".HabitWidgetProvider"
             android:exported="true"
@@ -192,7 +268,7 @@
                 android:resource="@xml/widget_habit_info" />
         </receiver>
 
-        <!-- 12. Calendar & Countdown -->
+        <!-- 16. Calendar & Countdown -->
         <receiver
             android:name=".CalendarWidgetProvider"
             android:exported="true"
@@ -207,7 +283,7 @@
                 android:resource="@xml/widget_calendar_info" />
         </receiver>
 
-        <!-- 13. Year Dot-Matrix -->
+        <!-- 17. Year Dot-Matrix -->
         <receiver
             android:name=".YearDotsWidgetProvider"
             android:exported="true"
@@ -222,7 +298,7 @@
                 android:resource="@xml/widget_year_dots_info" />
         </receiver>
 
-        <!-- 14. Moon & Solar Astro -->
+        <!-- 18. Moon & Solar Astro -->
         <receiver
             android:name=".AstroWidgetProvider"
             android:exported="true"
@@ -236,7 +312,7 @@
                 android:resource="@xml/widget_astro_info" />
         </receiver>
 
-        <!-- 15. Terminal Notes -->
+        <!-- 19. Terminal Notes -->
         <receiver
             android:name=".NoteWidgetProvider"
             android:exported="true"
@@ -250,7 +326,7 @@
                 android:resource="@xml/widget_note_info" />
         </receiver>
 
-        <!-- 16. Interactive Tally Counter -->
+        <!-- 20. Interactive Tally Counter -->
         <receiver
             android:name=".CounterWidgetProvider"
             android:exported="true"
@@ -266,7 +342,7 @@
                 android:resource="@xml/widget_counter_info" />
         </receiver>
 
-        <!-- 17. Dev & Stoic Quotes -->
+        <!-- 21. Dev & Stoic Quotes -->
         <receiver
             android:name=".QuoteWidgetProvider"
             android:exported="true"
@@ -279,6 +355,37 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_quote_info" />
+        </receiver>
+
+        <!-- 22. Conway Game of Life -->
+        <receiver
+            android:name=".LifeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_life_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_LIFE_STEP" />
+                <action android:name="com.mono.asciiwidgets.ACTION_LIFE_SEED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_life_info" />
+        </receiver>
+
+        <!-- 23. Entropy & Dice Terminal -->
+        <receiver
+            android:name=".RngWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_rng_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_RNG_D20" />
+                <action android:name="com.mono.asciiwidgets.ACTION_RNG_COIN" />
+                <action android:name="com.mono.asciiwidgets.ACTION_RNG_HEX" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rng_info" />
         </receiver>
 
         <receiver

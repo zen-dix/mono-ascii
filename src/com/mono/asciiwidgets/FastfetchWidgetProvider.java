@@ -42,6 +42,103 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         return null;
     }
 
+    public static final String[] DISTRO_NAMES = {
+        "ANDROID", "ARCH", "NIXOS", "DEBIAN", "UBUNTU", "GENTOO", "VOID", "TUX"
+    };
+
+    private static String[] getLogoFor(int idx) {
+        switch (Math.abs(idx) % DISTRO_NAMES.length) {
+            case 1: // ARCH
+                return new String[] {
+                    "    /\\    ",
+                    "   /  \\   ",
+                    "  /\\   \\  ",
+                    " /      \\ ",
+                    "/   ,,   \\",
+                    "/  |  |  \\",
+                    "/_-'  '-_\\",
+                    "          "
+                };
+            case 2: // NIXOS
+                return new String[] {
+                    " \\\\  \\\\// ",
+                    "==\\\\//\\\\  ",
+                    " //\\\\//\\\\ ",
+                    "//  \\\\  \\\\",
+                    "\\\\  //  //",
+                    " \\\\//\\\\// ",
+                    "  //\\\\//==",
+                    " //\\\\  \\\\ "
+                };
+            case 3: // DEBIAN
+                return new String[] {
+                    "  ,g$$$P. ",
+                    " ,$$P\"    ",
+                    ",$$'  ,.  ",
+                    "$$   `\"'  ",
+                    "`$$.      ",
+                    " `$$b     ",
+                    "   `\"Y$b. ",
+                    "      `\"  "
+                };
+            case 4: // UBUNTU
+                return new String[] {
+                    "     _    ",
+                    " ---(_)   ",
+                    "_/  --- \\ ",
+                    "(_) |   | ",
+                    " \\  --- _/",
+                    " ---(_)   ",
+                    "     -    ",
+                    "          "
+                };
+            case 5: // GENTOO
+                return new String[] {
+                    "  .vir.   ",
+                    " d$$$$$b  ",
+                    "d$$$`*$$b ",
+                    "$$$   `$$ ",
+                    "$$$   $$$ ",
+                    "`$$b ,$$P ",
+                    " `Y$$$$P' ",
+                    "   `\"\"'   "
+                };
+            case 6: // VOID
+                return new String[] {
+                    "  ______  ",
+                    " / ____ \\ ",
+                    "/ / __ \\ \\",
+                    "| |(__)| |",
+                    "\\ \\____/ /",
+                    " \\______/ ",
+                    "  \\____/  ",
+                    "          "
+                };
+            case 7: // TUX
+                return new String[] {
+                    "   .--.   ",
+                    "  |o_o |  ",
+                    "  |:_/ |  ",
+                    " //   \\ \\ ",
+                    "(|     | )",
+                    "/'\\_   _/`",
+                    "\\___)=(___",
+                    "          "
+                };
+            default: // ANDROID / MONO
+                return new String[] {
+                    "  \\    /  ",
+                    " .------. ",
+                    "/  o  o  \\",
+                    "|========|",
+                    "| MONO// |",
+                    "| ASCII  |",
+                    " \\______/ ",
+                    "  ||  ||  "
+                };
+        }
+    }
+
     public static Bitmap render(Context ctx, int dpW, int dpH) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
@@ -98,17 +195,7 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         boolean wide = dpW >= 200;
 
         if (wide) {
-            // Left ASCII Android/Terminal emblem
-            String[] logo = {
-                "  \\    /  ",
-                " .------. ",
-                "/  o  o  \\",
-                "|========|",
-                "| MONO// |",
-                "| ASCII  |",
-                " \\______/ ",
-                "  ||  ||  "
-            };
+            String[] logo = getLogoFor(Prefs.getDistroLogo(ctx));
             float logoTop = 26f * s;
             float logoFont = dpH < 130 ? 7.6f * s : 8.5f * s;
             float logoLine = dpH < 130 ? 10.5f * s : 12.2f * s;

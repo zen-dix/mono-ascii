@@ -23,7 +23,13 @@ public final class WidgetUpdater {
         AstroWidgetProvider.class,
         NoteWidgetProvider.class,
         CounterWidgetProvider.class,
-        QuoteWidgetProvider.class
+        QuoteWidgetProvider.class,
+        BtopWidgetProvider.class,
+        NowPlayingWidgetProvider.class,
+        NetstatWidgetProvider.class,
+        ToggleWidgetProvider.class,
+        LifeWidgetProvider.class,
+        RngWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

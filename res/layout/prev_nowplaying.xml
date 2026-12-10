@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mask"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:text="TERM // AUDIO           PLAY ●"
+        android:textColor="#A1A1AA"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="monospace"
+        android:text="$ now_playing --track &quot;CUPSIZE&quot;\n[======&gt;-----] 01:42   ▂▄▆█▅▃▇"
+        android:textColor="#FAFAFA"
+        android:textSize="9.5sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="monospace"
+        android:text="[ &lt;&lt; ]     [ || ]     [ &gt;&gt; ]"
+        android:textColor="#FAFAFA"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+</LinearLayout>

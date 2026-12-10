@@ -284,4 +284,114 @@ public final class Prefs {
     public static void setQuoteIndex(Context ctx, int idx) {
         sp(ctx).edit().putInt("quote_idx", idx).apply();
     }
+
+    // --- Btop History & Net Delta ---
+    public static void appendBtopSample(Context ctx, float cpuPct, float rxKbps) {
+        SharedPreferences p = sp(ctx);
+        String cHist = pushHist(p.getString("btop_cpu_hist", ""), Math.round(cpuPct));
+        String rHist = pushHist(p.getString("btop_rx_hist", ""), Math.round(Math.min(9999f, rxKbps)));
+        p.edit().putString("btop_cpu_hist", cHist).putString("btop_rx_hist", rHist).apply();
+    }
+
+    private static String pushHist(String existing, int val) {
+        String[] parts = existing.isEmpty() ? new String[0] : existing.split(",");
+        StringBuilder sb = new StringBuilder();
+        int start = Math.max(0, parts.length - 15);
+        for (int i = start; i < parts.length; i++) {
+            if (!parts[i].isEmpty()) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(parts[i]);
+            }
+        }
+        if (sb.length() > 0) sb.append(',');
+        sb.append(val);
+        return sb.toString();
+    }
+
+    public static float[] getBtopCpuHist(Context ctx) {
+        return parseHist(sp(ctx).getString("btop_cpu_hist", "28,34,42,38,51,45,40"));
+    }
+
+    public static float[] getBtopRxHist(Context ctx) {
+        return parseHist(sp(ctx).getString("btop_rx_hist", "4,12,8,24,18,10,14"));
+    }
+
+    private static float[] parseHist(String raw) {
+        String[] parts = raw.split(",");
+        float[] out = new float[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            try { out[i] = Float.parseFloat(parts[i]); } catch (Exception e) { out[i] = 0f; }
+        }
+        return out;
+    }
+
+    public static long[] getLastNetSample(Context ctx) {
+        SharedPreferences p = sp(ctx);
+        return new long[] {
+            p.getLong("net_rx_bytes", -1L),
+            p.getLong("net_tx_bytes", -1L),
+            p.getLong("net_sample_ms", 0L)
+        };
+    }
+
+    public static void setLastNetSample(Context ctx, long rx, long tx, long ms) {
+        sp(ctx).edit().putLong("net_rx_bytes", rx).putLong("net_tx_bytes", tx).putLong("net_sample_ms", ms).apply();
+    }
+
+    // --- Now Playing ---
+    public static void setNowPlaying(Context ctx, String artist, String title, boolean playing, long posMs, long durMs) {
+        sp(ctx).edit()
+                .putString("np_artist", artist == null ? "" : artist)
+                .putString("np_title", title == null ? "" : title)
+                .putBoolean("np_playing", playing)
+                .putLong("np_pos_ms", posMs)
+                .putLong("np_dur_ms", durMs)
+                .putLong("np_upd_ms", System.currentTimeMillis())
+                .apply();
+    }
+
+    public static String getNpArtist(Context ctx) { return sp(ctx).getString("np_artist", ""); }
+    public static String getNpTitle(Context ctx) { return sp(ctx).getString("np_title", ""); }
+    public static boolean isNpPlaying(Context ctx) { return sp(ctx).getBoolean("np_playing", false); }
+    public static long getNpPosMs(Context ctx) { return sp(ctx).getLong("np_pos_ms", 0L); }
+    public static long getNpDurMs(Context ctx) { return sp(ctx).getLong("np_dur_ms", 0L); }
+
+    // --- Netstat Ping ---
+    public static int getLastPingMs(Context ctx) { return sp(ctx).getInt("ping_ms", -1); }
+    public static long getLastPingTime(Context ctx) { return sp(ctx).getLong("ping_at_ms", 0L); }
+    public static void setLastPing(Context ctx, int rttMs) {
+        sp(ctx).edit().putInt("ping_ms", rttMs).putLong("ping_at_ms", System.currentTimeMillis()).apply();
+    }
+
+    // --- Toggle Action Widget ---
+    public static final int TOGGLE_TORCH = 0;
+    public static final int TOGGLE_DND = 1;
+    public static final int TOGGLE_TERMUX = 2;
+
+    public static int getToggleMode(Context ctx) { return sp(ctx).getInt("toggle_mode", TOGGLE_TORCH); }
+    public static void setToggleMode(Context ctx, int mode) { sp(ctx).edit().putInt("toggle_mode", mode % 3).apply(); }
+    public static boolean isTorchOn(Context ctx) { return sp(ctx).getBoolean("torch_on", false); }
+    public static void setTorchOn(Context ctx, boolean on) { sp(ctx).edit().putBoolean("torch_on", on).apply(); }
+
+    // --- Fastfetch Distro Logo ---
+    public static int getDistroLogo(Context ctx) { return sp(ctx).getInt("ff_distro", 0); }
+    public static void setDistroLogo(Context ctx, int idx) { sp(ctx).edit().putInt("ff_distro", idx).apply(); }
+
+    // --- CRT Scanlines ---
+    public static boolean isScanlines(Context ctx) { return sp(ctx).getBoolean("crt_scanlines", false); }
+    public static void setScanlines(Context ctx, boolean on) { sp(ctx).edit().putBoolean("crt_scanlines", on).apply(); }
+
+    // --- Game of Life ---
+    public static String getLifeGrid(Context ctx) { return sp(ctx).getString("life_grid", null); }
+    public static int getLifeGen(Context ctx) { return sp(ctx).getInt("life_gen", 0); }
+    public static void setLifeState(Context ctx, String grid, int gen) {
+        sp(ctx).edit().putString("life_grid", grid).putInt("life_gen", gen).apply();
+    }
+
+    // --- RNG Terminal ---
+    public static String getRngOutput(Context ctx) { return sp(ctx).getString("rng_out", "17"); }
+    public static String getRngModeLabel(Context ctx) { return sp(ctx).getString("rng_mode", "D20"); }
+    public static void setRngResult(Context ctx, String mode, String out) {
+        sp(ctx).edit().putString("rng_mode", mode).putString("rng_out", out).apply();
+    }
 }
