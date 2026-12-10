@@ -1,0 +1,17 @@
+# Build outputs & intermediate artifacts
+build/
+*.apk
+*.aab
+*.dex
+
+# Local signing & downloaded toolchain binaries
+.tools/
+*.jks
+*.keystore
+
+# IDE / OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

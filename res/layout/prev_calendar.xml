@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mask"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:text="DEC 2026       W50"
+        android:textColor="#A1A1AA"
+        android:textSize="9.5sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="monospace"
+        android:text="M  T  W  T  F  S  S\n   1  2  3  4  5  6\n7  8  9 [10]11 12 13\n14 15 16 17 18 19 20"
+        android:textColor="#FAFAFA"
+        android:textSize="8.8sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="monospace"
+        android:text="MILESTONE      T-14D"
+        android:textColor="#A1A1AA"
+        android:textSize="9sp" />
+</LinearLayout>

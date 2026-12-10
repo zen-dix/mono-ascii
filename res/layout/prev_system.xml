@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mask"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:text="SYS // TELEMETRY        WI-FI · 14h"
+        android:textColor="#A1A1AA"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="monospace"
+        android:lineSpacingMultiplier="1.2"
+        android:text="BAT [████████░░] 82%\nRAM [██████░░░░] 7.4/12G\nDSK [█████░░░░░] 128/256G\nCPU [████░░░░░░] 8C · 2.1G\nVOL [███████░░░] 70%"
+        android:textColor="#FAFAFA"
+        android:textSize="9.5sp" />
+</LinearLayout>

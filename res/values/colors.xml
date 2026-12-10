@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mono_bg">#09090B</color>
+    <color name="mono_surface">#121215</color>
+    <color name="mono_surface_elevated">#1A1A1E</color>
+    <color name="mono_border">#27272A</color>
+    <color name="mono_ink">#FAFAFA</color>
+    <color name="mono_ink_secondary">#A1A1AA</color>
+    <color name="mono_ink_muted">#71717A</color>
+    <color name="mono_accent">#FFFFFF</color>
+</resources>

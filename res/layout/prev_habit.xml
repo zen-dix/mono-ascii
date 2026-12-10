@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mask"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:text="HABITS // 14D           3/4 TODAY"
+        android:textColor="#A1A1AA"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="monospace"
+        android:lineSpacingMultiplier="1.25"
+        android:text="[■] CODE   ■□■■■□■■■■■■■  9d\n[■] READ   ■■□■■■□■■■■■■  6d\n[ ] TRAIN  □■□■□■□■□■□■□  0d\n[■] WATER  ■■■■■■■■■■■■■ 14d"
+        android:textColor="#FAFAFA"
+        android:textSize="9.5sp" />
+</LinearLayout>

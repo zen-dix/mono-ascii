@@ -1,0 +1,386 @@
+package com.mono.asciiwidgets;
+
+import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MainActivity extends Activity {
+
+    private final ExecutorService exec = Executors.newFixedThreadPool(2);
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    private TextView tvStatus;
+    private LinearLayout rowThemePills;
+    private LinearLayout rowStylePills;
+    private LinearLayout galleryContainer;
+    private LinearLayout wxResultsContainer;
+    private EditText etGithubUser;
+    private EditText etWeatherCity;
+    private EditText etHabits;
+    private EditText etCdTitle;
+    private EditText etCdDate;
+    private EditText etCounterLabel;
+    private EditText etNotes;
+    private TextView btnWxUnit;
+    private TextView btnClock24h;
+    private TextView btnClockTz2;
+
+    private static final String[] TZ_CYCLE = {
+        "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        tvStatus = findViewById(R.id.tv_status);
+        rowThemePills = findViewById(R.id.row_theme_pills);
+        rowStylePills = findViewById(R.id.row_style_pills);
+        galleryContainer = findViewById(R.id.gallery_container);
+        wxResultsContainer = findViewById(R.id.wx_results_container);
+        etGithubUser = findViewById(R.id.et_github_user);
+        etWeatherCity = findViewById(R.id.et_weather_city);
+        etHabits = findViewById(R.id.et_habits);
+        etCdTitle = findViewById(R.id.et_cd_title);
+        etCdDate = findViewById(R.id.et_cd_date);
+        etCounterLabel = findViewById(R.id.et_counter_label);
+        etNotes = findViewById(R.id.et_notes);
+        btnWxUnit = findViewById(R.id.btn_wx_unit);
+        btnClock24h = findViewById(R.id.btn_clock_24h);
+        btnClockTz2 = findViewById(R.id.btn_clock_tz2);
+
+        loadFields();
+        buildOptionPills();
+        wireActions();
+        renderGallery();
+
+        if (Prefs.getGithubLastSync(this) == 0L || Prefs.getWeatherLastSync(this) == 0L) {
+            tvStatus.setText("INITIAL SYNC // GITHUB + WEATHER...");
+            exec.execute(() -> {
+                if (Prefs.getGithubLastSync(this) == 0L) {
+                    NetClient.fetchGithubContributions(this, Prefs.getGithubUser(this));
+                }
+                if (Prefs.getWeatherLastSync(this) == 0L) {
+                    NetClient.fetchWeather(this);
+                }
+                ui.post(() -> {
+                    tvStatus.setText("ONEUI WIDGET STUDIO · SYNCED");
+                    renderGallery();
+                    WidgetUpdater.refreshAll(this, false);
+                });
+            });
+        }
+    }
+
+    private void loadFields() {
+        etGithubUser.setText(Prefs.getGithubUser(this));
+        etWeatherCity.setText(Prefs.getWeatherCity(this));
+        String[] h = Prefs.getHabitNames(this);
+        etHabits.setText(h[0] + ", " + h[1] + ", " + h[2] + ", " + h[3]);
+        etCdTitle.setText(Prefs.getCountdownTitle(this));
+        etCdDate.setText(Prefs.getCountdownDate(this));
+        etCounterLabel.setText(Prefs.getCounterLabel(this));
+        etNotes.setText(Prefs.getNotesText(this));
+        updateToggleLabels();
+    }
+
+    private void updateToggleLabels() {
+        btnWxUnit.setText(Prefs.isFahrenheit(this) ? "°F" : "°C");
+        btnClock24h.setText("FORMAT: " + (Prefs.isClock24h(this) ? "24H" : "12H"));
+        String tz = Prefs.getClockTz2(this);
+        String shortTz = tz.contains("/") ? tz.substring(tz.indexOf('/') + 1).toUpperCase() : tz;
+        btnClockTz2.setText("TZ2: " + shortTz);
+    }
+
+    private void buildOptionPills() {
+        rowThemePills.removeAllViews();
+        String[] themes = { "AUTO", "OLED", "PAPER", "GLASS" };
+        int curTheme = Prefs.getTheme(this);
+        for (int i = 0; i < themes.length; i++) {
+            final int idx = i;
+            rowThemePills.addView(makePill(themes[i], i == curTheme, v -> {
+                Prefs.setTheme(this, idx);
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(this, false);
+            }));
+        }
+
+        rowStylePills.removeAllViews();
+        String[] styles = { "░▒▓█ SHADE", ".:+*# ASCII", "·∘○● DOTS" };
+        int curStyle = Prefs.getAsciiStyle(this);
+        for (int i = 0; i < styles.length; i++) {
+            final int idx = i;
+            rowStylePills.addView(makePill(styles[i], i == curStyle, v -> {
+                Prefs.setAsciiStyle(this, idx);
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(this, false);
+            }));
+        }
+    }
+
+    private TextView makePill(String label, boolean active, View.OnClickListener click) {
+        TextView tv = new TextView(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, dp(36), 1f);
+        lp.setMargins(dp(2), 0, dp(2), 0);
+        tv.setLayoutParams(lp);
+        tv.setGravity(Gravity.CENTER);
+        tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tv.setTextSize(10.5f);
+        tv.setText(label);
+        tv.setBackgroundColor(active ? 0xFFFAFAFA : 0xFF1A1A1E);
+        tv.setTextColor(active ? 0xFF09090B : 0xFFA1A1AA);
+        tv.setOnClickListener(click);
+        return tv;
+    }
+
+    private void wireActions() {
+        findViewById(R.id.btn_sync_all).setOnClickListener(v -> {
+            tvStatus.setText("SYNCING GITHUB + WEATHER...");
+            exec.execute(() -> {
+                boolean ghOk = NetClient.fetchGithubContributions(this, Prefs.getGithubUser(this));
+                boolean wxOk = NetClient.fetchWeather(this);
+                ui.post(() -> {
+                    tvStatus.setText("SYNC: GH=" + (ghOk ? "OK" : "CACHED") + " · WX=" + (wxOk ? "OK" : "CACHED"));
+                    renderGallery();
+                    WidgetUpdater.refreshAll(this, false);
+                });
+            });
+        });
+
+        findViewById(R.id.btn_gh_sync).setOnClickListener(v -> {
+            String u = etGithubUser.getText().toString().trim();
+            if (u.isEmpty()) return;
+            Prefs.setGithubUser(this, u);
+            tvStatus.setText("FETCHING GH // @" + u + "...");
+            exec.execute(() -> {
+                boolean ok = NetClient.fetchGithubContributions(this, u);
+                ui.post(() -> {
+                    tvStatus.setText(ok ? "GH SYNCED: @" + u : "GH FETCH FAILED (CHECK NET/USER)");
+                    renderGallery();
+                    WidgetUpdater.refreshAll(this, false);
+                });
+            });
+        });
+
+        findViewById(R.id.btn_wx_search).setOnClickListener(v -> {
+            String q = etWeatherCity.getText().toString().trim();
+            if (q.isEmpty()) return;
+            tvStatus.setText("SEARCHING CITY: " + q + "...");
+            exec.execute(() -> {
+                List<NetClient.CityResult> res = NetClient.searchCities(q);
+                ui.post(() -> {
+                    wxResultsContainer.removeAllViews();
+                    if (res.isEmpty()) {
+                        tvStatus.setText("NO CITY FOUND");
+                        return;
+                    }
+                    tvStatus.setText("SELECT CITY BELOW:");
+                    for (NetClient.CityResult cr : res) {
+                        TextView item = new TextView(this);
+                        item.setTypeface(Typeface.MONOSPACE);
+                        item.setTextSize(12f);
+                        item.setTextColor(0xFFFAFAFA);
+                        item.setBackgroundColor(0xFF1A1A1E);
+                        item.setPadding(dp(12), dp(10), dp(12), dp(10));
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                        lp.setMargins(0, dp(4), 0, 0);
+                        item.setLayoutParams(lp);
+                        item.setText("> " + cr.displayName);
+                        item.setOnClickListener(c -> {
+                            wxResultsContainer.removeAllViews();
+                            etWeatherCity.setText(cr.shortName);
+                            Prefs.setWeatherLocation(this, cr.shortName, cr.lat, cr.lon);
+                            tvStatus.setText("FETCHING WEATHER: " + cr.shortName);
+                            exec.execute(() -> {
+                                boolean ok = NetClient.fetchWeather(this);
+                                ui.post(() -> {
+                                    tvStatus.setText(ok ? "WEATHER UPDATED: " + cr.shortName : "WEATHER FETCH FAILED");
+                                    renderGallery();
+                                    WidgetUpdater.refreshAll(this, false);
+                                });
+                            });
+                        });
+                        wxResultsContainer.addView(item);
+                    }
+                });
+            });
+        });
+
+        btnWxUnit.setOnClickListener(v -> {
+            Prefs.setFahrenheit(this, !Prefs.isFahrenheit(this));
+            updateToggleLabels();
+            renderGallery();
+            WidgetUpdater.refreshAll(this, false);
+        });
+
+        btnClock24h.setOnClickListener(v -> {
+            Prefs.setClock24h(this, !Prefs.isClock24h(this));
+            updateToggleLabels();
+            renderGallery();
+            WidgetUpdater.refreshAll(this, false);
+        });
+
+        btnClockTz2.setOnClickListener(v -> {
+            String cur = Prefs.getClockTz2(this);
+            int idx = 0;
+            for (int i = 0; i < TZ_CYCLE.length; i++) {
+                if (TZ_CYCLE[i].equals(cur)) { idx = i; break; }
+            }
+            Prefs.setClockTz2(this, TZ_CYCLE[(idx + 1) % TZ_CYCLE.length]);
+            updateToggleLabels();
+            renderGallery();
+            WidgetUpdater.refreshAll(this, false);
+        });
+
+        findViewById(R.id.btn_save_misc).setOnClickListener(v -> {
+            String rawHabits = etHabits.getText().toString();
+            String[] parts = rawHabits.split(",");
+            if (parts.length > 0) Prefs.setHabitNames(this, parts);
+            Prefs.setCountdown(this, etCdTitle.getText().toString(), etCdDate.getText().toString().trim());
+            Prefs.setCounterLabel(this, etCounterLabel.getText().toString());
+            Prefs.setNotesText(this, etNotes.getText().toString());
+            tvStatus.setText("SETTINGS & NOTES UPDATED");
+            renderGallery();
+            WidgetUpdater.refreshAll(this, false);
+        });
+    }
+
+    private void renderGallery() {
+        galleryContainer.removeAllViews();
+        addPreviewCard("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ONEUI · KERNEL · CPU · MEM", FastfetchWidgetProvider.class,
+                FastfetchWidgetProvider.render(this, 320, 152), 320, 152);
+        addPreviewCard("SYSTEM TELEMETRY 5× [4×2 / 2×2]", "BAT · RAM · DISK · CPU · VOLUME (RESIZABLE)", SystemWidgetProvider.class,
+                SystemWidgetProvider.render(this, 320, 160), 320, 160);
+        addPreviewCard("WEATHER MINI [2×1]", "COMPACT ASCII WEATHER PILL", WeatherMiniWidgetProvider.class,
+                WeatherMiniWidgetProvider.render(this, 175, 72), 175, 72);
+        addPreviewCard("WEATHER FULL [4×2 / 2×2]", "OPEN-METEO ASCII ART & 12H SPARKLINE", WeatherWidgetProvider.class,
+                WeatherWidgetProvider.render(this, 320, 134), 320, 134);
+        addPreviewCard("GITHUB COMPACT [2×1]", "14-WEEK STREAK & COMMITS", GithubCompactWidgetProvider.class,
+                GithubRenderer.render(this, 175, 72, GithubRenderer.MODE_COMPACT), 175, 72);
+        addPreviewCard("GITHUB MEDIUM [4×2]", "28-WEEK CALENDAR + STATS", GithubMediumWidgetProvider.class,
+                GithubRenderer.render(this, 320, 136, GithubRenderer.MODE_MEDIUM), 320, 136);
+        addPreviewCard("GITHUB FULL YEAR [4×3]", "52-WEEK HEATMAP + MONTHLY CADENCE", GithubLargeWidgetProvider.class,
+                GithubRenderer.render(this, 320, 212, GithubRenderer.MODE_LARGE), 320, 212);
+        addPreviewCard("CHRONOS CLOCK [4×2]", "LIVE MONO TIME + DAY/YEAR/ALARM", ClockWidgetProvider.class,
+                ClockWidgetProvider.render(this, 320, 128, true), 320, 128);
+        addPreviewCard("WORLD ZONES [4×2 / 2×2]", "LOCAL · UTC · NYC · TYO", WorldClockWidgetProvider.class,
+                WorldClockWidgetProvider.render(this, 320, 126), 320, 126);
+        addPreviewCard("YEAR DOT-MATRIX [4×2 / 2×2]", "365-DAY MINIMALIST PROGRESS GRID", YearDotsWidgetProvider.class,
+                YearDotsWidgetProvider.render(this, 320, 138), 320, 138);
+        addPreviewCard("MOON & SOLAR [2×2 / 4×2]", "SHADED ASCII LUNAR PHASE + CYCLE", AstroWidgetProvider.class,
+                AstroWidgetProvider.render(this, 175, 162), 175, 162);
+        addPreviewCard("FOCUS POMODORO [2×2]", "INTERACTIVE 25/50/05M TIMER", FocusWidgetProvider.class,
+                FocusWidgetProvider.render(this, 170, 165), 170, 165);
+        addPreviewCard("TALLY COUNTER [2×2]", "INTERACTIVE − / 0 / +1 COUNTER", CounterWidgetProvider.class,
+                CounterWidgetProvider.render(this, 170, 162), 170, 162);
+        addPreviewCard("HABIT MATRIX [4×2]", "TAP WIDGET ROWS TO CHECK TODAY", HabitWidgetProvider.class,
+                HabitWidgetProvider.render(this, 320, 148), 320, 148);
+        addPreviewCard("CALENDAR & COUNTDOWN [4×2 / 2×2]", "MONTHLY ASCII GRID + EVENT T-MINUS", CalendarWidgetProvider.class,
+                CalendarWidgetProvider.render(this, 320, 148), 320, 148);
+        addPreviewCard("TERMINAL NOTES [4×2]", "NUMBERED SCRATCHPAD LINES", NoteWidgetProvider.class,
+                NoteWidgetProvider.render(this, 320, 136), 320, 136);
+        addPreviewCard("DEV & STOIC QUOTES [4×2]", "TAP [NEXT →] TO CYCLE QUOTES", QuoteWidgetProvider.class,
+                QuoteWidgetProvider.render(this, 320, 126), 320, 126);
+    }
+
+    private void addPreviewCard(String title, String sub, final Class<?> providerCls,
+                                Bitmap previewBmp, int previewDpW, int previewDpH) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.card_mono);
+        card.setPadding(dp(14), dp(12), dp(14), dp(14));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMargins(0, 0, 0, dp(12));
+        card.setLayoutParams(clp);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView tvT = new TextView(this);
+        tvT.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvT.setTextSize(11.5f);
+        tvT.setTextColor(0xFFFAFAFA);
+        tvT.setText(title);
+        titles.addView(tvT);
+
+        TextView tvS = new TextView(this);
+        tvS.setTypeface(Typeface.MONOSPACE);
+        tvS.setTextSize(9.5f);
+        tvS.setTextColor(0xFF71717A);
+        tvS.setText(sub);
+        titles.addView(tvS);
+
+        header.addView(titles);
+
+        TextView pinBtn = new TextView(this);
+        pinBtn.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        pinBtn.setTextSize(10f);
+        pinBtn.setTextColor(0xFF09090B);
+        pinBtn.setBackgroundResource(R.drawable.btn_mono_pill);
+        pinBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
+        pinBtn.setText("+ PIN");
+        pinBtn.setOnClickListener(v -> pinWidget(providerCls));
+        header.addView(pinBtn);
+
+        card.addView(header);
+
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(previewBmp);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                previewDpW < 220 ? dp(previewDpW) : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.topMargin = dp(10);
+        ilp.gravity = Gravity.CENTER_HORIZONTAL;
+        iv.setLayoutParams(ilp);
+        card.addView(iv);
+
+        galleryContainer.addView(card);
+    }
+
+    private void pinWidget(Class<?> providerCls) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(this);
+        if (mgr.isRequestPinAppWidgetSupported()) {
+            ComponentName cn = new ComponentName(this, providerCls);
+            boolean sent = mgr.requestPinAppWidget(cn, null, null);
+            if (!sent) {
+                Toast.makeText(this, "Add from OneUI Home -> Widgets -> MONO//ASCII", Toast.LENGTH_LONG).show();
+            }
+        } else {
+            Toast.makeText(this, "Long-press Home Screen -> Widgets -> MONO//ASCII", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MONO//ASCII</string>
+
+    <string name="widget_gh_compact_name">GitHub 2x1 [ASCII]</string>
+    <string name="widget_gh_compact_desc">Compact 14-week monochrome ASCII GitHub commit heatmap &amp; streak</string>
+
+    <string name="widget_gh_medium_name">GitHub 4x2 [ASCII]</string>
+    <string name="widget_gh_medium_desc">Half-year 28-week ASCII GitHub activity calendar with stats</string>
+
+    <string name="widget_gh_large_name">GitHub Year 4x3 [ASCII]</string>
+    <string name="widget_gh_large_desc">Full 52-week ASCII GitHub contribution matrix &amp; monthly bars</string>
+
+    <string name="widget_wx_mini_name">Weather Mini 2x1 [ASCII]</string>
+    <string name="widget_wx_mini_desc">Compact monochrome ASCII weather pill with temp &amp; range</string>
+
+    <string name="widget_weather_name">Weather [ASCII]</string>
+    <string name="widget_weather_desc">Modern monochrome ASCII weather art, telemetry &amp; sparkline forecast</string>
+
+    <string name="widget_clock_name">Clock &amp; Chronos [ASCII]</string>
+    <string name="widget_clock_desc">Live monospace clock with ASCII day/year progress, UTC &amp; alarm</string>
+
+    <string name="widget_world_name">World Zones [ASCII]</string>
+    <string name="widget_world_desc">4-city live monochrome world clocks with day/night ASCII badges</string>
+
+    <string name="widget_system_name">System Telemetry 5x [ASCII]</string>
+    <string name="widget_system_desc">Live 5-stat telemetry: Battery, RAM, Storage, CPU &amp; Volume</string>
+
+    <string name="widget_fastfetch_name">Mini Fastfetch [ASCII]</string>
+    <string name="widget_fastfetch_desc">Terminal fastfetch card with Android/OneUI specs &amp; ASCII emblem</string>
+
+    <string name="widget_focus_name">Focus Timer [ASCII]</string>
+    <string name="widget_focus_desc">Interactive ASCII Pomodoro timer with 25/50m focus &amp; break modes</string>
+
+    <string name="widget_habit_name">Habit Matrix [ASCII]</string>
+    <string name="widget_habit_desc">Interactive 4-habit 14-day monochrome ASCII streak tracker</string>
+
+    <string name="widget_calendar_name">Calendar &amp; Countdown [ASCII]</string>
+    <string name="widget_calendar_desc">Monochrome monthly ASCII calendar grid with custom event countdown</string>
+
+    <string name="widget_year_dots_name">Year Dot-Matrix [ASCII]</string>
+    <string name="widget_year_dots_desc">365-day minimalist monochrome dot-matrix year progress grid</string>
+
+    <string name="widget_astro_name">Moon &amp; Solar [ASCII]</string>
+    <string name="widget_astro_desc">Live lunar phase with shaded ASCII moon disc &amp; solar cycle</string>
+
+    <string name="widget_note_name">Terminal Notes [ASCII]</string>
+    <string name="widget_note_desc">Monochrome scratchpad lines with line numbers &amp; cursor prompt</string>
+
+    <string name="widget_counter_name">Tally Counter [ASCII]</string>
+    <string name="widget_counter_desc">Interactive monochrome +/-/0 tally counter widget</string>
+
+    <string name="widget_quote_name">Dev &amp; Stoic Quotes [ASCII]</string>
+    <string name="widget_quote_desc">Interactive minimalist engineering &amp; stoic quotes card</string>
+</resources>
