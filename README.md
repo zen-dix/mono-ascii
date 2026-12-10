@@ -18,6 +18,18 @@ Pure **vibecode** experiment — written and compiled directly on-device with ze
 
 ---
 
+## Previews
+
+<p align="center">
+  <img src="Screenshot_20261210_115021_MONOASCII.png" width="160" alt="Studio & Config" />
+  <img src="Screenshot_20261210_115026_MONOASCII.png" width="160" alt="Fastfetch, System 5x & Weather" />
+  <img src="Screenshot_20261210_115037_MONOASCII.png" width="160" alt="GitHub & Chronos Clock" />
+  <img src="Screenshot_20261210_115043_MONOASCII.png" width="160" alt="World, Year Dots & Moon" />
+  <img src="Screenshot_20261210_115049_MONOASCII.png" width="160" alt="Counter, Habits, Calendar & Notes" />
+</p>
+
+---
+
 ## Widgets (17)
 
 - **GitHub Contributions** (`2×1`, `4×2`, `4×3`) — live commit heatmap, streak & monthly cadence (no API key)
