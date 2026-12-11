@@ -26,13 +26,20 @@ Tapping any widget toggles its mode/theme/view directly on the home screen (neve
 
 ## Previews
 
-<p align="center">
-  <img src="screenshots/Screenshot_20261210_115021_MONOASCII.png" width="120" alt="Studio & Config" />
-  <img src="screenshots/Screenshot_20261210_115026_MONOASCII.png" width="120" alt="Fastfetch, System 5x & Weather" />
-  <img src="screenshots/Screenshot_20261210_115037_MONOASCII.png" width="120" alt="GitHub & Chronos" />
-  <img src="screenshots/Screenshot_20261210_115043_MONOASCII.png" width="120" alt="World, Year Dots & Moon" />
-  <img src="screenshots/Screenshot_20261210_115049_MONOASCII.png" width="120" alt="Counter, Habits, Calendar & Notes" />
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/01-home-btop.png" width="145" alt="Home Btop" /><br/><sub><b>Home · Btop Cores</b></sub></td>
+    <td align="center"><img src="screenshots/02-home-github-arch.png" width="145" alt="Home GitHub & Arch" /><br/><sub><b>Home · GitHub & Arch</b></sub></td>
+    <td align="center"><img src="screenshots/03-home-lightning-eye.png" width="145" alt="Home Lightning & Eye" /><br/><sub><b>Home · Tesla Arc & Eye</b></sub></td>
+    <td align="center"><img src="screenshots/04-studio-config.png" width="145" alt="Studio Config" /><br/><sub><b>Studio · v2.0 Config</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/05-eye-lightning-3d.png" width="145" alt="Eye, Lightning & 3D" /><br/><sub><b>Gothic Eye · Arc · 3D</b></sub></td>
+    <td align="center"><img src="screenshots/06-crypto-btop-anime.png" width="145" alt="Crypto, Btop & Anime" /><br/><sub><b>Crypto · Btop · Kitsune</b></sub></td>
+    <td align="center"><img src="screenshots/07-cava-bonsai-arch.png" width="145" alt="Arch, Bonsai & Cava" /><br/><sub><b>Arch · Bonsai · Cava</b></sub></td>
+    <td align="center"><img src="screenshots/08-weather-github.png" width="145" alt="Weather & GitHub" /><br/><sub><b>Weather · GitHub 2x1/4x2</b></sub></td>
+  </tr>
+</table>
 
 ---
 
