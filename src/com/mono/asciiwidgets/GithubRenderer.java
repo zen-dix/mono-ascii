@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.view.View;
+import android.widget.RemoteViews;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.List;
@@ -17,7 +19,7 @@ public final class GithubRenderer {
     public static final int MODE_LARGE = 2;   // 4x3+
 
     public static Bitmap render(Context ctx, int dpW, int dpH, int mode) {
-        AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
+        AsciiDraw.Surface sf = AsciiDraw.createCapped(ctx, dpW, dpH, 220_000L);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
@@ -303,6 +305,114 @@ public final class GithubRenderer {
             bp.setColor(pal.levelColors[lvl]);
             c.drawRoundRect(bx, by, bx + barW, y + barAreaH, 2f * s, 2f * s, bp);
             c.drawText(labels[i], x + i * colW + colW * 0.5f, y + barAreaH + labelH * 0.9f, lp);
+        }
+    }
+
+    private static final int[] GH_FRAME_IDS = { R.id.gh_f0, R.id.gh_f1, R.id.gh_f2, R.id.gh_f3 };
+
+    /**
+     * Binds 4 ultra-lightweight transparent twinkle overlays highlighting sparse active commit cells.
+     * Auto-pauses cleanly when SCREEN_OFF or ALIVE is disabled.
+     */
+    public static void bindTwinkle(Context ctx, RemoteViews rv, int dpW, int dpH, int mode) {
+        boolean active = Prefs.isMicroAnimEnabled(ctx) && ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        rv.setViewVisibility(R.id.gh_flipper, active ? View.VISIBLE : View.GONE);
+        if (!active) return;
+
+        NetClient.GhData data = NetClient.loadGithub(ctx);
+        ThemePalette pal = ThemePalette.resolve(ctx);
+        for (int f = 0; f < GH_FRAME_IDS.length; f++) {
+            rv.setImageViewBitmap(GH_FRAME_IDS[f], renderTwinkleOverlay(ctx, dpW, dpH, mode, f, data, pal));
+        }
+    }
+
+    private static Bitmap renderTwinkleOverlay(Context ctx, int dpW, int dpH, int mode, int phaseIdx,
+                                               NetClient.GhData data, ThemePalette pal) {
+        float density = ctx.getResources().getDisplayMetrics().density;
+        float s = Math.max(1.25f, Math.min(density, 2.25f));
+        int w = Math.max(120, Math.round(dpW * s));
+        int h = Math.max(64, Math.round(dpH * s));
+        long maxPx = 18_000L;
+        long pixels = (long) w * h;
+        if (pixels > maxPx) {
+            float factor = (float) Math.sqrt(maxPx / (double) pixels);
+            w = Math.round(w * factor);
+            h = Math.round(h * factor);
+            s *= factor;
+        }
+
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+
+        if (mode == MODE_COMPACT || dpH < 95) {
+            float padX = 12f * s;
+            float gridTop = 21f * s;
+            float gridBottom = h - 9f * s;
+            float availH = Math.max(20f * s, gridBottom - gridTop);
+            float availW = w - padX * 2f;
+            float cellPitchY = availH / 7f;
+            int weeks = Math.max(10, Math.min(26, (int) Math.floor(availW / cellPitchY)));
+            drawHeatmapTwinkle(c, data.days, weeks, padX, gridTop, availW, availH, pal, phaseIdx);
+        } else if (mode == MODE_LARGE || dpH >= 175) {
+            float padX = 16f * s;
+            float leftLabelW = 12f * s;
+            float gridTop = 45f * s;
+            float availW = w - padX * 2f - leftLabelW;
+            int weeks = 52;
+            float cellPitch = availW / weeks;
+            float gridH = cellPitch * 7f;
+            float maxGridH = (h - 76f * s) * 0.62f;
+            if (gridH > maxGridH) gridH = Math.max(35f * s, maxGridH);
+            drawHeatmapTwinkle(c, data.days, weeks, padX + leftLabelW, gridTop, availW, gridH, pal, phaseIdx);
+        } else {
+            float padX = 16f * s;
+            float leftLabelW = 12f * s;
+            float gridTop = 44f * s;
+            float gridBottom = h - 24f * s;
+            float availW = w - padX * 2f - leftLabelW;
+            float availH = Math.max(35f * s, gridBottom - gridTop);
+            float cellPitchY = availH / 7f;
+            int weeks = Math.max(14, Math.min(34, (int) Math.floor(availW / (cellPitchY * 0.96f))));
+            drawHeatmapTwinkle(c, data.days, weeks, padX + leftLabelW, gridTop, availW, availH, pal, phaseIdx);
+        }
+        return bmp;
+    }
+
+    private static void drawHeatmapTwinkle(Canvas c, List<NetClient.GhDay> days, int weeks,
+                                           float x, float y, float w, float h, ThemePalette pal, int phaseIdx) {
+        float colW = w / weeks;
+        float rowH = h / 7f;
+        float cellSize = Math.min(colW, rowH) * 0.80f;
+        float offsetX = (w - colW * weeks) * 0.5f;
+
+        int totalCells = weeks * 7;
+        Calendar cal = Calendar.getInstance();
+        int todayRow = (cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY);
+        int usedCells = totalCells - (6 - todayRow);
+        int startIdx = Math.max(0, days.size() - usedCells);
+
+        int baseGlow = pal.hasAccent ? pal.inkPrimary : (pal.isLight ? 0xFF09090B : 0xFFFFFFFF);
+        int softGlow = (0x99 << 24) | (baseGlow & 0x00FFFFFF);
+        Paint glowP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        glowP.setColor(softGlow);
+        float radius = cellSize * 0.22f;
+
+        for (int col = 0; col < weeks; col++) {
+            for (int row = 0; row < 7; row++) {
+                int cellIdx = col * 7 + row;
+                if (cellIdx >= usedCells) continue;
+                int dataIdx = startIdx + cellIdx;
+                int level = (dataIdx >= 0 && dataIdx < days.size()) ? days.get(dataIdx).level : 0;
+                if (level <= 0) continue;
+
+                // ~25% of active commits twinkle smoothly across the 4 frames
+                int bucket = ((col * 17 + row * 31 + level * 7) & 0x7fffffff) % 4;
+                if (bucket != phaseIdx) continue;
+
+                float cx = x + offsetX + col * colW + (colW - cellSize) * 0.5f;
+                float cy = y + row * rowH + (rowH - cellSize) * 0.5f;
+                c.drawRoundRect(cx, cy, cx + cellSize, cy + cellSize, radius, radius, glowP);
+            }
         }
     }
 }

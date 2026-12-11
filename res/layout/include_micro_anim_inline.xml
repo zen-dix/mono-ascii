@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:paddingStart="6dp">
 
-    <View
+    <TextView
         android:id="@+id/micro_idle"
         android:layout_width="match_parent"
         android:layout_height="2dp"
@@ -18,39 +18,37 @@
         android:layout_height="4dp"
         android:layout_gravity="center_vertical"
         android:autoStart="true"
-        android:flipInterval="560"
-        android:inAnimation="@anim/whole_fade_in"
-        android:outAnimation="@anim/whole_fade_out">
+        android:flipInterval="420">
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
-            <View android:id="@+id/micro_top_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
+            <TextView android:id="@+id/micro_top_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
-            <View android:id="@+id/micro_top_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <TextView android:id="@+id/micro_top_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
-            <View android:id="@+id/micro_top_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
+            <TextView android:id="@+id/micro_top_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
-            <View android:id="@+id/micro_top_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <TextView android:id="@+id/micro_top_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
-            <View android:id="@+id/micro_top_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
+            <TextView android:id="@+id/micro_top_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
-            <View android:id="@+id/micro_top_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
-            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <TextView android:id="@+id/micro_top_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
         </LinearLayout>
     </ViewFlipper>
 </FrameLayout>

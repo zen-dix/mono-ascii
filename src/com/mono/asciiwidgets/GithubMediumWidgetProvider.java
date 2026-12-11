@@ -2,10 +2,18 @@ package com.mono.asciiwidgets;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.widget.RemoteViews;
 
 public class GithubMediumWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultWidthDp() { return 310; }
     @Override protected int getDefaultHeightDp() { return 132; }
+    @Override protected int getLayoutId() { return R.layout.widget_github; }
+
+    @Override
+    protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
+        super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
+        GithubRenderer.bindTwinkle(ctx, rv, dpW, dpH, GithubRenderer.MODE_MEDIUM);
+    }
 
     @Override
     protected boolean needsNetworkRefresh(Context ctx, boolean explicitRefresh) {

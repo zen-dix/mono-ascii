@@ -192,7 +192,7 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         float s = Math.max(1.25f, Math.min(density, 1.7f));
         int w = Math.max(130, Math.round(dpW * s));
         int h = Math.max(58, Math.round(dpH * s));
-        long maxPx = 56_000L;
+        long maxPx = 32_000L;
         long pixels = (long) w * h;
         if (pixels > maxPx) {
             float factor = (float) Math.sqrt(maxPx / (double) pixels);
@@ -219,8 +219,8 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         int w = Math.max(120, Math.round(dpW * s));
         int h = Math.max(54, Math.round(dpH * s));
         long pixels = (long) w * h;
-        if (pixels > 80_000L) {
-            float factor = (float) Math.sqrt(80_000.0 / pixels);
+        if (pixels > 42_000L) {
+            float factor = (float) Math.sqrt(42_000.0 / pixels);
             w = Math.round(w * factor);
             h = Math.round(h * factor);
             s *= factor;

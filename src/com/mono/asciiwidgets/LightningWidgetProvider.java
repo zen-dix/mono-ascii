@@ -154,7 +154,7 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
         float s = Math.max(1.25f, Math.min(density, 1.75f));
         int w = Math.max(140, Math.round(dpW * s));
         int h = Math.max(58, Math.round(dpH * s));
-        long maxPx = active ? 58_000L : 85_000L;
+        long maxPx = active ? 36_000L : 52_000L;
         long pixels = (long) w * h;
         if (pixels > maxPx) {
             float factor = (float) Math.sqrt(maxPx / (double) pixels);

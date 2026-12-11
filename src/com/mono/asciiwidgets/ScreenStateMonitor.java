@@ -173,15 +173,24 @@ public final class ScreenStateMonitor {
             }
         } catch (Throwable ignored) {}
 
-        // Universal corner micro-animations across all remaining widgets
+        // Universal whole-widget animations across remaining widgets
         boolean microOn = active && Prefs.isMicroAnimEnabled(ctx);
         for (int i = 0; i < MICRO_PROVIDERS.length; i++) {
             try {
                 int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, MICRO_PROVIDERS[i]));
                 if (ids == null || ids.length == 0) continue;
-                RemoteViews rv = new RemoteViews(ctx.getPackageName(), MICRO_LAYOUTS[i]);
+                int layoutId = MICRO_LAYOUTS[i];
+                if (MICRO_PROVIDERS[i] == GithubCompactWidgetProvider.class
+                        || MICRO_PROVIDERS[i] == GithubMediumWidgetProvider.class
+                        || MICRO_PROVIDERS[i] == GithubLargeWidgetProvider.class) {
+                    layoutId = R.layout.widget_github;
+                }
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), layoutId);
                 rv.setViewVisibility(R.id.micro_flipper, microOn ? View.VISIBLE : View.GONE);
                 rv.setViewVisibility(R.id.micro_idle, microOn ? View.GONE : View.VISIBLE);
+                if (layoutId == R.layout.widget_github) {
+                    rv.setViewVisibility(R.id.gh_flipper, microOn ? View.VISIBLE : View.GONE);
+                }
                 for (int id : ids) {
                     mgr.partiallyUpdateAppWidget(id, rv);
                 }

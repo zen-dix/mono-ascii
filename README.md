@@ -8,7 +8,7 @@
 |_|  |_|\___/|_| \_|\___/_/_/    |____/_/   \_\____/ \____|___|___|
 ```
 
-[![Download APK v2.3.0](https://img.shields.io/badge/Download-APK%20v2.3.0-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
+[![Download APK v2.3.1](https://img.shields.io/badge/Download-APK%20v2.3.1-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
 [![Releases](https://img.shields.io/badge/GitHub-Releases-18181B?style=for-the-badge&logo=github)](https://github.com/zen-dix/mono-ascii/releases)
 
 ![Vibecoded](https://img.shields.io/badge/100%25-Vibecoded-09090B?style=flat-square)
