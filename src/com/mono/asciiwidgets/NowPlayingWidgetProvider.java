@@ -122,7 +122,7 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         if (ACTION_NEXT_STYLE.equals(intent.getAction())) {
-            Prefs.setCavaStyle(context, (Prefs.getCavaStyle(context) + 1) % 3);
+            Prefs.setCavaStyle(context, (Prefs.getCavaStyle(context) + 1) % 4);
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
             int[] ids = mgr.getAppWidgetIds(new ComponentName(context, NowPlayingWidgetProvider.class));
             if (ids != null && ids.length > 0) {
@@ -154,43 +154,45 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         float[] vals = computeSyntheticLevels(cols, 2, true);
         float[] peaks = new float[cols];
         for (int i = 0; i < cols; i++) peaks[i] = Math.min(0.98f, vals[i] + 0.08f);
-        drawAsciiCava(sf.canvas, sf.w, sf.h, sf.s, sf.pal, vals, peaks, cols, Prefs.getCavaStyle(ctx), true);
+        drawAsciiCava(sf.canvas, sf.w, sf.h, sf.s, sf.pal, vals, peaks, cols,
+                Prefs.getCavaStyle(ctx), Prefs.isCleanArt(ctx), true);
         return sf.bitmap;
     }
 
     /**
-     * Zero-allocation per-frame live FFT ASCII Cava renderer using ReusableBuffer + PorterDuff.Mode.CLEAR.
+     * Zero-allocation per-frame live FFT Cava renderer using ReusableBuffer + PorterDuff.Mode.CLEAR.
      */
     public static Bitmap renderBarsIntoReusable(Context ctx, int dpW, int dpH, float[] levels, float[] peaks,
                                                 AsciiDraw.ReusableBuffer buf, float[] scratchLvl, float[] scratchPk) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.2f, Math.min(density, 1.85f));
-        int w = Math.max(110, Math.round(dpW * s));
-        int h = Math.max(52, Math.round(dpH * s));
+        float s = Math.max(1.35f, Math.min(density, 2.2f));
+        int w = Math.max(130, Math.round(dpW * s));
+        int h = Math.max(60, Math.round(dpH * s));
         long pixels = (long) w * h;
-        if (pixels > 110_000L) {
-            float factor = (float) Math.sqrt(110_000.0 / pixels);
+        if (pixels > 190_000L) {
+            float factor = (float) Math.sqrt(190_000.0 / pixels);
             w = Math.round(w * factor);
             h = Math.round(h * factor);
             s *= factor;
         }
 
-        Canvas c = buf.obtain(w, h); // Clears with PorterDuff.Mode.CLEAR
+        Canvas c = buf.obtain(w, h);
         ThemePalette pal = ThemePalette.resolve(ctx);
         int cols = barCountForDpWidth(dpW);
         resample(levels, cols, scratchLvl);
         resample(peaks, cols, scratchPk);
-        drawAsciiCava(c, w, h, s, pal, scratchLvl, scratchPk, cols, Prefs.getCavaStyle(ctx), true);
+        drawAsciiCava(c, w, h, s, pal, scratchLvl, scratchPk, cols,
+                Prefs.getCavaStyle(ctx), Prefs.isCleanArt(ctx), true);
         return buf.bitmap;
     }
 
     private static Bitmap renderAmbientAsciiFrame(Context ctx, int dpW, int dpH, int frameIdx,
                                                   boolean energized, int cavaStyle, ThemePalette pal) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.05f, Math.min(density, 1.40f));
-        int w = Math.max(100, Math.round(dpW * s));
-        int h = Math.max(48, Math.round(dpH * s));
-        long maxPx = 38_000L;
+        float s = Math.max(1.25f, Math.min(density, 1.7f));
+        int w = Math.max(130, Math.round(dpW * s));
+        int h = Math.max(58, Math.round(dpH * s));
+        long maxPx = 56_000L;
         long pixels = (long) w * h;
         if (pixels > maxPx) {
             float factor = (float) Math.sqrt(maxPx / (double) pixels);
@@ -207,18 +209,18 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         for (int i = 0; i < cols; i++) {
             peaks[i] = Math.min(0.98f, vals[i] + 0.08f);
         }
-        drawAsciiCava(c, w, h, s, pal, vals, peaks, cols, cavaStyle, true);
+        drawAsciiCava(c, w, h, s, pal, vals, peaks, cols, cavaStyle, Prefs.isCleanArt(ctx), true);
         return bmp;
     }
 
     private static Bitmap renderIdleFrame(Context ctx, int dpW, int dpH, int cavaStyle, ThemePalette pal) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.05f, Math.min(density, 1.40f));
-        int w = Math.max(100, Math.round(dpW * s));
-        int h = Math.max(48, Math.round(dpH * s));
+        float s = Math.max(1.25f, Math.min(density, 1.6f));
+        int w = Math.max(120, Math.round(dpW * s));
+        int h = Math.max(54, Math.round(dpH * s));
         long pixels = (long) w * h;
-        if (pixels > 70_000L) {
-            float factor = (float) Math.sqrt(70_000.0 / pixels);
+        if (pixels > 80_000L) {
+            float factor = (float) Math.sqrt(80_000.0 / pixels);
             w = Math.round(w * factor);
             h = Math.round(h * factor);
             s *= factor;
@@ -227,7 +229,7 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         Canvas c = new Canvas(bmp);
         int cols = barCountForDpWidth(dpW);
         float[] flat = new float[cols];
-        drawAsciiCava(c, w, h, s, pal, flat, flat, cols, cavaStyle, false);
+        drawAsciiCava(c, w, h, s, pal, flat, flat, cols, cavaStyle, Prefs.isCleanArt(ctx), false);
         return bmp;
     }
 
@@ -256,10 +258,11 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
     }
 
     private static void drawAsciiCava(Canvas c, float w, float h, float s, ThemePalette pal,
-                                      float[] levels, float[] peaks, int cols, int cavaStyle, boolean active) {
+                                      float[] levels, float[] peaks, int cols, int cavaStyle,
+                                      boolean clean, boolean active) {
         float padX = 12f * s;
         float padTop = 10f * s;
-        float padBot = 14f * s;
+        float padBot = clean ? 10f * s : 15f * s;
         float availW = Math.max(40f, w - padX * 2f);
         float availH = Math.max(24f, h - padTop - padBot);
 
@@ -270,6 +273,33 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
             pal.asciiLevels[4].charAt(0)
         };
 
+        Paint baseP = AsciiDraw.pooledMonoPaint(2, 7.2f * s, pal.inkMuted, false, Paint.Align.LEFT);
+
+        if (cavaStyle == 3) {
+            // Mode 3: Classic crisp rounded vertical bars (old-school smooth Linux bars)
+            float bottomY = Math.round(h - padBot);
+            float gap = Math.max(2f * s, availW * 0.015f);
+            float colW = (availW - gap * (cols - 1)) / cols;
+            float radius = Math.min(colW * 0.30f, 2.5f * s);
+            Paint barP = AsciiDraw.fillPaint(pal.inkPrimary);
+            for (int i = 0; i < cols; i++) {
+                float norm = active ? Math.max(0.05f, Math.min(0.98f, levels[i])) : 0.045f;
+                float barH = Math.max(2.5f * s, norm * availH);
+                float bx = Math.round(padX + i * (colW + gap));
+                float bxEnd = Math.round(bx + colW);
+                float by = Math.round(bottomY - barH);
+                if (!active) {
+                    barP.setColor(pal.levelColors[1]);
+                } else {
+                    int shade = norm > 0.65f ? 4 : (norm > 0.35f ? 3 : 2);
+                    barP.setColor(pal.levelColors[shade]);
+                }
+                c.drawRoundRect(bx, by, bxEnd, bottomY, radius, radius, barP);
+            }
+            if (!clean) c.drawText(active ? "cava // bars  ↻" : "cava // sleep", padX, h - 4f * s, baseP);
+            return;
+        }
+
         float colStep = availW / cols;
         float cellSize = Math.max(6.5f * s, Math.min(colStep * 1.15f, availH / 5.5f));
         int rows = Math.max(4, Math.min(10, (int) Math.floor(availH / (cellSize * 0.92f))));
@@ -277,22 +307,19 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
 
         Paint glyphP = AsciiDraw.pooledMonoPaint(0, cellSize, pal.inkPrimary, true, Paint.Align.CENTER);
         Paint capP = AsciiDraw.pooledMonoPaint(1, cellSize * 0.92f, pal.inkSecondary, true, Paint.Align.CENTER);
-        Paint baseP = AsciiDraw.pooledMonoPaint(2, 7.2f * s, pal.inkMuted, false, Paint.Align.LEFT);
 
         char[] one = new char[1];
         if (!active) {
-            // Static baseline when screen off/locked
             for (int i = 0; i < cols; i++) {
                 float cx = padX + (i + 0.5f) * colStep;
                 one[0] = ramp[0];
                 c.drawText(one, 0, 1, cx, padTop + availH - 2f * s, capP);
             }
-            c.drawText("cava // sleep", padX, h - 4f * s, baseP);
+            if (!clean) c.drawText("cava // sleep", padX, h - 4f * s, baseP);
             return;
         }
 
         if (cavaStyle == 1) {
-            // Mode 1: Mirrored ASCII Wave (symmetrical up/down from center spine)
             float centerY = padTop + availH * 0.5f;
             int halfRows = Math.max(2, rows / 2);
             float halfPitch = (availH * 0.48f) / halfRows;
@@ -310,9 +337,8 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
                     }
                 }
             }
-            c.drawText("cava // mirror  ↻", padX, h - 4f * s, baseP);
+            if (!clean) c.drawText("cava // mirror  ↻", padX, h - 4f * s, baseP);
         } else if (cavaStyle == 2) {
-            // Mode 2: Terminal Peak-Hold ASCII Bars ('|' + '=' + '^' peak)
             for (int i = 0; i < cols; i++) {
                 float cx = padX + (i + 0.5f) * colStep;
                 float norm = Math.max(0.06f, Math.min(0.98f, levels[i]));
@@ -328,9 +354,8 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
                 one[0] = '^';
                 c.drawText(one, 0, 1, cx, pkY, capP);
             }
-            c.drawText("cava // term  ↻", padX, h - 4f * s, baseP);
+            if (!clean) c.drawText("cava // term  ↻", padX, h - 4f * s, baseP);
         } else {
-            // Mode 0: Classic ASCII Shade Stack (░▒▓█) + falling '─' peak cap
             for (int i = 0; i < cols; i++) {
                 float cx = padX + (i + 0.5f) * colStep;
                 float norm = Math.max(0.06f, Math.min(0.98f, levels[i]));
@@ -350,7 +375,7 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
                     c.drawText(one, 0, 1, cx, pkY, capP);
                 }
             }
-            c.drawText("cava // ascii  ↻", padX, h - 4f * s, baseP);
+            if (!clean) c.drawText("cava // ascii  ↻", padX, h - 4f * s, baseP);
         }
     }
 }

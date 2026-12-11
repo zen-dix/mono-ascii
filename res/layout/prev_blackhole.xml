@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mask"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:text="SINGULARITY // MONO  ↻"
+        android:textColor="#A1A1AA"
+        android:textSize="8.5sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:lineSpacingMultiplier="0.9"
+        android:text="    .,-~:==:~-,.    \n  .:*#$      $#*:.  \n-=*#@@@@@@@@@@@@#*=-\n  ':*#$      $#*:'  \n    `~-::==::-~`    "
+        android:textColor="#F4F4F5"
+        android:textSize="8sp"
+        android:textStyle="bold" />
+</LinearLayout>

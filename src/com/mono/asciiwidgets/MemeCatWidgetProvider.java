@@ -313,14 +313,17 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
         boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        boolean clean = Prefs.isCleanArt(ctx);
         int catIdx = Prefs.getMemeCatIndex(ctx);
         String[][] bank = MEME_CATS[catIdx];
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim8_fast);
         rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
-        rv.setViewVisibility(R.id.anim_tag, View.VISIBLE);
-        rv.setTextViewText(R.id.anim_tag, CAT_TITLES[catIdx]);
-        rv.setTextColor(R.id.anim_tag, pal.inkMuted);
+        rv.setViewVisibility(R.id.anim_tag, clean ? View.GONE : View.VISIBLE);
+        if (!clean) {
+            rv.setTextViewText(R.id.anim_tag, CAT_TITLES[catIdx]);
+            rv.setTextColor(R.id.anim_tag, pal.inkMuted);
+        }
 
         rv.setTextViewText(R.id.anim_idle, joinLines(bank[0]));
         rv.setTextColor(R.id.anim_idle, pal.inkPrimary);
@@ -369,15 +372,18 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
 
     private static void drawCat(Context ctx, Canvas c, float w, float h, float s,
                                 ThemePalette pal, int frameIdx) {
+        boolean clean = Prefs.isCleanArt(ctx);
         int catIdx = Prefs.getMemeCatIndex(ctx);
         String[] lines = MEME_CATS[catIdx][frameIdx % 8];
 
-        Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.5f * s, pal.inkMuted, true, Paint.Align.CENTER);
-        c.drawText(CAT_TITLES[catIdx], w * 0.5f, 18f * s, tagP);
+        if (!clean) {
+            Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.5f * s, pal.inkMuted, true, Paint.Align.CENTER);
+            c.drawText(CAT_TITLES[catIdx], w * 0.5f, 18f * s, tagP);
+        }
 
         int cols = lines[0].length();
         int rows = lines.length;
-        float bodyTop = 26f * s;
+        float bodyTop = clean ? 8f * s : 26f * s;
         float bodyH = Math.max(40f * s, h - bodyTop - 10f * s);
         float fontSize = Math.max(6.8f * s, Math.min((w - 20f * s) / (cols * 0.62f), bodyH / (rows * 1.24f)));
         float cellW = fontSize * 0.62f;

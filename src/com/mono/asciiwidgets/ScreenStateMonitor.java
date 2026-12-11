@@ -24,13 +24,17 @@ public final class ScreenStateMonitor {
         AnimeDanceWidgetProvider.class,
         MemeCatWidgetProvider.class,
         Ascii3dWidgetProvider.class,
-        AsciiEyeWidgetProvider.class
+        AsciiEyeWidgetProvider.class,
+        CmatrixWidgetProvider.class,
+        BlackHoleWidgetProvider.class
     };
 
     private static final int[] ANIM_LAYOUTS = {
         R.layout.widget_anim8,
         R.layout.widget_anim8_fast,
         R.layout.widget_anim8_fast,
+        R.layout.widget_anim12_fast,
+        R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast
     };

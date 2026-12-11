@@ -441,9 +441,9 @@ public final class Prefs {
     public static int getAscii3dShape(Context ctx) { return Math.abs(sp(ctx).getInt("ascii3d_shape", 0)) % 3; }
     public static void setAscii3dShape(Context ctx, int shape) { sp(ctx).edit().putInt("ascii3d_shape", Math.abs(shape) % 3).apply(); }
 
-    // --- Cava Style (0=ASCII BLOCKS, 1=MIRROR WAVE, 2=TERMINAL BARS) ---
-    public static int getCavaStyle(Context ctx) { return Math.abs(sp(ctx).getInt("cava_style", 0)) % 3; }
-    public static void setCavaStyle(Context ctx, int st) { sp(ctx).edit().putInt("cava_style", Math.abs(st) % 3).apply(); }
+    // --- Cava Style (0=ASCII BLOCKS, 1=MIRROR WAVE, 2=TERMINAL PEAK, 3=ROUND BARS) ---
+    public static int getCavaStyle(Context ctx) { return Math.abs(sp(ctx).getInt("cava_style", 0)) % 4; }
+    public static void setCavaStyle(Context ctx, int st) { sp(ctx).edit().putInt("cava_style", Math.abs(st) % 4).apply(); }
 
     // --- Lightning String Visualizer (0=TESLA ARC, 1=DUAL HARMONIC, 2=SURGE SPIKE) ---
     public static int getLightningMode(Context ctx) { return Math.abs(sp(ctx).getInt("lightning_mode", 0)) % 3; }
@@ -452,6 +452,18 @@ public final class Prefs {
     // --- Gothic ASCII Eye Theme (0=ASH, 1=CRIMSON, 2=VIOLET, 3=ROSE) ---
     public static int getAsciiEyeTheme(Context ctx) { return Math.abs(sp(ctx).getInt("ascii_eye_theme", 1)) % 4; }
     public static void setAsciiEyeTheme(Context ctx, int t) { sp(ctx).edit().putInt("ascii_eye_theme", Math.abs(t) % 4).apply(); }
+
+    // --- Clean / No-Header Art Mode ---
+    public static boolean isCleanArt(Context ctx) { return sp(ctx).getBoolean("clean_art_mode", false); }
+    public static void setCleanArt(Context ctx, boolean clean) { sp(ctx).edit().putBoolean("clean_art_mode", clean).apply(); }
+
+    // --- CMatrix Color Mode (0=MATRIX GREEN, 1=MONO, 2=CYBER CYAN) ---
+    public static int getCmatrixMode(Context ctx) { return Math.abs(sp(ctx).getInt("cmatrix_mode", 0)) % 3; }
+    public static void setCmatrixMode(Context ctx, int m) { sp(ctx).edit().putInt("cmatrix_mode", Math.abs(m) % 3).apply(); }
+
+    // --- Singularity Black Hole Theme (0=MONO, 1=AMBER, 2=VIOLET) ---
+    public static int getBlackHoleTheme(Context ctx) { return Math.abs(sp(ctx).getInt("blackhole_theme", 0)) % 3; }
+    public static void setBlackHoleTheme(Context ctx, int t) { sp(ctx).edit().putInt("blackhole_theme", Math.abs(t) % 3).apply(); }
 
     // --- Widget-only Tap Variations (no MainActivity launch) ---
     public static boolean isBonsaiColor(Context ctx) { return sp(ctx).getBoolean("bonsai_color", false); }

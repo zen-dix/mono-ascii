@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     private TextView btnClockTz2;
     private LinearLayout rowDistroPills;
     private TextView btnScanlines;
+    private TextView btnCleanMode;
     private TextView btnCavaFft;
     private TextView btnCheckUpdate;
     private UpdateManager.ReleaseInfo pendingRelease;
@@ -78,6 +79,7 @@ public class MainActivity extends Activity {
         btnClock24h = findViewById(R.id.btn_clock_24h);
         btnClockTz2 = findViewById(R.id.btn_clock_tz2);
         btnScanlines = findViewById(R.id.btn_scanlines);
+        btnCleanMode = findViewById(R.id.btn_clean_mode);
         btnCavaFft = findViewById(R.id.btn_cava_fft);
         btnCheckUpdate = findViewById(R.id.btn_check_update);
 
@@ -166,6 +168,11 @@ public class MainActivity extends Activity {
         btnScanlines.setText("CRT: " + (crt ? "ON" : "OFF"));
         btnScanlines.setBackgroundColor(crt ? 0xFFFAFAFA : 0xFF1A1A1E);
         btnScanlines.setTextColor(crt ? 0xFF09090B : 0xFFFAFAFA);
+
+        boolean clean = Prefs.isCleanArt(this);
+        btnCleanMode.setText("CLEAN: " + (clean ? "ON" : "OFF"));
+        btnCleanMode.setBackgroundColor(clean ? 0xFFFAFAFA : 0xFF1A1A1E);
+        btnCleanMode.setTextColor(clean ? 0xFF09090B : 0xFFFAFAFA);
 
         boolean fftOk = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -352,6 +359,13 @@ public class MainActivity extends Activity {
             WidgetUpdater.refreshAll(this, false);
         });
 
+        btnCleanMode.setOnClickListener(v -> {
+            Prefs.setCleanArt(this, !Prefs.isCleanArt(this));
+            updateToggleLabels();
+            renderGallery();
+            WidgetUpdater.refreshAll(this, false);
+        });
+
         btnCavaFft.setOnClickListener(v -> {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -472,7 +486,11 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(32);
+            List<PreviewItem> items = new ArrayList<>(34);
+            items.add(new PreviewItem("SINGULARITY // BLACK HOLE [2×2 · ANIM]", "GARGANTUA ACCRETION DISK · MONO/AMBER/CYAN", BlackHoleWidgetProvider.class,
+                    BlackHoleWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("CMATRIX // DIGITAL RAIN [2×2 · ANIM]", "CLASSIC TERMINAL RAIN · GREEN/MONO/CYAN", CmatrixWidgetProvider.class,
+                    CmatrixWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("GOTHIC ASCII EYE [2×2 · ANIM]", "EXCEPTERR/ASCIIEYE PORT · ASH/CRIMSON/VIOLET/ROSE", AsciiEyeWidgetProvider.class,
                     AsciiEyeWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("LIGHTNING STRING [4×2 · ANIM]", "ALWAYS-VIBRATING ELECTRIC ARC · AUDIO REACTIVE", LightningWidgetProvider.class,

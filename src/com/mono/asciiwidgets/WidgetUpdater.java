@@ -38,7 +38,9 @@ public final class WidgetUpdater {
         CryptoWidgetProvider.class,
         Ascii3dWidgetProvider.class,
         AsciiEyeWidgetProvider.class,
-        LightningWidgetProvider.class
+        LightningWidgetProvider.class,
+        CmatrixWidgetProvider.class,
+        BlackHoleWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

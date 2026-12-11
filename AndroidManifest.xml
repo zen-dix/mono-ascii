@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="11"
-    android:versionName="2.0.0">
+    android:versionCode="12"
+    android:versionName="2.1.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -530,6 +530,36 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_lightning_info" />
+        </receiver>
+
+        <!-- 33. CMatrix Digital Rain -->
+        <receiver
+            android:name=".CmatrixWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_cmatrix_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CMATRIX_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cmatrix_info" />
+        </receiver>
+
+        <!-- 34. Singularity Black Hole -->
+        <receiver
+            android:name=".BlackHoleWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_blackhole_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_BLACKHOLE_THEME" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_blackhole_info" />
         </receiver>
 
     </application>

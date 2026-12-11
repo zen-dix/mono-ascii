@@ -64,6 +64,7 @@ public class AsciiEyeWidgetProvider extends BaseAsciiWidgetProvider {
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
         boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        boolean clean = Prefs.isCleanArt(ctx);
         int eyeTheme = Prefs.getAsciiEyeTheme(ctx);
 
         char[] chars = new char[COLS * ROWS];
@@ -71,9 +72,11 @@ public class AsciiEyeWidgetProvider extends BaseAsciiWidgetProvider {
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim12_fast);
         rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
-        rv.setViewVisibility(R.id.anim_tag, View.VISIBLE);
-        rv.setTextViewText(R.id.anim_tag, THEME_TITLES[eyeTheme]);
-        rv.setTextColor(R.id.anim_tag, pal.inkMuted);
+        rv.setViewVisibility(R.id.anim_tag, clean ? View.GONE : View.VISIBLE);
+        if (!clean) {
+            rv.setTextViewText(R.id.anim_tag, THEME_TITLES[eyeTheme]);
+            rv.setTextColor(R.id.anim_tag, pal.inkMuted);
+        }
 
         CharSequence idleText = renderFrameSpannable(0, eyeTheme, pal, chars, cols);
         rv.setTextViewText(R.id.anim_idle, idleText);
@@ -120,15 +123,18 @@ public class AsciiEyeWidgetProvider extends BaseAsciiWidgetProvider {
         ThemePalette pal = sf.pal;
         float s = sf.s;
 
+        boolean clean = Prefs.isCleanArt(ctx);
         int eyeTheme = Prefs.getAsciiEyeTheme(ctx);
         char[] chars = new char[COLS * ROWS];
         int[] cols = new int[COLS * ROWS];
         computeEyeFrame(1, eyeTheme, pal, chars, cols);
 
-        Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.5f * s, pal.inkMuted, true, Paint.Align.CENTER);
-        c.drawText(THEME_TITLES[eyeTheme], sf.w * 0.5f, 17f * s, tagP);
+        if (!clean) {
+            Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.5f * s, pal.inkMuted, true, Paint.Align.CENTER);
+            c.drawText(THEME_TITLES[eyeTheme], sf.w * 0.5f, 17f * s, tagP);
+        }
 
-        float bodyTop = 23f * s;
+        float bodyTop = clean ? 8f * s : 23f * s;
         float bodyH = Math.max(40f * s, sf.h - bodyTop - 8f * s);
         float fontSize = Math.max(5.2f * s, Math.min((sf.w - 16f * s) / (COLS * 0.62f), bodyH / (ROWS * 1.05f)));
         float cellW = fontSize * 0.62f;

@@ -409,14 +409,17 @@ public class AnimeDanceWidgetProvider extends BaseAsciiWidgetProvider {
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
         boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        boolean clean = Prefs.isCleanArt(ctx);
         int st = Math.abs(Prefs.getDanceStyle(ctx)) % STYLES.length;
         String[][] bank = STYLES[st];
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim8_fast);
         rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
-        rv.setViewVisibility(R.id.anim_tag, View.VISIBLE);
-        rv.setTextViewText(R.id.anim_tag, STYLE_TITLES[st]);
-        rv.setTextColor(R.id.anim_tag, pal.inkMuted);
+        rv.setViewVisibility(R.id.anim_tag, clean ? View.GONE : View.VISIBLE);
+        if (!clean) {
+            rv.setTextViewText(R.id.anim_tag, STYLE_TITLES[st]);
+            rv.setTextColor(R.id.anim_tag, pal.inkMuted);
+        }
 
         rv.setTextViewText(R.id.anim_idle, joinLines(bank[0]));
         rv.setTextColor(R.id.anim_idle, pal.inkPrimary);
@@ -465,16 +468,19 @@ public class AnimeDanceWidgetProvider extends BaseAsciiWidgetProvider {
 
     private static void drawDance(Context ctx, Canvas c, float w, float h, float s,
                                   ThemePalette pal, int frameIdx) {
+        boolean clean = Prefs.isCleanArt(ctx);
         int st = Math.abs(Prefs.getDanceStyle(ctx)) % STYLES.length;
         String[][] bank = STYLES[st];
         String[] lines = bank[frameIdx % bank.length];
 
-        Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.2f * s, pal.inkMuted, true, Paint.Align.CENTER);
-        c.drawText(STYLE_TITLES[st], w * 0.5f, 17f * s, tagP);
+        if (!clean) {
+            Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.2f * s, pal.inkMuted, true, Paint.Align.CENTER);
+            c.drawText(STYLE_TITLES[st], w * 0.5f, 17f * s, tagP);
+        }
 
         int cols = lines[0].length();
         int rows = lines.length;
-        float bodyTop = 24f * s;
+        float bodyTop = clean ? 8f * s : 24f * s;
         float bodyH = Math.max(36f * s, h - bodyTop - 8f * s);
         float fontSize = Math.max(6.2f * s, Math.min((w - 18f * s) / (cols * 0.62f), bodyH / (rows * 1.22f)));
         float cellW = fontSize * 0.62f;

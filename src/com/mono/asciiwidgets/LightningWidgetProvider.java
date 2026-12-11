@@ -15,17 +15,17 @@ import android.view.View;
 import android.widget.RemoteViews;
 
 /**
- * Always-active high-voltage vibrating electric string sound visualizer.
- * Runs fiercely via 20 FPS ViewFlipper when unlocked (0% CPU idle), boosts to live ~22 FPS
- * audio waveform/FFT via CavaService when music plays, and stops on SCREEN_OFF.
+ * High-resolution crisp vibrating electric lightning string visualizer.
+ * Runs fiercely while screen is unlocked, syncs with audio waveform/FFT when music plays,
+ * pauses on SCREEN_OFF, and supports Clean (No-Header) mode.
  */
 public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
 
     public static final String ACTION_NEXT_MODE = "com.mono.asciiwidgets.ACTION_LIGHTNING_MODE";
 
     private static final int[] FRAME_IDS = {
-        R.id.ln_f0, R.id.ln_f1, R.id.ln_f2, R.id.ln_f3, R.id.ln_f4,
-        R.id.ln_f5, R.id.ln_f6, R.id.ln_f7, R.id.ln_f8, R.id.ln_f9
+        R.id.ln_f0, R.id.ln_f1, R.id.ln_f2, R.id.ln_f3,
+        R.id.ln_f4, R.id.ln_f5, R.id.ln_f6, R.id.ln_f7
     };
 
     private static final String[] MODE_LABELS = {
@@ -58,6 +58,7 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
     public static void pushState(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
         boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        boolean clean = Prefs.isCleanArt(ctx);
         int mode = Prefs.getLightningMode(ctx);
 
         for (int id : ids) {
@@ -70,12 +71,14 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
                 rv.setViewVisibility(R.id.lightning_idle, View.GONE);
                 rv.setViewVisibility(R.id.lightning_flipper, View.VISIBLE);
                 for (int f = 0; f < FRAME_IDS.length; f++) {
-                    rv.setImageViewBitmap(FRAME_IDS[f], renderAmbientFrame(ctx, dp[0], dp[1], f, mode, pal, true));
+                    rv.setImageViewBitmap(FRAME_IDS[f],
+                            renderAmbientFrame(ctx, dp[0], dp[1], f, mode, clean, pal, true));
                 }
             } else {
                 rv.setViewVisibility(R.id.lightning_flipper, View.GONE);
                 rv.setViewVisibility(R.id.lightning_idle, View.VISIBLE);
-                rv.setImageViewBitmap(R.id.lightning_idle, renderAmbientFrame(ctx, dp[0], dp[1], 0, mode, pal, false));
+                rv.setImageViewBitmap(R.id.lightning_idle,
+                        renderAmbientFrame(ctx, dp[0], dp[1], 0, mode, clean, pal, false));
             }
 
             Intent mi = new Intent(ctx, LightningWidgetProvider.class);
@@ -117,39 +120,41 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
     public static Bitmap render(Context ctx, int dpW, int dpH) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         int mode = Prefs.getLightningMode(ctx);
-        float[] synth = buildSyntheticStringWave(40, 2, 0.92f);
-        drawLightning(sf.canvas, sf.w, sf.h, sf.s, sf.pal, synth, mode, true, 2);
+        boolean clean = Prefs.isCleanArt(ctx);
+        float[] synth = buildSyntheticStringWave(46, 2, 0.94f);
+        drawLightning(sf.canvas, sf.w, sf.h, sf.s, sf.pal, synth, mode, clean, true, 2, 0.95f);
         return sf.bitmap;
     }
 
-    /** Zero-alloc live frame renderer used by CavaService during audio playback. */
+    /** Zero-alloc crisp live frame renderer used by CavaService during audio playback. */
     public static Bitmap renderLiveIntoReusable(Context ctx, int dpW, int dpH, float[] wave,
                                                 float energy, int tickSeq, AsciiDraw.ReusableBuffer buf) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.2f, Math.min(density, 1.85f));
-        int w = Math.max(120, Math.round(dpW * s));
-        int h = Math.max(54, Math.round(dpH * s));
+        float s = Math.max(1.35f, Math.min(density, 2.2f));
+        int w = Math.max(140, Math.round(dpW * s));
+        int h = Math.max(60, Math.round(dpH * s));
         long pixels = (long) w * h;
-        if (pixels > 105_000L) {
-            float factor = (float) Math.sqrt(105_000.0 / pixels);
+        if (pixels > 200_000L) {
+            float factor = (float) Math.sqrt(200_000.0 / pixels);
             w = Math.round(w * factor);
             h = Math.round(h * factor);
             s *= factor;
         }
-        Canvas c = buf.obtain(w, h); // Clears with PorterDuff.Mode.CLEAR
+        Canvas c = buf.obtain(w, h);
         ThemePalette pal = ThemePalette.resolve(ctx);
         int mode = Prefs.getLightningMode(ctx);
-        drawLightning(c, w, h, s, pal, wave, mode, true, tickSeq, energy);
+        boolean clean = Prefs.isCleanArt(ctx);
+        drawLightning(c, w, h, s, pal, wave, mode, clean, true, tickSeq, energy);
         return buf.bitmap;
     }
 
     private static Bitmap renderAmbientFrame(Context ctx, int dpW, int dpH, int frameIdx,
-                                             int mode, ThemePalette pal, boolean active) {
+                                             int mode, boolean clean, ThemePalette pal, boolean active) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.0f, Math.min(density, 1.35f));
-        int w = Math.max(110, Math.round(dpW * s));
-        int h = Math.max(48, Math.round(dpH * s));
-        long maxPx = active ? 22_000L : 50_000L;
+        float s = Math.max(1.25f, Math.min(density, 1.75f));
+        int w = Math.max(140, Math.round(dpW * s));
+        int h = Math.max(58, Math.round(dpH * s));
+        long maxPx = active ? 58_000L : 85_000L;
         long pixels = (long) w * h;
         if (pixels > maxPx) {
             float factor = (float) Math.sqrt(maxPx / (double) pixels);
@@ -159,8 +164,8 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
         }
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
-        float[] wave = active ? buildSyntheticStringWave(38, frameIdx, 0.95f) : new float[38];
-        drawLightning(c, w, h, s, pal, wave, mode, active, frameIdx, active ? 0.95f : 0f);
+        float[] wave = active ? buildSyntheticStringWave(46, frameIdx, 0.96f) : new float[46];
+        drawLightning(c, w, h, s, pal, wave, mode, clean, active, frameIdx, active ? 0.96f : 0f);
         return bmp;
     }
 
@@ -169,39 +174,36 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
         double phase = (frameIdx / (double) FRAME_IDS.length) * Math.PI * 2.0;
         for (int i = 0; i < pts; i++) {
             float xNorm = i / (float) Math.max(1, pts - 1);
-            double env = Math.sin(xNorm * Math.PI); // pinned ends at 0
-            // Intense standing string vibration + high-frequency jagged electric flicker
-            double h1 = Math.sin(xNorm * Math.PI * 2.0 + phase) * 0.55;
-            double h2 = Math.sin(xNorm * Math.PI * 5.0 - phase * 2.0) * 0.35;
+            double env = Math.sin(xNorm * Math.PI);
+            double h1 = Math.sin(xNorm * Math.PI * 2.0 + phase) * 0.56;
+            double h2 = Math.sin(xNorm * Math.PI * 5.0 - phase * 2.0) * 0.34;
             int hash = ((i * 73 + frameIdx * 139) ^ (i * 19)) & 0xFF;
-            double jag = ((hash / 255.0) - 0.5) * 0.85;
+            double jag = ((hash / 255.0) - 0.5) * 0.92;
             out[i] = (float) (env * amp * (h1 + h2 + jag));
         }
         return out;
     }
 
     private static void drawLightning(Canvas c, float w, float h, float s, ThemePalette pal,
-                                      float[] wave, int mode, boolean active, int seed) {
-        drawLightning(c, w, h, s, pal, wave, mode, active, seed, active ? 0.9f : 0f);
-    }
-
-    private static void drawLightning(Canvas c, float w, float h, float s, ThemePalette pal,
-                                      float[] wave, int mode, boolean active, int seed, float energy) {
+                                      float[] wave, int mode, boolean clean, boolean active,
+                                      int seed, float energy) {
         float padX = 14f * s;
-        float midY = h * 0.53f;
-        float maxAmp = Math.max(10f * s, (h - 32f * s) * 0.46f);
+        float topOffset = clean ? 8f * s : 22f * s;
+        float usableH = Math.max(24f * s, h - topOffset - 8f * s);
+        float midY = Math.round(topOffset + usableH * 0.5f);
+        float maxAmp = usableH * 0.46f;
         float usableW = Math.max(40f, w - padX * 2f);
 
-        // Header label (compact)
-        Paint hdrP = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkMuted, true, Paint.Align.LEFT);
-        c.drawText("STR // " + MODE_LABELS[mode % MODE_LABELS.length], padX, 15f * s, hdrP);
-        Paint stateP = AsciiDraw.pooledMonoPaint(1, 7.6f * s, active ? pal.inkPrimary : pal.inkMuted, true, Paint.Align.RIGHT);
-        c.drawText(active ? "⚡ LIVE  ↻" : "SLEEP  ↻", w - padX, 15f * s, stateP);
+        if (!clean) {
+            Paint hdrP = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkMuted, true, Paint.Align.LEFT);
+            c.drawText("STR // " + MODE_LABELS[mode % MODE_LABELS.length], padX, 15f * s, hdrP);
+            Paint stateP = AsciiDraw.pooledMonoPaint(1, 7.6f * s, active ? pal.inkPrimary : pal.inkMuted, true, Paint.Align.RIGHT);
+            c.drawText(active ? "⚡ LIVE  ↻" : "SLEEP  ↻", w - padX, 15f * s, stateP);
+        }
 
-        // Terminal anchor nodes on left & right
         Paint nodeP = AsciiDraw.fillPaint(pal.inkPrimary);
-        c.drawCircle(padX, midY, 2.5f * s, nodeP);
-        c.drawCircle(w - padX, midY, 2.5f * s, nodeP);
+        c.drawCircle(Math.round(padX), midY, Math.max(2f, 2.2f * s), nodeP);
+        c.drawCircle(Math.round(w - padX), midY, Math.max(2f, 2.2f * s), nodeP);
 
         if (!active || wave == null || wave.length < 2) {
             Paint lineP = AsciiDraw.strokePaint(pal.inkMuted, Math.max(1.2f, 1.2f * s));
@@ -210,71 +212,64 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
         }
 
         int n = wave.length;
-        float ampBoost = Math.max(0.55f, Math.min(1.45f, 0.72f + energy * 0.65f));
+        float ampBoost = Math.max(0.55f, Math.min(1.42f, 0.72f + energy * 0.65f));
 
-        // 1. Soft wide plasma glow behind the bolt
-        Paint glowP = AsciiDraw.strokePaint(pal.levelColors[2], Math.max(2.5f, 4.2f * s));
-        glowP.setStrokeJoin(Paint.Join.MITER);
-        glowP.setStrokeCap(Paint.Cap.ROUND);
-        Path bolt = new Path();
-        Path subBolt = (mode == 1) ? new Path() : null;
-
+        Path mainBolt = new Path();
+        Path sharpArc = new Path();
         for (int i = 0; i < n; i++) {
             float t = i / (float) (n - 1);
             float env = (float) Math.sin(t * Math.PI);
-            float x = padX + t * usableW;
-            // High-frequency lightning crackle jitter so even sustained notes violently spark
+            float x = Math.round(padX + t * usableW);
+
             int hVal = ((i * 97 + seed * 193) ^ (seed * 41 + i * 17)) & 0xFF;
-            float crackle = ((hVal / 255f) - 0.5f) * 0.42f * env;
+            float crackle = ((hVal / 255f) - 0.5f) * 0.48f * env;
             float disp = Math.max(-1.05f, Math.min(1.05f, (wave[i] + crackle) * ampBoost));
             if (mode == 2 && Math.abs(disp) > 0.25f) {
                 disp = Math.signum(disp) * (float) Math.pow(Math.abs(disp), 0.72) * 1.12f;
             }
-            float y = midY + disp * maxAmp;
-            if (i == 0) bolt.moveTo(x, y);
-            else bolt.lineTo(x, y);
+            float y = Math.round(midY + disp * maxAmp);
+            if (i == 0) mainBolt.moveTo(x, y);
+            else mainBolt.lineTo(x, y);
 
-            if (subBolt != null) {
-                float y2 = midY - disp * maxAmp * 0.85f + crackle * maxAmp * 0.4f;
-                if (i == 0) subBolt.moveTo(x, y2);
-                else subBolt.lineTo(x, y2);
-            }
+            float yArc = (mode == 1)
+                    ? Math.round(midY - disp * maxAmp * 0.85f)
+                    : Math.round(y + ((hVal % 5) - 2) * 2.2f * s * env);
+            if (i == 0) sharpArc.moveTo(x, yArc);
+            else sharpArc.lineTo(x, yArc);
         }
 
-        c.drawPath(bolt, glowP);
-        if (subBolt != null) {
-            c.drawPath(subBolt, glowP);
-        }
+        // Sharp crisp secondary lightning arc (thin hairline, zero blurry wide stroke!)
+        Paint arcP = AsciiDraw.strokePaint(pal.inkMuted, Math.max(1f, 0.9f * s));
+        arcP.setStrokeJoin(Paint.Join.MITER);
+        arcP.setStrokeCap(Paint.Cap.SQUARE);
+        c.drawPath(sharpArc, arcP);
 
-        // 2. Razor-sharp high-voltage core stroke
-        Paint coreP = AsciiDraw.strokePaint(pal.inkPrimary, Math.max(1.5f, 1.8f * s));
+        // Razor-sharp bright primary lightning bolt
+        Paint coreP = AsciiDraw.strokePaint(pal.inkPrimary, Math.max(1.4f, 1.45f * s));
         coreP.setStrokeJoin(Paint.Join.MITER);
-        c.drawPath(bolt, coreP);
-        if (subBolt != null) {
-            Paint subCore = AsciiDraw.strokePaint(pal.inkSecondary, Math.max(1.2f, 1.4f * s));
-            c.drawPath(subBolt, subCore);
-        }
+        coreP.setStrokeCap(Paint.Cap.SQUARE);
+        c.drawPath(mainBolt, coreP);
 
-        // 3. Branching lightning forks & ASCII electric sparks snapping off the string
-        Paint forkP = AsciiDraw.strokePaint(pal.inkSecondary, Math.max(1f, 1.0f * s));
-        Paint sparkP = AsciiDraw.pooledMonoPaint(2, 8.2f * s, pal.inkPrimary, true, Paint.Align.CENTER);
+        // Crisp angular lightning forks & ASCII sparks
+        Paint forkP = AsciiDraw.strokePaint(pal.inkSecondary, Math.max(1f, 0.95f * s));
+        Paint sparkP = AsciiDraw.pooledMonoPaint(2, 7.8f * s, pal.inkPrimary, true, Paint.Align.CENTER);
         final String sparks = "*+^x~";
         for (int b = 0; b < 4; b++) {
-            int bi = Math.max(2, Math.min(n - 3, ((b * 9 + seed * 5) % (n - 4)) + 2));
+            int bi = Math.max(2, Math.min(n - 3, ((b * 10 + seed * 5) % (n - 4)) + 2));
             float t = bi / (float) (n - 1);
-            float bx = padX + t * usableW;
+            float bx = Math.round(padX + t * usableW);
             float env = (float) Math.sin(t * Math.PI);
-            float by = midY + wave[bi] * ampBoost * maxAmp;
+            float by = Math.round(midY + wave[bi] * ampBoost * maxAmp);
             float dirY = ((b + seed) % 2 == 0) ? -1f : 1f;
-            float fx1 = bx + (((seed + b) % 3) - 1) * 8f * s;
-            float fy1 = by + dirY * (8f + (b % 2) * 5f) * s * env;
-            float fx2 = fx1 + (dirY * 6f * s);
-            float fy2 = fy1 + dirY * 7f * s * env;
+            float fx1 = Math.round(bx + (((seed + b) % 3) - 1) * 7f * s);
+            float fy1 = Math.round(by + dirY * (7f + (b % 2) * 5f) * s * env);
+            float fx2 = Math.round(fx1 + dirY * 6f * s);
+            float fy2 = Math.round(fy1 + dirY * 6f * s * env);
             c.drawLine(bx, by, fx1, fy1, forkP);
             c.drawLine(fx1, fy1, fx2, fy2, forkP);
 
             char spCh = sparks.charAt((seed + b) % sparks.length());
-            c.drawText(String.valueOf(spCh), fx2, fy2 + (dirY > 0 ? 5f * s : -2f * s), sparkP);
+            c.drawText(String.valueOf(spCh), fx2, fy2 + (dirY > 0 ? 6f * s : -2f * s), sparkP);
         }
     }
 }

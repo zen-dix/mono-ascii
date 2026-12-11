@@ -5,7 +5,6 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_mask">
 
-    <!-- Calm line shown ONLY when screen is OFF / locked -->
     <ImageView
         android:id="@+id/lightning_idle"
         android:layout_width="match_parent"
@@ -14,7 +13,6 @@
         android:contentDescription="@string/widget_lightning_name"
         android:visibility="gone" />
 
-    <!-- Live ~22 FPS audio-reactive bolt driven by CavaService when music plays -->
     <ImageView
         android:id="@+id/lightning_live"
         android:layout_width="match_parent"
@@ -22,13 +20,13 @@
         android:scaleType="fitXY"
         android:visibility="gone" />
 
-    <!-- 20 FPS always-vibrating electric string ViewFlipper while screen is unlocked -->
+    <!-- Crisp 8-frame ~18 FPS high-resolution ViewFlipper -->
     <ViewFlipper
         android:id="@+id/lightning_flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:autoStart="true"
-        android:flipInterval="50"
+        android:flipInterval="55"
         android:visibility="visible">
 
         <ImageView android:id="@+id/ln_f0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
@@ -39,8 +37,6 @@
         <ImageView android:id="@+id/ln_f5" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
         <ImageView android:id="@+id/ln_f6" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
         <ImageView android:id="@+id/ln_f7" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/ln_f8" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/ln_f9" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
     </ViewFlipper>
 
 </FrameLayout>

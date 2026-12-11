@@ -138,41 +138,55 @@
                     android:id="@+id/btn_scanlines"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="0.85"
+                    android:layout_weight="0.82"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="CRT: OFF"
                     android:textColor="@color/mono_ink"
-                    android:textSize="10sp"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_clean_mode"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="0.96"
+                    android:layout_marginStart="5dp"
+                    android:background="@color/mono_surface_elevated"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:text="CLEAN: OFF"
+                    android:textColor="@color/mono_ink"
+                    android:textSize="9.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btn_cava_fft"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="1.05"
-                    android:layout_marginStart="6dp"
+                    android:layout_weight="0.96"
+                    android:layout_marginStart="5dp"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="CAVA: FFT"
                     android:textColor="@color/mono_ink"
-                    android:textSize="10sp"
+                    android:textSize="9.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btn_check_update"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="1.15"
-                    android:layout_marginStart="6dp"
+                    android:layout_weight="0.96"
+                    android:layout_marginStart="5dp"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="↻ UPDATE"
                     android:textColor="@color/mono_ink"
-                    android:textSize="10sp"
+                    android:textSize="9.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

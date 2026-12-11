@@ -97,4 +97,10 @@
 
     <string name="widget_lightning_name">Lightning String [Anim]</string>
     <string name="widget_lightning_desc">Always-vibrating high-voltage electric sound string &amp; live audio arcs</string>
+
+    <string name="widget_cmatrix_name">CMatrix Rain [Anim]</string>
+    <string name="widget_cmatrix_desc">Classic falling terminal digital rain (Green / Mono / Cyan, tap to cycle)</string>
+
+    <string name="widget_blackhole_name">Singularity Black Hole [Anim]</string>
+    <string name="widget_blackhole_desc">Relativistic ASCII accretion disk &amp; event horizon (Mono / Amber / Cyan)</string>
 </resources>
