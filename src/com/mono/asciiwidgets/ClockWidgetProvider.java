@@ -15,6 +15,8 @@ import java.util.TimeZone;
 
 public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
 
+    public static final String ACTION_TOGGLE_24H = "com.mono.asciiwidgets.ACTION_CLOCK_24H";
+
     @Override protected int getDefaultWidthDp() { return 310; }
     @Override protected int getDefaultHeightDp() { return 126; }
     @Override protected int getLayoutId() { return R.layout.widget_clock; }
@@ -22,6 +24,12 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
     @Override
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
         super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
+        android.content.Intent ti = new android.content.Intent(ctx, ClockWidgetProvider.class);
+        ti.setAction(ACTION_TOGGLE_24H);
+        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getBroadcast(
+                ctx, appWidgetId * 10 + 3, ti,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+
         ThemePalette pal = ThemePalette.resolve(ctx);
         rv.setTextColor(R.id.clock_time, pal.inkPrimary);
         rv.setTextColor(R.id.clock_date, pal.inkSecondary);
@@ -37,6 +45,19 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
         float d = ctx.getResources().getDisplayMetrics().density;
         rv.setViewPadding(R.id.clock_live_overlay, Math.round(18 * d), Math.round((dpH < 85 ? 24 : 30) * d),
                 Math.round(18 * d), Math.round(10 * d));
+    }
+
+    @Override
+    public void onReceive(Context context, android.content.Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_TOGGLE_24H.equals(intent.getAction())) {
+            Prefs.setClock24h(context, !Prefs.isClock24h(context));
+            android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, ClockWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                updateAsync(context, mgr, ids, false, false);
+            }
+        }
     }
 
     @Override

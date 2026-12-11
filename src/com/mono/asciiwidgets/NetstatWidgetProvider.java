@@ -35,8 +35,10 @@ public class NetstatWidgetProvider extends BaseAsciiWidgetProvider {
         super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
         Intent pi = new Intent(ctx, NetstatWidgetProvider.class);
         pi.setAction(ACTION_PING);
-        rv.setOnClickPendingIntent(R.id.net_ping_zone, PendingIntent.getBroadcast(
-                ctx, 601, pi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        PendingIntent pIntent = PendingIntent.getBroadcast(
+                ctx, 601, pi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        rv.setOnClickPendingIntent(R.id.widget_root, pIntent);
+        rv.setOnClickPendingIntent(R.id.net_ping_zone, pIntent);
     }
 
     @Override

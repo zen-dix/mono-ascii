@@ -8,8 +8,33 @@ import java.util.Locale;
 
 public class WeatherMiniWidgetProvider extends BaseAsciiWidgetProvider {
 
+    public static final String ACTION_TOGGLE_UNIT = WeatherWidgetProvider.ACTION_TOGGLE_UNIT;
+
     @Override protected int getDefaultWidthDp() { return 155; }
     @Override protected int getDefaultHeightDp() { return 66; }
+
+    @Override
+    protected void bindCustomViews(Context ctx, android.widget.RemoteViews rv, int appWidgetId, int dpW, int dpH) {
+        super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
+        android.content.Intent ui = new android.content.Intent(ctx, WeatherMiniWidgetProvider.class);
+        ui.setAction(ACTION_TOGGLE_UNIT);
+        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getBroadcast(
+                ctx, appWidgetId * 10 + 4, ui,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    @Override
+    public void onReceive(Context context, android.content.Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_TOGGLE_UNIT.equals(intent.getAction())) {
+            Prefs.setFahrenheit(context, !Prefs.isFahrenheit(context));
+            android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, WeatherMiniWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                updateAsync(context, mgr, ids, false, false);
+            }
+        }
+    }
 
     @Override
     protected boolean needsNetworkRefresh(Context ctx, boolean explicitRefresh) {

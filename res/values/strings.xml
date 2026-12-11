@@ -57,7 +57,7 @@
     <string name="widget_btop_desc">Live btop/htop: per-core CPU, top processes &amp; battery mA (tap to switch)</string>
 
     <string name="widget_np_name">Cava Bars [ASCII]</string>
-    <string name="widget_np_desc">Pure Linux-style CAVA vertical audio bars reacting to device sound</string>
+    <string name="widget_np_desc">Always-active pure ASCII CAVA bars (ambient + live audio FFT, stops on screen off)</string>
 
     <string name="widget_netstat_name">Netstat &amp; Ping [ASCII]</string>
     <string name="widget_netstat_desc">Local IP, network type, VPN/proxy status &amp; tap-to-ping 1.1.1.1</string>
@@ -75,7 +75,7 @@
     <string name="widget_distro_logo_desc">Standalone fastfetch Linux/OS ASCII logo (tap to toggle color/mono)</string>
 
     <string name="widget_bonsai_name">ASCII Bonsai [Anim]</string>
-    <string name="widget_bonsai_desc">Animated cbonsai-style ASCII bonsai tree with swaying leaves</string>
+    <string name="widget_bonsai_desc">Animated cbonsai-style ASCII bonsai tree (tap for color/mono)</string>
 
     <string name="widget_dance_name">Anime Dance [Anim]</string>
     <string name="widget_dance_desc">Animated ASCII anime girls (Idol, Diva, Maid, Kitsune) &amp; Neko cat</string>
@@ -91,4 +91,10 @@
 
     <string name="widget_ascii3d_name">ASCII Donut &amp; 3D [Anim]</string>
     <string name="widget_ascii3d_desc">3D shaded spinning Donut, Cube &amp; Pyramid (.,-~:;=!*#$@, tap to swap)</string>
+
+    <string name="widget_eye_name">Gothic ASCII Eye [Anim]</string>
+    <string name="widget_eye_desc">Procedural gothic ASCII eye with saccades &amp; blinks (Ash, Crimson, Violet, Rose)</string>
+
+    <string name="widget_lightning_name">Lightning String [Anim]</string>
+    <string name="widget_lightning_desc">Always-vibrating high-voltage electric sound string &amp; live audio arcs</string>
 </resources>

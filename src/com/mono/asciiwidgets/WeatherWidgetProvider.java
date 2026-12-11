@@ -8,8 +8,40 @@ import java.util.Locale;
 
 public class WeatherWidgetProvider extends BaseAsciiWidgetProvider {
 
+    public static final String ACTION_TOGGLE_UNIT = "com.mono.asciiwidgets.ACTION_WX_UNIT";
+
     @Override protected int getDefaultWidthDp() { return 310; }
     @Override protected int getDefaultHeightDp() { return 132; }
+
+    @Override
+    protected void bindCustomViews(Context ctx, android.widget.RemoteViews rv, int appWidgetId, int dpW, int dpH) {
+        super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
+        android.content.Intent ui = new android.content.Intent(ctx, WeatherWidgetProvider.class);
+        ui.setAction(ACTION_TOGGLE_UNIT);
+        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getBroadcast(
+                ctx, appWidgetId * 10 + 4, ui,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    @Override
+    public void onReceive(Context context, android.content.Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_TOGGLE_UNIT.equals(intent.getAction())) {
+            Prefs.setFahrenheit(context, !Prefs.isFahrenheit(context));
+            android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, WeatherWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                updateAsync(context, mgr, ids, false, false);
+            }
+            int[] miniIds = mgr.getAppWidgetIds(new android.content.ComponentName(context, WeatherMiniWidgetProvider.class));
+            if (miniIds != null && miniIds.length > 0) {
+                android.content.Intent mi = new android.content.Intent(context, WeatherMiniWidgetProvider.class);
+                mi.setAction(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                mi.putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, miniIds);
+                context.sendBroadcast(mi);
+            }
+        }
+    }
 
     @Override
     protected boolean needsNetworkRefresh(Context ctx, boolean explicitRefresh) {

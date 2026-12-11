@@ -36,7 +36,9 @@ public final class WidgetUpdater {
         MemeCatWidgetProvider.class,
         CryptoCompactWidgetProvider.class,
         CryptoWidgetProvider.class,
-        Ascii3dWidgetProvider.class
+        Ascii3dWidgetProvider.class,
+        AsciiEyeWidgetProvider.class,
+        LightningWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

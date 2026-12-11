@@ -113,8 +113,9 @@ public class MainActivity extends Activity {
     private void startCavaIfPinned() {
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(this);
-            int[] ids = mgr.getAppWidgetIds(new ComponentName(this, NowPlayingWidgetProvider.class));
-            if (ids != null && ids.length > 0) {
+            int[] cavaIds = mgr.getAppWidgetIds(new ComponentName(this, NowPlayingWidgetProvider.class));
+            int[] lnIds = mgr.getAppWidgetIds(new ComponentName(this, LightningWidgetProvider.class));
+            if ((cavaIds != null && cavaIds.length > 0) || (lnIds != null && lnIds.length > 0)) {
                 android.content.Intent svc = new android.content.Intent(this, CavaService.class);
                 svc.setAction(CavaService.ACTION_START);
                 if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
@@ -471,7 +472,11 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(30);
+            List<PreviewItem> items = new ArrayList<>(32);
+            items.add(new PreviewItem("GOTHIC ASCII EYE [2×2 · ANIM]", "EXCEPTERR/ASCIIEYE PORT · ASH/CRIMSON/VIOLET/ROSE", AsciiEyeWidgetProvider.class,
+                    AsciiEyeWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("LIGHTNING STRING [4×2 · ANIM]", "ALWAYS-VIBRATING ELECTRIC ARC · AUDIO REACTIVE", LightningWidgetProvider.class,
+                    LightningWidgetProvider.render(this, 320, 120), 320, 120));
             items.add(new PreviewItem("ASCII DONUT & 3D [2×2 · ANIM]", "DONUT.C · CUBE · PYRAMID (TAP TO SWAP)", Ascii3dWidgetProvider.class,
                     Ascii3dWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("CRYPTO MINI [2×1]", "BTC · TON · ETH · USD/RUB + 24H SPARKLINE", CryptoCompactWidgetProvider.class,
@@ -484,13 +489,13 @@ public class MainActivity extends Activity {
                     AnimeDanceWidgetProvider.render(this, 165, 155), 165, 155));
             items.add(new PreviewItem("MEME CATS [2×2 · ANIMATED]", "OIIA · MAXWELL · POP CAT · BONGO (TAP)", MemeCatWidgetProvider.class,
                     MemeCatWidgetProvider.render(this, 165, 155), 165, 155));
-            items.add(new PreviewItem("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO", FastfetchWidgetProvider.class,
+            items.add(new PreviewItem("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO (TAP)", FastfetchWidgetProvider.class,
                     FastfetchWidgetProvider.render(this, 320, 152), 320, 152));
             items.add(new PreviewItem("DISTRO LOGO [2×2]", "TAP WIDGET FOR FASTFETCH COLOR / MONO", DistroLogoWidgetProvider.class,
                     DistroLogoWidgetProvider.render(this, 165, 155), 165, 155));
-            items.add(new PreviewItem("ASCII BONSAI [2×2 · ANIMATED]", "SWAYING LEAVES & FALLING BLOSSOMS", BonsaiWidgetProvider.class,
+            items.add(new PreviewItem("ASCII BONSAI [2×2 · ANIMATED]", "SWAYING LEAVES · TAP FOR SAKURA COLOR / MONO", BonsaiWidgetProvider.class,
                     BonsaiWidgetProvider.render(this, 165, 165), 165, 165));
-            items.add(new PreviewItem("CAVA VISUALIZER [4×2 / 2×1]", "LINUX CAVA BARS · AUTO-SLEEP WHEN SILENT", NowPlayingWidgetProvider.class,
+            items.add(new PreviewItem("CAVA VISUALIZER [4×2 / 2×1]", "ALWAYS-ON ASCII CAVA · TAP TO CYCLE STYLE", NowPlayingWidgetProvider.class,
                     NowPlayingWidgetProvider.render(this, 320, 120), 320, 120));
             items.add(new PreviewItem("NETSTAT & PING [4×2 / 2×2]", "LOCAL IP · VPN/PROXY · TAP PING 1.1.1.1", NetstatWidgetProvider.class,
                     NetstatWidgetProvider.render(this, 320, 138), 320, 138));

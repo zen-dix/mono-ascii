@@ -26,11 +26,7 @@ public class FocusWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
-        Intent openIntent = new Intent(ctx, MainActivity.class);
-        openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
-                ctx, appWidgetId * 10 + 1, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-
+        rv.setOnClickPendingIntent(R.id.widget_root, actionPi(ctx, ACTION_TOGGLE, 101));
         rv.setOnClickPendingIntent(R.id.focus_btn_toggle, actionPi(ctx, ACTION_TOGGLE, 101));
         rv.setOnClickPendingIntent(R.id.focus_btn_reset, actionPi(ctx, ACTION_RESET, 102));
         rv.setOnClickPendingIntent(R.id.focus_btn_mode, actionPi(ctx, ACTION_MODE, 103));

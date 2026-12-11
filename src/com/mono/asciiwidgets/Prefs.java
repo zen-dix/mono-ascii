@@ -440,4 +440,26 @@ public final class Prefs {
     // --- 3D ASCII Shapes (0=DONUT, 1=CUBE, 2=PYRAMID) ---
     public static int getAscii3dShape(Context ctx) { return Math.abs(sp(ctx).getInt("ascii3d_shape", 0)) % 3; }
     public static void setAscii3dShape(Context ctx, int shape) { sp(ctx).edit().putInt("ascii3d_shape", Math.abs(shape) % 3).apply(); }
+
+    // --- Cava Style (0=ASCII BLOCKS, 1=MIRROR WAVE, 2=TERMINAL BARS) ---
+    public static int getCavaStyle(Context ctx) { return Math.abs(sp(ctx).getInt("cava_style", 0)) % 3; }
+    public static void setCavaStyle(Context ctx, int st) { sp(ctx).edit().putInt("cava_style", Math.abs(st) % 3).apply(); }
+
+    // --- Lightning String Visualizer (0=TESLA ARC, 1=DUAL HARMONIC, 2=SURGE SPIKE) ---
+    public static int getLightningMode(Context ctx) { return Math.abs(sp(ctx).getInt("lightning_mode", 0)) % 3; }
+    public static void setLightningMode(Context ctx, int m) { sp(ctx).edit().putInt("lightning_mode", Math.abs(m) % 3).apply(); }
+
+    // --- Gothic ASCII Eye Theme (0=ASH, 1=CRIMSON, 2=VIOLET, 3=ROSE) ---
+    public static int getAsciiEyeTheme(Context ctx) { return Math.abs(sp(ctx).getInt("ascii_eye_theme", 1)) % 4; }
+    public static void setAsciiEyeTheme(Context ctx, int t) { sp(ctx).edit().putInt("ascii_eye_theme", Math.abs(t) % 4).apply(); }
+
+    // --- Widget-only Tap Variations (no MainActivity launch) ---
+    public static boolean isBonsaiColor(Context ctx) { return sp(ctx).getBoolean("bonsai_color", false); }
+    public static void setBonsaiColor(Context ctx, boolean col) { sp(ctx).edit().putBoolean("bonsai_color", col).apply(); }
+
+    public static boolean isNoteCleanMode(Context ctx) { return sp(ctx).getBoolean("note_clean", false); }
+    public static void setNoteCleanMode(Context ctx, boolean clean) { sp(ctx).edit().putBoolean("note_clean", clean).apply(); }
+
+    public static boolean isSysAsciiBars(Context ctx) { return sp(ctx).getBoolean("sys_ascii_bars", false); }
+    public static void setSysAsciiBars(Context ctx, boolean ascii) { sp(ctx).edit().putBoolean("sys_ascii_bars", ascii).apply(); }
 }

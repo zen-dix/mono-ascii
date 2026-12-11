@@ -24,11 +24,6 @@ public class CounterWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
-        Intent openIntent = new Intent(ctx, MainActivity.class);
-        openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
-                ctx, appWidgetId * 10 + 1, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-
         rv.setOnClickPendingIntent(R.id.cnt_btn_dec, actPi(ctx, ACTION_DEC, 301));
         rv.setOnClickPendingIntent(R.id.cnt_btn_reset, actPi(ctx, ACTION_RESET, 302));
         rv.setOnClickPendingIntent(R.id.cnt_btn_inc, actPi(ctx, ACTION_INC, 303));

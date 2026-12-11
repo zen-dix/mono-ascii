@@ -13,6 +13,8 @@ import java.util.Locale;
 
 public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
 
+    public static final String ACTION_NOTE_STYLE = "com.mono.asciiwidgets.ACTION_NOTE_STYLE";
+
     @Override protected int getDefaultWidthDp() { return 310; }
     @Override protected int getDefaultHeightDp() { return 136; }
     @Override protected int getLayoutId() { return R.layout.widget_note; }
@@ -23,6 +25,7 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
+        boolean clean = Prefs.isNoteCleanMode(ctx);
         String raw = Prefs.getNotesText(ctx);
         String[] lines = raw.split("\\r?\\n");
 
@@ -35,9 +38,9 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
             int count = Math.min(maxLines, lines.length);
             for (int i = 0; i < count; i++) {
                 if (i > 0) body.append('\n');
-                String num = String.format(Locale.US, "%02d│ ", i + 1);
+                String prefix = clean ? "• " : String.format(Locale.US, "%02d│ ", i + 1);
                 int nStart = body.length();
-                body.append(num);
+                body.append(prefix);
                 body.setSpan(new ForegroundColorSpan(pal.inkMuted), nStart, body.length(),
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
@@ -53,7 +56,7 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
 
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_note);
             rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
-            rv.setTextViewText(R.id.note_title, "NOTES // SCRATCH");
+            rv.setTextViewText(R.id.note_title, clean ? "NOTES // CLEAN" : "NOTES // SCRATCH");
             rv.setTextColor(R.id.note_title, pal.inkSecondary);
             rv.setTextViewText(R.id.note_meta, lines.length + " LN  ✎");
             rv.setTextColor(R.id.note_meta, pal.inkMuted);
@@ -66,11 +69,24 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
-        android.content.Intent openIntent = new android.content.Intent(ctx, MainActivity.class);
-        openIntent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getActivity(
-                ctx, appWidgetId * 10 + 1, openIntent,
+        android.content.Intent i = new android.content.Intent(ctx, NoteWidgetProvider.class);
+        i.setAction(ACTION_NOTE_STYLE);
+        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getBroadcast(
+                ctx, appWidgetId * 10 + 1, i,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    @Override
+    public void onReceive(Context context, android.content.Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_NOTE_STYLE.equals(intent.getAction())) {
+            Prefs.setNoteCleanMode(context, !Prefs.isNoteCleanMode(context));
+            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, NoteWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                updateAsync(context, mgr, ids, false, false);
+            }
+        }
     }
 
     @Override

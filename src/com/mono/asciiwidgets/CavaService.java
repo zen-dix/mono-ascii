@@ -27,6 +27,13 @@ import android.widget.RemoteViews;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Background audio DSP service driving live ~22 FPS FFT for Cava & Lightning String widgets.
+ * - Runs completely on HandlerThread("CavaWorker") with zero Main Thread overhead.
+ * - Stops immediately on ACTION_SCREEN_OFF / lock and wakes on ACTION_USER_PRESENT.
+ * - Releases Visualizer & enters 0%-CPU sleep if audio is silent >= 2.6s (widgets continue
+ *   smooth ambient ViewFlipper animation when awake).
+ */
 public class CavaService extends Service {
 
     public static final String ACTION_START = "com.mono.asciiwidgets.ACTION_CAVA_START";
@@ -34,30 +41,36 @@ public class CavaService extends Service {
     private static final String CHANNEL_ID = "cava_live_ch";
     private static final int NOTIF_ID = 771;
     private static final int BAR_COUNT = 28;
-    private static final long SILENCE_SLEEP_MS = 2600L; // enter sleep if zero sound > 2.6s
+    private static final int WAVE_PTS = 40;
+    private static final long SILENCE_SLEEP_MS = 2600L;
 
     private HandlerThread workerThread;
     private Handler workerHandler;
     private AudioManager audioManager;
     private Visualizer visualizer;
     private byte[] fftBuf;
+    private byte[] waveRawBuf;
 
-    // Precomputed FFT bin lookup tables & reusable buffers (zero per-frame heap alloc)
+    // Precomputed FFT bin ranges & reusable buffers (zero per-frame allocations)
     private final int[] binStart = new int[BAR_COUNT];
     private final int[] binEnd = new int[BAR_COUNT];
     private int cachedCapSize = -1;
     private final float[] rawBands = new float[BAR_COUNT];
     private final float[] bars = new float[BAR_COUNT];
-    private final float[] resampleScratch = new float[32];
-    private final AsciiDraw.ReusableBuffer barBuffer = new AsciiDraw.ReusableBuffer();
+    private final float[] peakBars = new float[BAR_COUNT];
+    private final float[] waveNorm = new float[WAVE_PTS];
+    private final float[] scratchLvl = new float[32];
+    private final float[] scratchPk = new float[32];
+    private final AsciiDraw.ReusableBuffer cavaBuffer = new AsciiDraw.ReusableBuffer();
+    private final AsciiDraw.ReusableBuffer lightningBuffer = new AsciiDraw.ReusableBuffer();
 
     private float agcPeak = 18f;
+    private float lastEnergyNorm = 0.5f;
     private long silentSinceMs = 0L;
-    private boolean lastPlayingState = false;
+    private int tickSeq = 0;
+    private boolean lastLiveMode = false;
     private boolean running = false;
     private boolean sleeping = false;
-    private int cachedWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
-    private int[] cachedWidgetDp = null;
 
     private final AudioManager.AudioPlaybackCallback audioCb = new AudioManager.AudioPlaybackCallback() {
         @Override
@@ -76,9 +89,7 @@ public class CavaService extends Service {
         public void onReceive(Context context, Intent intent) {
             String act = intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(act)) {
-                if (workerHandler != null) {
-                    workerHandler.post(() -> enterSleepMode());
-                }
+                if (workerHandler != null) workerHandler.post(() -> enterSleepMode());
             } else if (Intent.ACTION_USER_PRESENT.equals(act)) {
                 if (workerHandler != null) {
                     workerHandler.post(() -> {
@@ -97,13 +108,15 @@ public class CavaService extends Service {
             if (!running || sleeping) return;
 
             AppWidgetManager mgr = AppWidgetManager.getInstance(CavaService.this);
-            int[] ids = mgr.getAppWidgetIds(new ComponentName(CavaService.this, NowPlayingWidgetProvider.class));
-            if (ids == null || ids.length == 0) {
+            int[] cavaIds = mgr.getAppWidgetIds(new ComponentName(CavaService.this, NowPlayingWidgetProvider.class));
+            int[] lnIds = mgr.getAppWidgetIds(new ComponentName(CavaService.this, LightningWidgetProvider.class));
+            boolean hasCava = cavaIds != null && cavaIds.length > 0;
+            boolean hasLn = lnIds != null && lnIds.length > 0;
+            if (!hasCava && !hasLn) {
                 stopSelf();
                 return;
             }
 
-            // Guarantee stop when screen is off or keyguard locked
             if (!ScreenStateMonitor.isAwakeAndUnlocked(CavaService.this)) {
                 enterSleepMode();
                 return;
@@ -119,30 +132,28 @@ public class CavaService extends Service {
                 ensureVisualizer();
                 if (visualizer != null && fftBuf != null) {
                     boolean gotEnergy = sampleFftIntoBars();
+                    sampleWaveformIfNeeded(hasLn);
                     long now = System.currentTimeMillis();
                     if (!gotEnergy) {
                         if (silentSinceMs == 0L) silentSinceMs = now;
                         if (now - silentSinceMs >= SILENCE_SLEEP_MS) {
-                            // Silence exceeded 2.5s -> release Visualizer & sleep with 0% CPU
                             enterSleepMode();
                             return;
                         }
                     } else {
                         silentSinceMs = 0L;
                     }
-                    pushLiveFftFrame(mgr, ids);
-                    lastPlayingState = true;
+                    tickSeq++;
+                    if (hasCava) pushLiveCavaFrame(mgr, cavaIds);
+                    if (hasLn) pushLiveLightningFrame(mgr, lnIds);
+                    lastLiveMode = true;
                     workerHandler.postDelayed(this, 45); // ~22 FPS on background worker
                     return;
                 }
             }
 
-            // Fallback (no RECORD_AUDIO): push ViewFlipper ON state once & stop polling
-            if (!lastPlayingState) {
-                lastPlayingState = true;
-                NowPlayingWidgetProvider.pushState(CavaService.this, mgr, ids, true);
-            }
-            sleeping = true;
+            // Fallback when RECORD_AUDIO is not granted -> let launcher ViewFlipper run at 0% app CPU
+            enterSleepMode();
         }
     };
 
@@ -177,9 +188,7 @@ public class CavaService extends Service {
             return START_NOT_STICKY;
         }
         workerHandler.post(() -> {
-            cachedWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
-            cachedWidgetDp = null;
-            lastPlayingState = false;
+            lastLiveMode = false;
             silentSinceMs = 0L;
             if (ScreenStateMonitor.isAwakeAndUnlocked(CavaService.this) && isAudioActive(null)) {
                 wakeFromSleep();
@@ -194,18 +203,15 @@ public class CavaService extends Service {
     public void onDestroy() {
         running = false;
         sleeping = true;
-        if (workerHandler != null) {
-            workerHandler.removeCallbacksAndMessages(null);
-        }
+        if (workerHandler != null) workerHandler.removeCallbacksAndMessages(null);
         releaseVisualizer();
-        barBuffer.release();
+        cavaBuffer.release();
+        lightningBuffer.release();
         if (audioManager != null) {
             try { audioManager.unregisterAudioPlaybackCallback(audioCb); } catch (Throwable ignored) {}
         }
         try { unregisterReceiver(screenRx); } catch (Throwable ignored) {}
-        if (workerThread != null) {
-            workerThread.quitSafely();
-        }
+        if (workerThread != null) workerThread.quitSafely();
         super.onDestroy();
     }
 
@@ -213,14 +219,13 @@ public class CavaService extends Service {
 
     private void enterSleepMode() {
         sleeping = true;
-        if (workerHandler != null) {
-            workerHandler.removeCallbacks(tickRunnable);
-        }
+        if (workerHandler != null) workerHandler.removeCallbacks(tickRunnable);
         releaseVisualizer();
         Arrays.fill(bars, 0f);
+        Arrays.fill(peakBars, 0f);
         silentSinceMs = 0L;
-        if (lastPlayingState) {
-            pushIdleState();
+        if (lastLiveMode) {
+            pushAmbientOrOffState();
         }
     }
 
@@ -247,8 +252,8 @@ public class CavaService extends Service {
         Notification.Builder nb = (Build.VERSION.SDK_INT >= 26)
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
-        nb.setContentTitle("MONO//ASCII · CAVA")
-                .setContentText("Audio visualizer (auto-sleeps when idle)")
+        nb.setContentTitle("MONO//ASCII · AUDIO")
+                .setContentText("CAVA & Lightning sync (auto-sleeps when idle)")
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "STOP", stopPi).build());
@@ -278,6 +283,7 @@ public class CavaService extends Service {
             v.setEnabled(true);
             visualizer = v;
             fftBuf = new byte[cap];
+            waveRawBuf = new byte[cap];
             precomputeLogBins(cap);
         } catch (Throwable ignored) {
             releaseVisualizer();
@@ -305,6 +311,7 @@ public class CavaService extends Service {
             try { visualizer.release(); } catch (Throwable ignored) {}
             visualizer = null;
             fftBuf = null;
+            waveRawBuf = null;
         }
     }
 
@@ -336,41 +343,57 @@ public class CavaService extends Service {
         }
 
         if (energySum < 1.5f) {
+            lastEnergyNorm *= 0.7f;
             for (int i = 0; i < BAR_COUNT; i++) {
                 bars[i] = Math.max(0f, bars[i] * 0.55f - 0.05f);
+                peakBars[i] = Math.max(bars[i], peakBars[i] - 0.025f);
             }
             return false;
         }
 
         agcPeak = Math.max(2.5f, Math.max(frameMax, agcPeak * 0.96f));
+        lastEnergyNorm = Math.max(0.25f, Math.min(1.4f, frameMax / agcPeak + (bars[2] * 0.45f)));
 
         for (int i = 0; i < BAR_COUNT; i++) {
             float l = rawBands[Math.max(0, i - 1)];
             float c = rawBands[i];
             float r = rawBands[Math.min(BAR_COUNT - 1, i + 1)];
             float smoothed = (0.18f * l + 0.64f * c + 0.18f * r) / agcPeak;
-            float target = Math.max(0.05f, Math.min(0.98f, smoothed));
+            float target = Math.max(0.06f, Math.min(0.98f, smoothed));
             if (target >= bars[i]) {
                 bars[i] = 0.78f * target + 0.22f * bars[i];
             } else {
                 bars[i] = Math.max(target, bars[i] * 0.76f - 0.025f);
             }
+            if (bars[i] >= peakBars[i]) {
+                peakBars[i] = bars[i];
+            } else {
+                peakBars[i] = Math.max(bars[i], peakBars[i] - 0.024f);
+            }
         }
         return true;
     }
 
-    private void pushLiveFftFrame(AppWidgetManager mgr, int[] ids) {
-        for (int id : ids) {
-            int[] dp;
-            if (id == cachedWidgetId && cachedWidgetDp != null) {
-                dp = cachedWidgetDp;
-            } else {
-                dp = NowPlayingWidgetProvider.resolveDp(this, mgr, id);
-                cachedWidgetId = id;
-                cachedWidgetDp = dp;
+    private void sampleWaveformIfNeeded(boolean needWave) {
+        if (!needWave || visualizer == null || waveRawBuf == null) return;
+        try {
+            if (visualizer.getWaveForm(waveRawBuf) != Visualizer.SUCCESS) return;
+            int step = Math.max(1, waveRawBuf.length / WAVE_PTS);
+            for (int i = 0; i < WAVE_PTS; i++) {
+                int raw = (waveRawBuf[Math.min(waveRawBuf.length - 1, i * step)] & 0xFF) - 128;
+                float pcm = raw / 128f;
+                // Blend audio PCM + energetic harmonic string tension for punchy lightning look
+                float env = (float) Math.sin((i / (double) (WAVE_PTS - 1)) * Math.PI);
+                waveNorm[i] = env * (pcm * 1.45f + (float) Math.sin(i * 0.75 + tickSeq * 0.85) * 0.35f * lastEnergyNorm);
             }
+        } catch (Throwable ignored) {}
+    }
+
+    private void pushLiveCavaFrame(AppWidgetManager mgr, int[] ids) {
+        for (int id : ids) {
+            int[] dp = NowPlayingWidgetProvider.resolveDp(this, mgr, id);
             Bitmap bmp = NowPlayingWidgetProvider.renderBarsIntoReusable(
-                    this, dp[0], dp[1], bars, barBuffer, resampleScratch);
+                    this, dp[0], dp[1], bars, peakBars, cavaBuffer, scratchLvl, scratchPk);
             RemoteViews rv = new RemoteViews(getPackageName(), R.layout.widget_cava);
             rv.setViewVisibility(R.id.cava_idle, View.GONE);
             rv.setViewVisibility(R.id.cava_flipper, View.GONE);
@@ -380,12 +403,31 @@ public class CavaService extends Service {
         }
     }
 
-    private void pushIdleState() {
-        lastPlayingState = false;
+    private void pushLiveLightningFrame(AppWidgetManager mgr, int[] ids) {
+        for (int id : ids) {
+            int[] dp = LightningWidgetProvider.resolveDp(this, mgr, id);
+            Bitmap bmp = LightningWidgetProvider.renderLiveIntoReusable(
+                    this, dp[0], dp[1], waveNorm, lastEnergyNorm, tickSeq, lightningBuffer);
+            RemoteViews rv = new RemoteViews(getPackageName(), R.layout.widget_lightning);
+            rv.setViewVisibility(R.id.lightning_idle, View.GONE);
+            rv.setViewVisibility(R.id.lightning_flipper, View.GONE);
+            rv.setViewVisibility(R.id.lightning_live, View.VISIBLE);
+            rv.setImageViewBitmap(R.id.lightning_live, bmp);
+            mgr.partiallyUpdateAppWidget(id, rv);
+        }
+    }
+
+    private void pushAmbientOrOffState() {
+        lastLiveMode = false;
         AppWidgetManager mgr = AppWidgetManager.getInstance(this);
-        int[] ids = mgr.getAppWidgetIds(new ComponentName(this, NowPlayingWidgetProvider.class));
-        if (ids != null && ids.length > 0) {
-            NowPlayingWidgetProvider.pushState(this, mgr, ids, false);
+        boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(this);
+        int[] cavaIds = mgr.getAppWidgetIds(new ComponentName(this, NowPlayingWidgetProvider.class));
+        if (cavaIds != null && cavaIds.length > 0) {
+            NowPlayingWidgetProvider.pushState(this, mgr, cavaIds, awake);
+        }
+        int[] lnIds = mgr.getAppWidgetIds(new ComponentName(this, LightningWidgetProvider.class));
+        if (lnIds != null && lnIds.length > 0) {
+            LightningWidgetProvider.pushState(this, mgr, lnIds);
         }
     }
 }

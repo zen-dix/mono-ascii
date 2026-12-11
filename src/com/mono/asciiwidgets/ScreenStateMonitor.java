@@ -13,23 +13,25 @@ import android.widget.RemoteViews;
 
 /**
  * Coordinates power/unlock lifecycle across all animated ViewFlipper widgets and CavaService.
- * Stops flipper animations immediately on ACTION_SCREEN_OFF and resumes only on ACTION_USER_PRESENT.
+ * Stops all flipper animations immediately on ACTION_SCREEN_OFF and resumes only on ACTION_USER_PRESENT.
  */
 public final class ScreenStateMonitor {
 
     private static volatile boolean registered = false;
 
-    private static final Class<?>[] ANIM8_PROVIDERS = {
+    private static final Class<?>[] ANIM_PROVIDERS = {
         BonsaiWidgetProvider.class,
         AnimeDanceWidgetProvider.class,
         MemeCatWidgetProvider.class,
-        Ascii3dWidgetProvider.class
+        Ascii3dWidgetProvider.class,
+        AsciiEyeWidgetProvider.class
     };
 
-    private static final int[] ANIM8_LAYOUTS = {
+    private static final int[] ANIM_LAYOUTS = {
         R.layout.widget_anim8,
         R.layout.widget_anim8_fast,
         R.layout.widget_anim8_fast,
+        R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast
     };
 
@@ -77,11 +79,11 @@ public final class ScreenStateMonitor {
 
     public static void setAnimatedWidgetsActive(Context ctx, boolean active) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-        for (int i = 0; i < ANIM8_PROVIDERS.length; i++) {
+        for (int i = 0; i < ANIM_PROVIDERS.length; i++) {
             try {
-                int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, ANIM8_PROVIDERS[i]));
+                int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, ANIM_PROVIDERS[i]));
                 if (ids == null || ids.length == 0) continue;
-                RemoteViews rv = new RemoteViews(ctx.getPackageName(), ANIM8_LAYOUTS[i]);
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), ANIM_LAYOUTS[i]);
                 rv.setViewVisibility(R.id.anim_flipper, active ? View.VISIBLE : View.GONE);
                 rv.setViewVisibility(R.id.anim_idle, active ? View.GONE : View.VISIBLE);
                 for (int id : ids) {
@@ -90,19 +92,32 @@ public final class ScreenStateMonitor {
             } catch (Throwable ignored) {}
         }
 
-        if (!active) {
-            try {
-                int[] cavaIds = mgr.getAppWidgetIds(new ComponentName(ctx, NowPlayingWidgetProvider.class));
-                if (cavaIds != null && cavaIds.length > 0) {
-                    RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_cava);
-                    rv.setViewVisibility(R.id.cava_flipper, View.GONE);
-                    rv.setViewVisibility(R.id.cava_live, View.GONE);
-                    rv.setViewVisibility(R.id.cava_idle, View.VISIBLE);
-                    for (int id : cavaIds) {
-                        mgr.partiallyUpdateAppWidget(id, rv);
-                    }
+        // Cava always runs ambient ViewFlipper when unlocked, stops when screen off/locked
+        try {
+            int[] cavaIds = mgr.getAppWidgetIds(new ComponentName(ctx, NowPlayingWidgetProvider.class));
+            if (cavaIds != null && cavaIds.length > 0) {
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_cava);
+                rv.setViewVisibility(R.id.cava_live, View.GONE);
+                rv.setViewVisibility(R.id.cava_flipper, active ? View.VISIBLE : View.GONE);
+                rv.setViewVisibility(R.id.cava_idle, active ? View.GONE : View.VISIBLE);
+                for (int id : cavaIds) {
+                    mgr.partiallyUpdateAppWidget(id, rv);
                 }
-            } catch (Throwable ignored) {}
-        }
+            }
+        } catch (Throwable ignored) {}
+
+        // Lightning String always runs 20 FPS ViewFlipper when unlocked, stops when screen off/locked
+        try {
+            int[] lnIds = mgr.getAppWidgetIds(new ComponentName(ctx, LightningWidgetProvider.class));
+            if (lnIds != null && lnIds.length > 0) {
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_lightning);
+                rv.setViewVisibility(R.id.lightning_live, View.GONE);
+                rv.setViewVisibility(R.id.lightning_flipper, active ? View.VISIBLE : View.GONE);
+                rv.setViewVisibility(R.id.lightning_idle, active ? View.GONE : View.VISIBLE);
+                for (int id : lnIds) {
+                    mgr.partiallyUpdateAppWidget(id, rv);
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 }

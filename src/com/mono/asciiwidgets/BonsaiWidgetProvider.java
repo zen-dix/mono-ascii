@@ -102,19 +102,43 @@ public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
         }
     };
 
+    public static final String ACTION_BONSAI_COLOR = "com.mono.asciiwidgets.ACTION_BONSAI_COLOR";
+
     @Override protected int getDefaultWidthDp() { return 165; }
     @Override protected int getDefaultHeightDp() { return 165; }
     @Override protected int getLayoutId() { return R.layout.widget_anim8; }
 
-    private static CharSequence buildFrameText(int frameIdx, ThemePalette pal) {
+    private static CharSequence buildFrameText(int frameIdx, ThemePalette pal, boolean colored) {
         String[] lines = BONSAI_FRAMES[frameIdx % BONSAI_FRAMES.length];
         SpannableStringBuilder sb = new SpannableStringBuilder();
         for (int r = 0; r < lines.length; r++) {
             if (r > 0) sb.append('\n');
             int start = sb.length();
             sb.append(lines[r]);
-            int col = (r <= 3) ? pal.inkPrimary : (r <= 6 ? pal.inkSecondary : pal.inkMuted);
-            sb.setSpan(new ForegroundColorSpan(col), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int col;
+            if (colored) {
+                col = (r <= 3) ? 0xFF4ADE80 : (r <= 6 ? 0xFFD97706 : 0xFF94A3B8);
+                // Highlight sakura petals in pink when colored
+                for (int k = 0; k < lines[r].length(); k++) {
+                    char ch = lines[r].charAt(k);
+                    if (ch == '*' || ch == '.') {
+                        sb.setSpan(new ForegroundColorSpan(0xFFF472B6), start + k, start + k + 1,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                }
+            } else {
+                col = (r <= 3) ? pal.inkPrimary : (r <= 6 ? pal.inkSecondary : pal.inkMuted);
+            }
+            sb.setSpan(new ForegroundColorSpan(col), start, start + lines[r].length(), Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
+            if (colored) {
+                for (int k = 0; k < lines[r].length(); k++) {
+                    char ch = lines[r].charAt(k);
+                    if (ch == '*' || ch == '.') {
+                        sb.setSpan(new ForegroundColorSpan(0xFFF472B6), start + k, start + k + 1,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                }
+            }
         }
         return sb;
     }
@@ -124,7 +148,8 @@ public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
         boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
-        CharSequence idleText = buildFrameText(0, pal);
+        boolean colored = Prefs.isBonsaiColor(ctx);
+        CharSequence idleText = buildFrameText(0, pal, colored);
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim8);
         rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
@@ -134,16 +159,29 @@ public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
         rv.setViewVisibility(R.id.anim_flipper, awake ? View.VISIBLE : View.GONE);
 
         for (int f = 0; f < FRAME_IDS.length; f++) {
-            rv.setTextViewText(FRAME_IDS[f], buildFrameText(f, pal));
+            rv.setTextViewText(FRAME_IDS[f], buildFrameText(f, pal, colored));
         }
 
         Intent ref = new Intent(ctx, BonsaiWidgetProvider.class);
-        ref.setAction(ACTION_REFRESH);
+        ref.setAction(ACTION_BONSAI_COLOR);
         rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(
                 ctx, 1201, ref, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
         for (int id : ids) {
             mgr.updateAppWidget(id, rv);
+        }
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_BONSAI_COLOR.equals(intent.getAction())) {
+            Prefs.setBonsaiColor(context, !Prefs.isBonsaiColor(context));
+            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, BonsaiWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                updateAsync(context, mgr, ids, false, false);
+            }
         }
     }
 

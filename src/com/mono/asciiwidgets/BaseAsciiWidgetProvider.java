@@ -39,19 +39,13 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
     protected abstract Bitmap renderWidget(Context ctx, int dpW, int dpH);
 
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
-        Intent openIntent = new Intent(ctx, MainActivity.class);
-        openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent openPi = PendingIntent.getActivity(
-                ctx, appWidgetId * 10 + 1, openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        rv.setOnClickPendingIntent(R.id.widget_root, openPi);
-
         Intent refIntent = new Intent(ctx, getClass());
         refIntent.setAction(ACTION_REFRESH);
         refIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
         PendingIntent refPi = PendingIntent.getBroadcast(
                 ctx, appWidgetId * 10 + 2, refIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        rv.setOnClickPendingIntent(R.id.widget_root, refPi);
         rv.setOnClickPendingIntent(R.id.btn_refresh_zone, refPi);
     }
 

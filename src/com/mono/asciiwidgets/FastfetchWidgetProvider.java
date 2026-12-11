@@ -14,8 +14,41 @@ import java.util.Locale;
 
 public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
 
+    public static final String ACTION_CYCLE_DISTRO = "com.mono.asciiwidgets.ACTION_FF_CYCLE_DISTRO";
+
     @Override protected int getDefaultWidthDp() { return 310; }
     @Override protected int getDefaultHeightDp() { return 126; }
+
+    @Override
+    protected void bindCustomViews(Context ctx, android.widget.RemoteViews rv, int appWidgetId, int dpW, int dpH) {
+        super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
+        android.content.Intent i = new android.content.Intent(ctx, FastfetchWidgetProvider.class);
+        i.setAction(ACTION_CYCLE_DISTRO);
+        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getBroadcast(
+                ctx, appWidgetId * 10 + 4, i,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_CYCLE_DISTRO.equals(intent.getAction())) {
+            int next = (Prefs.getDistroLogo(context) + 1) % DISTRO_NAMES.length;
+            Prefs.setDistroLogo(context, next);
+            android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, FastfetchWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                updateAsync(context, mgr, ids, false, false);
+            }
+            int[] logoIds = mgr.getAppWidgetIds(new android.content.ComponentName(context, DistroLogoWidgetProvider.class));
+            if (logoIds != null && logoIds.length > 0) {
+                Intent li = new Intent(context, DistroLogoWidgetProvider.class);
+                li.setAction(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                li.putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, logoIds);
+                context.sendBroadcast(li);
+            }
+        }
+    }
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="10"
-    android:versionName="1.9.0">
+    android:versionCode="11"
+    android:versionName="2.0.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -104,6 +104,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_WX_UNIT" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -118,6 +119,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_WX_UNIT" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -132,6 +134,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CLOCK_24H" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
@@ -164,6 +167,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_SYS_STYLE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -193,6 +197,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_FF_CYCLE_DISTRO" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -207,6 +212,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CAVA_STYLE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -327,6 +333,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_NOTE_STYLE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -417,6 +424,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_BONSAI_COLOR" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -493,6 +501,35 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_ascii3d_info" />
+        </receiver>
+
+        <!-- 31. Gothic ASCII Eye (excepterr/asciieye) -->
+        <receiver
+            android:name=".AsciiEyeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_eye_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_EYE_THEME" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_eye_info" />
+        </receiver>
+
+        <!-- 32. Lightning Electric Sound String -->
+        <receiver
+            android:name=".LightningWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_lightning_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_LIGHTNING_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lightning_info" />
         </receiver>
 
     </application>
