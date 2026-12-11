@@ -23,6 +23,11 @@ Pure **vibecode** project written in raw Java + XML (`aapt2` + `javac` + `d8` + 
 
 ## Previews
 
+<p align="center">
+  <img src="screenshots/demo.gif" width="190" alt="Live One UI Home Screen Demo" /><br/>
+  <sub><b>Live Demo · One UI Home (Tweaked Accent & Animations)</b></sub>
+</p>
+
 <table>
   <tr>
     <td align="center"><img src="screenshots/01-studio-accent.png" width="135" alt="Studio Color Picker" /><br/><sub><b>Studio · Accent Picker</b></sub></td>
