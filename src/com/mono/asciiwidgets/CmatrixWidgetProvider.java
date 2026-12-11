@@ -191,26 +191,18 @@ public class CmatrixWidgetProvider extends BaseAsciiWidgetProvider {
 
     private static void computeFrame(int frameIdx, int mode, ThemePalette pal,
                                      char[] outChars, int[] outColors) {
-        int headColor;
-        int brightColor;
-        int midColor;
-        int tailColor;
+        int headColor = pal.inkPrimary;
+        int brightColor = pal.hasAccent ? pal.accent : pal.inkPrimary;
+        int midColor = pal.hasAccent ? pal.accentSoft : pal.inkSecondary;
+        int tailColor = pal.levelColors[1];
 
-        if (mode == 1) { // MONO
-            headColor = pal.inkPrimary;
-            brightColor = pal.hasAccent ? pal.accent : pal.inkSecondary;
+        if (mode == 1) { // INVERT / HIGH SHADE
+            headColor = pal.hasAccent ? pal.accent : pal.inkPrimary;
+            brightColor = pal.inkPrimary;
+            midColor = pal.inkMuted;
+        } else if (mode == 2) { // SOFT GHOST
+            brightColor = pal.inkSecondary;
             midColor = pal.hasAccent ? pal.accentSoft : pal.inkMuted;
-            tailColor = pal.levelColors[1];
-        } else if (mode == 2) { // CYAN
-            headColor = pal.isLight ? 0xFF083344 : 0xFFECFEFF;
-            brightColor = pal.isLight ? 0xFF0E7490 : 0xFF22D3EE;
-            midColor = pal.isLight ? 0xFF0891B2 : 0xFF0891B2;
-            tailColor = pal.isLight ? 0xFFA5F3FC : 0xFF164E63;
-        } else { // GREEN (Classic CMatrix)
-            headColor = pal.isLight ? 0xFF052E16 : 0xFFFAFAFA;
-            brightColor = pal.isLight ? 0xFF15803D : 0xFF4ADE80;
-            midColor = pal.isLight ? 0xFF22C55E : 0xFF16A34A;
-            tailColor = pal.isLight ? 0xFFBBF7D0 : 0xFF14532D;
         }
 
         int gLen = GLYPHS.length();

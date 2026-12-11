@@ -176,9 +176,9 @@ public class HearthWidgetProvider extends BaseAsciiWidgetProvider {
                                      char[] outChars, int[] outColors) {
         double phase = (2.0 * Math.PI * frameIdx) / FRAME_IDS.length;
         if (scene == 1) {
-            // Cozy cyber rain window
-            int dropBright = pal.hasAccent ? pal.accent : (pal.isLight ? 0xFF0284C7 : 0xFF38BDF8);
-            int dropMid = pal.isLight ? 0xFF64748B : 0xFF94A3B8;
+            // Cozy ambient rain window in strict Accent / Mono
+            int dropBright = pal.hasAccent ? pal.accent : pal.inkPrimary;
+            int dropMid = pal.inkMuted;
             int splashCol = pal.inkPrimary;
             for (int r = 0; r < ROWS; r++) {
                 for (int c = 0; c < COLS; c++) {
@@ -242,10 +242,10 @@ public class HearthWidgetProvider extends BaseAsciiWidgetProvider {
             return;
         }
 
-        // Scene 0: Cozy Crackling Campfire / Hearth
-        int emberHot = pal.isLight ? 0xFFDC2626 : 0xFFFFFBEB;
-        int flameGold = pal.hasAccent ? pal.accent : (pal.isLight ? 0xFFD97706 : 0xFFFBBF24);
-        int flameOrange = pal.isLight ? 0xFFEA580C : 0xFFF97316;
+        // Scene 0: Cozy Crackling Campfire in strict Accent / Mono
+        int emberHot = pal.inkPrimary;
+        int flameMid = pal.hasAccent ? pal.accent : pal.inkSecondary;
+        int flameEdge = pal.hasAccent ? pal.accentSoft : pal.inkMuted;
         int woodCol = pal.inkMuted;
         final String fRamp = " .,:^~*#@&";
 
@@ -277,7 +277,7 @@ public class HearthWidgetProvider extends BaseAsciiWidgetProvider {
                     int sparkCol = (c * 19 + r * 7 + frameIdx) % 17;
                     if (sparkCol == 0 && Math.abs(cx) < 0.85) {
                         outChars[idx] = (frameIdx + c) % 2 == 0 ? '*' : '^';
-                        outColors[idx] = flameGold;
+                        outColors[idx] = flameMid;
                     } else {
                         outChars[idx] = ' ';
                         outColors[idx] = woodCol;
@@ -291,9 +291,9 @@ public class HearthWidgetProvider extends BaseAsciiWidgetProvider {
                     if (heat > 0.74) {
                         outColors[idx] = emberHot;
                     } else if (heat > 0.45) {
-                        outColors[idx] = flameGold;
+                        outColors[idx] = flameMid;
                     } else {
-                        outColors[idx] = flameOrange;
+                        outColors[idx] = flameEdge;
                     }
                 }
             }

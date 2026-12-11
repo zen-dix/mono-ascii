@@ -607,4 +607,8 @@ public final class Prefs {
                 .putLong("chrono_start_rt", 0L)
                 .apply();
     }
+
+    // --- Tall 1x4 Anime Woman Widget ---
+    public static int getAnimeTallStyle(Context ctx) { return Math.abs(sp(ctx).getInt("anime_tall_style", 0)) % 3; }
+    public static void setAnimeTallStyle(Context ctx, int s) { sp(ctx).edit().putInt("anime_tall_style", Math.abs(s) % 3).apply(); }
 }

@@ -48,8 +48,7 @@ public final class GithubRenderer {
 
         Paint rp = AsciiDraw.monoPaint(8.3f * s, pal.inkMuted, false);
         rp.setTextAlign(Paint.Align.RIGHT);
-        String compactStats = data.total + "·" + data.currentStreak + "d" + (data.isDemo ? " DEMO" : "");
-        c.drawText(compactStats, sf.w - padX - 20f * s, 16f * s, rp);
+        c.drawText(data.total + "·" + data.currentStreak + "d " + syncHint, sf.w - padX, 16f * s, rp);
 
         // Compute how many weeks fit cleanly across width
         float gridTop = 21f * s;

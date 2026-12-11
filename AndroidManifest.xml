@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="13"
-    android:versionName="2.2.0">
+    android:versionCode="14"
+    android:versionName="2.3.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -622,6 +622,21 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_chrono_info" />
+        </receiver>
+
+        <!-- 39. Tall 1x4 Anime Woman Portrait -->
+        <receiver
+            android:name=".AnimeTallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_anime_tall_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_ANIME_TALL_STYLE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_anime_tall_info" />
         </receiver>
 
     </application>

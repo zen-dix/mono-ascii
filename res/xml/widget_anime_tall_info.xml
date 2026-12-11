@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_anime_tall_desc"
+    android:initialLayout="@layout/widget_anime_tall"
+    android:previewLayout="@layout/prev_anime_tall"
+    android:minWidth="48dp"
+    android:minHeight="210dp"
+    android:minResizeWidth="48dp"
+    android:minResizeHeight="150dp"
+    android:maxResizeWidth="240dp"
+    android:maxResizeHeight="560dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="4"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="86400000"
+    android:widgetCategory="home_screen" />

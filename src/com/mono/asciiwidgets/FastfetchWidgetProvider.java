@@ -245,9 +245,9 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         int distro = Math.abs(Prefs.getDistroLogo(ctx)) % DISTRO_NAMES.length;
         String[] logo = getLogoFor(distro);
 
-        int keyTint = pal.hasAccent ? pal.accent : (Prefs.isDistroColor(ctx) ? primaryColorFor(distro) : pal.inkMuted);
-        int logoTopCol = pal.hasAccent ? pal.accent : (Prefs.isDistroColor(ctx) ? primaryColorFor(distro) : pal.inkPrimary);
-        int logoBotCol = pal.hasAccent ? pal.inkPrimary : (Prefs.isDistroColor(ctx) ? secondaryColorFor(distro) : pal.inkSecondary);
+        int keyTint = pal.hasAccent ? pal.accent : pal.inkPrimary;
+        int logoTopCol = pal.hasAccent ? pal.accent : pal.inkPrimary;
+        int logoBotCol = pal.hasAccent ? pal.accentSoft : pal.inkSecondary;
 
         String[][] rows = {
             { "os ", osStr },
@@ -312,19 +312,15 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
                 c.drawText(AsciiDraw.ellipsize(rows[i][1], maxChars), valX, y, vP);
             }
 
-            // Crisp classic Fastfetch color swatch strip
+            // Crisp classic Fastfetch color swatch strip in strict ThemePalette
             float swY = sf.h - 14f * s;
             float swW = 13f * s;
             float swH = 5.5f * s;
             float swGap = 3f * s;
             Paint swP = AsciiDraw.fillPaint(pal.inkPrimary);
             RectF swR = new RectF();
-            int[] swCols = {
-                pal.levelColors[1], pal.levelColors[2], pal.levelColors[3],
-                pal.levelColors[4], primaryColorFor(distro), secondaryColorFor(distro)
-            };
-            for (int i = 0; i < swCols.length; i++) {
-                swP.setColor(swCols[i]);
+            for (int i = 0; i < pal.levelColors.length; i++) {
+                swP.setColor(pal.levelColors[i]);
                 float bx = specX + i * (swW + swGap);
                 swR.set(bx, swY, bx + swW, swY + swH);
                 c.drawRoundRect(swR, 2f * s, 2f * s, swP);

@@ -76,7 +76,7 @@ public class WeatherMiniWidgetProvider extends BaseAsciiWidgetProvider {
         float rightX = sf.w - padX;
         Paint cityP = AsciiDraw.monoPaint(8.5f * s, pal.hasAccent ? pal.accent : pal.inkPrimary, true);
         cityP.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(AsciiDraw.ellipsize(w.city.toUpperCase(Locale.US), 10), rightX - 18f * s, sf.h * 0.5f - 4f * s, cityP);
+        c.drawText(AsciiDraw.ellipsize(w.city.toUpperCase(Locale.US), 10) + " ↻", rightX, sf.h * 0.5f - 4f * s, cityP);
 
         Paint metaP = AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, false);
         metaP.setTextAlign(Paint.Align.RIGHT);

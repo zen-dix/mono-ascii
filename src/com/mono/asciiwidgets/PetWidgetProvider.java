@@ -15,8 +15,8 @@ import android.view.View;
 import android.widget.RemoteViews;
 
 /**
- * Interactive ASCII Tamagotchi Neko pet.
- * Animates 8 cute frames (blinking, wagging tail, hopping, hearts, munching),
+ * Interactive ASCII Cyber-Neko pet (pure monochrome/accent ASCII, zero hearts/emojis).
+ * Animates 8 frames (blinking, wagging tail, hopping, snacking, playing),
  * tracks hunger/mood/level in Prefs, and pauses automatically on SCREEN_OFF.
  */
 public class PetWidgetProvider extends BaseAsciiWidgetProvider {
@@ -37,7 +37,7 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
             "   [CHILLING]   "
         },
         {
-            "      /\\_/\\    ✦",
+            "      /\\_/\\    *",
             "     ( ^.^ )    ",
             "     />   <\\ ~  ",
             "   [VIBING..]   "
@@ -46,22 +46,22 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
             "                ",
             "      /\\_/\\     ",
             "     ( -.- ) ~  ",
-            "     /> ♥ <\\    "
+            "     /> + <\\    "
         },
         {
-            "      /\\_/\\    ✧",
-            "     ( •‿• )    ",
+            "      /\\_/\\    +",
+            "     ( °.° )    ",
             "     />   <\\~   ",
             "   [COZY CAT]   "
         },
         {
             "      /\\_/\\     ",
-            "     ( o.o )  ✦ ",
+            "     ( o.o )  * ",
             "     />   <\\ ~  ",
             "   [LOOKING!]   "
         },
         {
-            "      /\\_/\\  ♥  ",
+            "      /\\_/\\  *  ",
             "     ( ^ω^ )    ",
             "     />   <\\~   ",
             "   [PURR.EXE]   "
@@ -73,59 +73,59 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
             "     />   <\\    "
         },
         {
-            "      /\\_/\\    ✦",
+            "      /\\_/\\    *",
             "     ( •.o )    ",
             "     />   <\\~   ",
             "   [NEKO.SYS]   "
         }
     };
 
-    private static final String[][] HAPPY_FRAMES = {
+    private static final String[][] PLAY_FRAMES = {
         {
-            "   ♥  /\\_/\\  ♥  ",
-            "     ( ♥ω♥ )    ",
-            "     />   <\\~   ",
-            "   [SO HAPPY!!] "
-        },
-        {
-            "  ✦   /\\_/\\   ✦ ",
-            "     ( ^∇^ )    ",
-            "    ~/> ♥ <\\    ",
-            "   [PURR PURR~] "
-        },
-        {
-            "      /\\_/\\  ♥  ",
-            "     ( >ω< )    ",
-            "     />   <\\~   ",
-            "   [MEOW! ♥  ]  "
-        },
-        {
-            "   ♥  /\\_/\\  ✧  ",
-            "     ( ^‿^ )    ",
-            "     /> ♥ <\\ ~  ",
-            "   [BEST FREND] "
-        },
-        {
-            "      /\\_/\\  ♥  ",
-            "     ( ♥‿♥ )    ",
-            "     />   <\\~   ",
-            "   [NYAN NYAN~] "
-        },
-        {
-            "  ✧   /\\_/\\  ♥  ",
+            "   *  /\\_/\\  *  ",
             "     ( ^ω^ )    ",
-            "    ~/>   <\\    ",
-            "   [XP BOOST +] "
+            "     /> o <\\~   ",
+            "   [PLAYTIME!]  "
         },
         {
-            "      /\\_/\\  ✦  ",
-            "     ( ◠‿◠ )    ",
-            "     /> ♥ <\\~   ",
-            "   [LOVED IT ♥] "
+            "  +   /\\_/\\   + ",
+            "     ( ^∇^ )    ",
+            "    ~/> * <\\    ",
+            "   [BOUNCING~]  "
         },
         {
-            "   ♥  /\\_/\\     ",
-            "     ( ^.^ )  ✧ ",
+            "      /\\_/\\  *  ",
+            "     ( >ω< )    ",
+            "     /> o <\\~   ",
+            "   [ZOOMIES!]   "
+        },
+        {
+            "   +  /\\_/\\  ·  ",
+            "     ( ^-^ )    ",
+            "     /> + <\\ ~  ",
+            "   [CYBER CAT]  "
+        },
+        {
+            "      /\\_/\\  *  ",
+            "     ( ^∇^ )    ",
+            "     />   <\\~   ",
+            "   [XP BOOST+]  "
+        },
+        {
+            "  *   /\\_/\\  +  ",
+            "     ( ^ω^ )    ",
+            "    ~/> * <\\    ",
+            "   [SYNC 100%]  "
+        },
+        {
+            "      /\\_/\\  +  ",
+            "     ( ^.^ )    ",
+            "     /> + <\\~   ",
+            "   [ACTIVE!!]   "
+        },
+        {
+            "   *  /\\_/\\     ",
+            "     ( ^.^ )  · ",
             "     />   <\\~   ",
             "   [HAPPY CAT~] "
         }
@@ -134,14 +134,14 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
     private static final String[][] FED_FRAMES = {
         {
             "      /\\_/\\     ",
-            "     ( °o° ) 🐟 ",
+            "     ( °o° ) ><>",
             "     />   <\\~   ",
             "   [SNACK TIME] "
         },
         {
-            "      /\\_/\\   ✦ ",
+            "      /\\_/\\   * ",
             "     ( ^ω^ ) ~  ",
-            "     />🐟 <\\~   ",
+            "     /><> <\\~   ",
             "   [NOM NOM..]  "
         },
         {
@@ -151,32 +151,32 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
             "   [MUNCHING!]  "
         },
         {
-            "  ✦   /\\_/\\  ♥  ",
-            "     ( ^ᴗ^ )    ",
+            "  *   /\\_/\\  +  ",
+            "     ( ^-^ )    ",
             "     />   <\\~   ",
             "   [DELICIOUS!] "
         },
         {
             "      /\\_/\\     ",
-            "     ( •ω• ) ✧  ",
-            "     /> ♥ <\\ ~  ",
+            "     ( •ω• ) +  ",
+            "     /> * <\\ ~  ",
             "   [FULL BELLY] "
         },
         {
-            "      /\\_/\\   ✦ ",
-            "     ( ^‿^ )    ",
+            "      /\\_/\\   * ",
+            "     ( ^.^ )    ",
             "     />   <\\~   ",
             "   [ENERGY +22] "
         },
         {
-            "      /\\_/\\  ♥  ",
+            "      /\\_/\\  +  ",
             "     ( ^∇^ )    ",
             "     />   <\\ ~  ",
-            "   [HAPPY MEOW] "
+            "   [NEKO.MEOW]  "
         },
         {
             "      /\\_/\\     ",
-            "     ( •‿• )  · ",
+            "     ( ^.^ )  · ",
             "     />   <\\~   ",
             "   [NEKO.FED!]  "
         }
@@ -197,28 +197,28 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
         int xp = Prefs.getPetXp(ctx);
         int level = 1 + xp / 50;
         int action = Prefs.getPetAction(ctx);
-        String[][] bank = (action == 1) ? FED_FRAMES : (action == 2 ? HAPPY_FRAMES : IDLE_FRAMES);
+        String[][] bank = (action == 1) ? FED_FRAMES : (action == 2 ? PLAY_FRAMES : IDLE_FRAMES);
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_pet);
         rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
         rv.setViewVisibility(R.id.anim_tag, clean ? View.GONE : View.VISIBLE);
         if (!clean) {
-            rv.setTextViewText(R.id.anim_tag, "NEKO LV." + level + " · ♥" + mood + "%");
+            rv.setTextViewText(R.id.anim_tag, "NEKO LV." + level + " · " + mood + "%");
             rv.setTextColor(R.id.anim_tag, pal.hasAccent ? pal.accent : pal.inkMuted);
         }
 
-        CharSequence idleText = formatFrame(bank[0], pal, hunger, mood);
+        CharSequence idleText = formatFrame(bank[0], pal);
         rv.setTextViewText(R.id.anim_idle, idleText);
         rv.setViewVisibility(R.id.anim_idle, awake ? View.GONE : View.VISIBLE);
         rv.setViewVisibility(R.id.anim_flipper, awake ? View.VISIBLE : View.GONE);
 
         for (int f = 0; f < FRAME_IDS.length; f++) {
-            rv.setTextViewText(FRAME_IDS[f], f == 0 ? idleText : formatFrame(bank[f % bank.length], pal, hunger, mood));
+            rv.setTextViewText(FRAME_IDS[f], f == 0 ? idleText : formatFrame(bank[f % bank.length], pal));
         }
 
         rv.setTextViewText(R.id.pet_btn_feed, "[FEED " + hunger + "%]");
         rv.setTextColor(R.id.pet_btn_feed, pal.inkSecondary);
-        rv.setTextViewText(R.id.pet_btn_love, "[PET ♥]");
+        rv.setTextViewText(R.id.pet_btn_love, "[PLAY]");
         rv.setTextColor(R.id.pet_btn_love, pal.hasAccent ? pal.accent : pal.inkPrimary);
 
         Intent fi = new Intent(ctx, PetWidgetProvider.class);
@@ -259,22 +259,20 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
         }
     }
 
-    private static CharSequence formatFrame(String[] lines, ThemePalette pal, int hunger, int mood) {
+    private static CharSequence formatFrame(String[] lines, ThemePalette pal) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        int statusCol = pal.hasAccent ? pal.accent : pal.inkSecondary;
+        int accentCol = pal.hasAccent ? pal.accent : pal.inkSecondary;
         for (int i = 0; i < lines.length; i++) {
             if (i > 0) sb.append('\n');
             int start = sb.length();
             String ln = lines[i];
             sb.append(ln);
-            int col = (i == lines.length - 1) ? statusCol : pal.inkPrimary;
+            int col = (i == lines.length - 1) ? accentCol : pal.inkPrimary;
             sb.setSpan(new ForegroundColorSpan(col), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            // Highlight hearts & sparkles in accent color
             for (int c = 0; c < ln.length(); c++) {
                 char ch = ln.charAt(c);
-                if (ch == '♥' || ch == '✦' || ch == '✧') {
-                    sb.setSpan(new ForegroundColorSpan(pal.hasAccent ? pal.accent : (pal.isLight ? 0xFFE11D48 : 0xFFFB7185)),
-                            start + c, start + c + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (ch == '*' || ch == '+') {
+                    sb.setSpan(new ForegroundColorSpan(pal.accent), start + c, start + c + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             }
         }
@@ -299,10 +297,10 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
 
         if (!clean) {
             Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.6f * s, pal.hasAccent ? pal.accent : pal.inkMuted, true, Paint.Align.CENTER);
-            c.drawText("NEKO LV." + level + " · ♥" + mood + "%", sf.w * 0.5f, 17f * s, tagP);
+            c.drawText("NEKO LV." + level + " · " + mood + "%", sf.w * 0.5f, 17f * s, tagP);
         }
 
-        String[] art = HAPPY_FRAMES[0];
+        String[] art = PLAY_FRAMES[0];
         float bodyTop = clean ? 16f * s : 28f * s;
         float bodyH = Math.max(40f * s, sf.h - bodyTop - 26f * s);
         float fontSize = Math.max(7.2f * s, Math.min(11.5f * s, bodyH / (art.length * 1.18f)));
@@ -310,10 +308,10 @@ public class PetWidgetProvider extends BaseAsciiWidgetProvider {
         float lineH = fontSize * 1.16f;
         float startX = (sf.w - art[0].length() * cellW) * 0.5f;
         float startY = bodyTop + (bodyH - art.length * lineH) * 0.5f + lineH * 0.72f;
-        AsciiDraw.drawAsciiBlock(c, art, startX, startY, fontSize, lineH, cellW, pal.inkPrimary, true);
+        AsciiDraw.drawAsciiBlock(c, art, startX, startY, fontSize, lineH, cellW, pal.hasAccent ? pal.accent : pal.inkPrimary, true);
 
         Paint fP = AsciiDraw.pooledMonoPaint(2, 7.8f * s, pal.inkSecondary, true, Paint.Align.CENTER);
-        c.drawText("[FEED " + hunger + "%]   [PET ♥]", sf.w * 0.5f, sf.h - 10f * s, fP);
+        c.drawText("[FEED " + hunger + "%]   [PLAY]", sf.w * 0.5f, sf.h - 10f * s, fP);
         return sf.bitmap;
     }
 }

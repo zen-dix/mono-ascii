@@ -105,7 +105,7 @@
     <string name="widget_blackhole_desc">Relativistic ASCII accretion disk &amp; event horizon (Mono / Amber / Cyan)</string>
 
     <string name="widget_pet_name">ASCII Pet // Neko [Anim]</string>
-    <string name="widget_pet_desc">Interactive Tamagotchi cyber-cat: tap FEED or PET ♥ to level up</string>
+    <string name="widget_pet_desc">Interactive Tamagotchi cyber-cat: tap FEED or PLAY to level up</string>
 
     <string name="widget_hearth_name">Cozy Hearth &amp; Scenes [Anim]</string>
     <string name="widget_hearth_desc">Crackling campfire, rain window &amp; warp starfield (tap to switch)</string>
@@ -115,4 +115,7 @@
 
     <string name="widget_chrono_name">Chrono Stopwatch [Live]</string>
     <string name="widget_chrono_desc">Hardware-ticking live stopwatch with Start, Pause &amp; Reset</string>
+
+    <string name="widget_anime_tall_name">Anime Silhouette 1x4 [Anim]</string>
+    <string name="widget_anime_tall_desc">Tall slender anime maiden ASCII portrait (Noir / Kitsune / Valkyrie, 1x4)</string>
 </resources>

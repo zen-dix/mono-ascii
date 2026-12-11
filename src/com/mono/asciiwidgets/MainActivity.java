@@ -193,9 +193,30 @@ public class MainActivity extends Activity {
             seekAccentVal.setProgress(Math.max(15, Math.min(100, Math.round(hsv[2] * 100f))));
             syncingSliders = false;
         }
+        applyAccentChrome();
+        updateToggleLabels();
+    }
+
+    private void applyAccentChrome() {
+        ThemePalette pal = ThemePalette.resolve(this);
+        int bg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+        int fg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
+        int[] btnIds = { R.id.btn_sync_all, R.id.btn_accent_hex, R.id.btn_save_misc };
+        for (int id : btnIds) {
+            View v = findViewById(id);
+            if (v instanceof TextView) {
+                v.setBackgroundColor(bg);
+                ((TextView) v).setTextColor(fg);
+            }
+        }
+        tvStatus.setTextColor(pal.hasAccent ? pal.accent : 0xFFA1A1AA);
     }
 
     private void updateToggleLabels() {
+        ThemePalette pal = ThemePalette.resolve(this);
+        int onBg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+        int onFg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
+
         btnWxUnit.setText(Prefs.isFahrenheit(this) ? "°F" : "°C");
         btnClock24h.setText("FORMAT: " + (Prefs.isClock24h(this) ? "24H" : "12H"));
         String tz = Prefs.getClockTz2(this);
@@ -203,29 +224,29 @@ public class MainActivity extends Activity {
         btnClockTz2.setText("TZ2: " + shortTz);
         boolean crt = Prefs.isScanlines(this);
         btnScanlines.setText("CRT: " + (crt ? "ON" : "OFF"));
-        btnScanlines.setBackgroundColor(crt ? 0xFFFAFAFA : 0xFF1A1A1E);
-        btnScanlines.setTextColor(crt ? 0xFF09090B : 0xFFFAFAFA);
+        btnScanlines.setBackgroundColor(crt ? onBg : 0xFF1A1A1E);
+        btnScanlines.setTextColor(crt ? onFg : 0xFFFAFAFA);
 
         boolean clean = Prefs.isCleanArt(this);
         btnCleanMode.setText("CLEAN: " + (clean ? "ON" : "OFF"));
-        btnCleanMode.setBackgroundColor(clean ? 0xFFFAFAFA : 0xFF1A1A1E);
-        btnCleanMode.setTextColor(clean ? 0xFF09090B : 0xFFFAFAFA);
+        btnCleanMode.setBackgroundColor(clean ? onBg : 0xFF1A1A1E);
+        btnCleanMode.setTextColor(clean ? onFg : 0xFFFAFAFA);
 
         boolean alive = Prefs.isMicroAnimEnabled(this);
         btnAliveMode.setText("ALIVE: " + (alive ? "ON" : "OFF"));
-        btnAliveMode.setBackgroundColor(alive ? 0xFFFAFAFA : 0xFF1A1A1E);
-        btnAliveMode.setTextColor(alive ? 0xFF09090B : 0xFFFAFAFA);
+        btnAliveMode.setBackgroundColor(alive ? onBg : 0xFF1A1A1E);
+        btnAliveMode.setTextColor(alive ? onFg : 0xFFFAFAFA);
 
         boolean fftOk = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
         btnCavaFft.setText(fftOk ? "CAVA: FFT" : "CAVA: GRANT");
-        btnCavaFft.setBackgroundColor(fftOk ? 0xFFFAFAFA : 0xFF1A1A1E);
-        btnCavaFft.setTextColor(fftOk ? 0xFF09090B : 0xFFFAFAFA);
+        btnCavaFft.setBackgroundColor(fftOk ? onBg : 0xFF1A1A1E);
+        btnCavaFft.setTextColor(fftOk ? onFg : 0xFFFAFAFA);
 
         if (pendingRelease != null && pendingRelease.hasUpdate) {
             btnCheckUpdate.setText("↓ " + pendingRelease.latestTag);
-            btnCheckUpdate.setBackgroundColor(0xFFFAFAFA);
-            btnCheckUpdate.setTextColor(0xFF09090B);
+            btnCheckUpdate.setBackgroundColor(onBg);
+            btnCheckUpdate.setTextColor(onFg);
         } else {
             btnCheckUpdate.setText("↻ v" + UpdateManager.getCurrentVersion(this));
             btnCheckUpdate.setBackgroundColor(0xFF1A1A1E);
@@ -264,7 +285,7 @@ public class MainActivity extends Activity {
                 sw.setBackgroundColor(sel ? 0xFFFAFAFA : 0xFF1A1A1E);
                 sw.setTextColor(sel ? 0xFF09090B : 0xFFA1A1AA);
             } else {
-                sw.setText(sel ? "✓" : " ");
+                sw.setText(sel ? "*" : " ");
                 sw.setBackgroundColor(preset);
                 sw.setTextColor(0xFF09090B);
             }
@@ -309,6 +330,9 @@ public class MainActivity extends Activity {
     }
 
     private TextView makePill(String label, boolean active, View.OnClickListener click) {
+        ThemePalette pal = ThemePalette.resolve(this);
+        int onBg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+        int onFg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
         TextView tv = new TextView(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, dp(36), 1f);
@@ -318,8 +342,8 @@ public class MainActivity extends Activity {
         tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tv.setTextSize(10.5f);
         tv.setText(label);
-        tv.setBackgroundColor(active ? 0xFFFAFAFA : 0xFF1A1A1E);
-        tv.setTextColor(active ? 0xFF09090B : 0xFFA1A1AA);
+        tv.setBackgroundColor(active ? onBg : 0xFF1A1A1E);
+        tv.setTextColor(active ? onFg : 0xFFA1A1AA);
         tv.setOnClickListener(click);
         return tv;
     }
@@ -617,20 +641,22 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(38);
-            items.add(new PreviewItem("ASCII PET // NEKO [2×2 · ANIM]", "TAMAGOTCHI CYBER-CAT · TAP FEED OR PET ♥", PetWidgetProvider.class,
+            List<PreviewItem> items = new ArrayList<>(39);
+            items.add(new PreviewItem("ANIME // SILHOUETTE [1×4 · ANIM]", "TALL 1×4 PORTRAIT · NOIR / KITSUNE / VALKYRIE", AnimeTallWidgetProvider.class,
+                    AnimeTallWidgetProvider.render(this, 92, 290), 92, 290));
+            items.add(new PreviewItem("ASCII PET // NEKO [2×2 · ANIM]", "TAMAGOTCHI CYBER-CAT · TAP FEED OR PLAY", PetWidgetProvider.class,
                     PetWidgetProvider.render(this, 165, 165), 165, 165));
-            items.add(new PreviewItem("COZY HEARTH // SCENES [2×2 · ANIM]", "FIREPLACE · CYBER RAIN · WARP STARS (TAP)", HearthWidgetProvider.class,
+            items.add(new PreviewItem("COZY HEARTH // SCENES [2×2 · ANIM]", "FIREPLACE · RAIN · WARP STARS (ACCENT/MONO)", HearthWidgetProvider.class,
                     HearthWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("DISK & RAM GAUGE [2×2 / 4×2]", "/DATA STORAGE · RAM · ZRAM/SWAP (TAP MODE)", StorageWidgetProvider.class,
                     StorageWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("CHRONO // STOPWATCH [2×2 · LIVE]", "HARDWARE SECONDS CHRONOMETER · START/RST", ChronoWidgetProvider.class,
                     ChronoWidgetProvider.render(this, 165, 165), 165, 165));
-            items.add(new PreviewItem("SINGULARITY // BLACK HOLE [2×2 · ANIM]", "GARGANTUA ACCRETION DISK · MONO/AMBER/CYAN", BlackHoleWidgetProvider.class,
+            items.add(new PreviewItem("SINGULARITY // BLACK HOLE [2×2 · ANIM]", "GARGANTUA ACCRETION DISK · MONO/ACCENT", BlackHoleWidgetProvider.class,
                     BlackHoleWidgetProvider.render(this, 165, 165), 165, 165));
-            items.add(new PreviewItem("CMATRIX // DIGITAL RAIN [2×2 · ANIM]", "CLASSIC TERMINAL RAIN · GREEN/MONO/CYAN", CmatrixWidgetProvider.class,
+            items.add(new PreviewItem("CMATRIX // DIGITAL RAIN [2×2 · ANIM]", "TERMINAL DIGITAL RAIN · MONO/ACCENT", CmatrixWidgetProvider.class,
                     CmatrixWidgetProvider.render(this, 165, 165), 165, 165));
-            items.add(new PreviewItem("GOTHIC ASCII EYE [2×2 · ANIM]", "EXCEPTERR/ASCIIEYE PORT · ASH/CRIMSON/VIOLET/ROSE", AsciiEyeWidgetProvider.class,
+            items.add(new PreviewItem("GOTHIC ASCII EYE [2×2 · ANIM]", "EXCEPTERR/ASCIIEYE PORT · MONO/ACCENT", AsciiEyeWidgetProvider.class,
                     AsciiEyeWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("LIGHTNING STRING [4×2 · ANIM]", "ALWAYS-VIBRATING ELECTRIC ARC · AUDIO REACTIVE", LightningWidgetProvider.class,
                     LightningWidgetProvider.render(this, 320, 120), 320, 120));
@@ -744,11 +770,12 @@ public class MainActivity extends Activity {
 
         header.addView(titles);
 
+        ThemePalette pal = ThemePalette.resolve(this);
         TextView pinBtn = new TextView(this);
         pinBtn.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         pinBtn.setTextSize(10f);
-        pinBtn.setTextColor(0xFF09090B);
-        pinBtn.setBackgroundResource(R.drawable.btn_mono_pill);
+        pinBtn.setBackgroundColor(pal.hasAccent ? pal.accent : 0xFFFAFAFA);
+        pinBtn.setTextColor(pal.hasAccent ? pal.accentTextOn : 0xFF09090B);
         pinBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
         pinBtn.setText("+ PIN");
         pinBtn.setOnClickListener(v -> pinWidget(providerCls));

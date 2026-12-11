@@ -108,33 +108,27 @@ public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultHeightDp() { return 165; }
     @Override protected int getLayoutId() { return R.layout.widget_anim8; }
 
-    private static CharSequence buildFrameText(int frameIdx, ThemePalette pal, boolean colored) {
+    private static CharSequence buildFrameText(int frameIdx, ThemePalette pal, boolean accented) {
         String[] lines = BONSAI_FRAMES[frameIdx % BONSAI_FRAMES.length];
         SpannableStringBuilder sb = new SpannableStringBuilder();
+        boolean useAcc = accented || pal.hasAccent;
+        int leafCol = useAcc ? pal.accent : pal.inkPrimary;
+        int trunkCol = useAcc ? pal.inkSecondary : pal.inkSecondary;
+        int potCol = pal.inkMuted;
+        int sparkCol = pal.inkPrimary;
+
         for (int r = 0; r < lines.length; r++) {
             if (r > 0) sb.append('\n');
             int start = sb.length();
-            sb.append(lines[r]);
-            int col;
-            if (colored) {
-                col = (r <= 3) ? 0xFF4ADE80 : (r <= 6 ? 0xFFD97706 : 0xFF94A3B8);
-                // Highlight sakura petals in pink when colored
-                for (int k = 0; k < lines[r].length(); k++) {
-                    char ch = lines[r].charAt(k);
+            String ln = lines[r];
+            sb.append(ln);
+            int col = (r <= 3) ? leafCol : (r <= 6 ? trunkCol : potCol);
+            sb.setSpan(new ForegroundColorSpan(col), start, start + ln.length(), Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
+            if (useAcc) {
+                for (int k = 0; k < ln.length(); k++) {
+                    char ch = ln.charAt(k);
                     if (ch == '*' || ch == '.') {
-                        sb.setSpan(new ForegroundColorSpan(0xFFF472B6), start + k, start + k + 1,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    }
-                }
-            } else {
-                col = (r <= 3) ? pal.inkPrimary : (r <= 6 ? pal.inkSecondary : pal.inkMuted);
-            }
-            sb.setSpan(new ForegroundColorSpan(col), start, start + lines[r].length(), Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
-            if (colored) {
-                for (int k = 0; k < lines[r].length(); k++) {
-                    char ch = lines[r].charAt(k);
-                    if (ch == '*' || ch == '.') {
-                        sb.setSpan(new ForegroundColorSpan(0xFFF472B6), start + k, start + k + 1,
+                        sb.setSpan(new ForegroundColorSpan(sparkCol), start + k, start + k + 1,
                                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
                 }

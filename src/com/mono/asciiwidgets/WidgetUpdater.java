@@ -44,7 +44,8 @@ public final class WidgetUpdater {
         PetWidgetProvider.class,
         HearthWidgetProvider.class,
         StorageWidgetProvider.class,
-        ChronoWidgetProvider.class
+        ChronoWidgetProvider.class,
+        AnimeTallWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

@@ -176,26 +176,19 @@ public class BlackHoleWidgetProvider extends BaseAsciiWidgetProvider {
 
     private static void computeFrame(int frameIdx, int theme, ThemePalette pal,
                                      char[] outChars, int[] outColors) {
-        int hotColor;
+        int hotColor = pal.inkPrimary;
         int warmColor;
         int midColor;
-        int coolColor;
-
-        if (theme == 1) { // GARGANTUA AMBER
-            hotColor = pal.isLight ? 0xFF451A03 : 0xFFFFFBEB;
-            warmColor = pal.isLight ? 0xFFB45309 : 0xFFFBBF24;
-            midColor = pal.isLight ? 0xFFD97706 : 0xFFF97316;
-            coolColor = pal.isLight ? 0xFF9A3412 : 0xFF9A3412;
-        } else if (theme == 2) { // QUASAR CYAN
-            hotColor = pal.isLight ? 0xFF082F49 : 0xFFECFEFF;
-            warmColor = pal.isLight ? 0xFF0284C7 : 0xFF22D3EE;
-            midColor = pal.isLight ? 0xFF2563EB : 0xFF3B82F6;
-            coolColor = pal.isLight ? 0xFF4338CA : 0xFF4F46E5;
-        } else { // SINGULARITY MONO
-            hotColor = pal.inkPrimary;
-            warmColor = pal.hasAccent ? pal.accent : pal.inkSecondary;
+        int coolColor = pal.levelColors[1];
+        if (theme == 1) { // CORONA FOCUS
+            warmColor = pal.hasAccent ? pal.accent : pal.inkPrimary;
             midColor = pal.hasAccent ? pal.accentSoft : pal.inkMuted;
-            coolColor = pal.levelColors[1];
+        } else if (theme == 2) { // ECLIPSE SOFT
+            warmColor = pal.hasAccent ? pal.accentSoft : pal.inkSecondary;
+            midColor = pal.inkMuted;
+        } else { // SINGULARITY
+            warmColor = pal.hasAccent ? pal.accent : pal.inkSecondary;
+            midColor = pal.levelColors[2];
         }
 
         double phase = (2.0 * Math.PI * frameIdx) / FRAME_IDS.length;

@@ -28,7 +28,8 @@ public final class ScreenStateMonitor {
         CmatrixWidgetProvider.class,
         BlackHoleWidgetProvider.class,
         PetWidgetProvider.class,
-        HearthWidgetProvider.class
+        HearthWidgetProvider.class,
+        DistroLogoWidgetProvider.class
     };
 
     private static final int[] ANIM_LAYOUTS = {
@@ -40,7 +41,8 @@ public final class ScreenStateMonitor {
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
         R.layout.widget_pet,
-        R.layout.widget_anim12_fast
+        R.layout.widget_anim12_fast,
+        R.layout.widget_anim8
     };
 
     private static final Class<?>[] MICRO_PROVIDERS = {
@@ -53,7 +55,6 @@ public final class ScreenStateMonitor {
         WorldClockWidgetProvider.class,
         SystemWidgetProvider.class,
         FastfetchWidgetProvider.class,
-        DistroLogoWidgetProvider.class,
         FocusWidgetProvider.class,
         HabitWidgetProvider.class,
         CalendarWidgetProvider.class,
@@ -77,7 +78,7 @@ public final class ScreenStateMonitor {
         R.layout.widget_canvas, R.layout.widget_canvas, R.layout.widget_canvas,
         R.layout.widget_canvas, R.layout.widget_canvas,
         R.layout.widget_clock, R.layout.widget_canvas,
-        R.layout.widget_canvas, R.layout.widget_canvas, R.layout.widget_canvas,
+        R.layout.widget_canvas, R.layout.widget_canvas,
         R.layout.widget_focus, R.layout.widget_habit,
         R.layout.widget_canvas, R.layout.widget_canvas, R.layout.widget_canvas,
         R.layout.widget_note, R.layout.widget_counter, R.layout.widget_quote,
@@ -186,5 +187,18 @@ public final class ScreenStateMonitor {
                 }
             } catch (Throwable ignored) {}
         }
+
+        // Tall 1x4 Anime Portrait ViewFlipper
+        try {
+            int[] tallIds = mgr.getAppWidgetIds(new ComponentName(ctx, AnimeTallWidgetProvider.class));
+            if (tallIds != null && tallIds.length > 0) {
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anime_tall);
+                rv.setViewVisibility(R.id.tall_flipper, active ? View.VISIBLE : View.GONE);
+                rv.setViewVisibility(R.id.tall_idle, active ? View.GONE : View.VISIBLE);
+                for (int id : tallIds) {
+                    mgr.partiallyUpdateAppWidget(id, rv);
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 }

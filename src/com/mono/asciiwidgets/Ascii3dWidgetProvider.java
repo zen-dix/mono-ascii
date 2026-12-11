@@ -57,16 +57,17 @@ public class Ascii3dWidgetProvider extends BaseAsciiWidgetProvider {
             rv.setTextColor(R.id.anim_tag, pal.inkMuted);
         }
 
+        int artCol = pal.hasAccent ? pal.accent : pal.inkPrimary;
         String idleFrame = renderFrameString(shape, 2, zbuf, screen);
         rv.setTextViewText(R.id.anim_idle, idleFrame);
-        rv.setTextColor(R.id.anim_idle, pal.inkPrimary);
+        rv.setTextColor(R.id.anim_idle, artCol);
         rv.setViewVisibility(R.id.anim_idle, awake ? View.GONE : View.VISIBLE);
         rv.setViewVisibility(R.id.anim_flipper, awake ? View.VISIBLE : View.GONE);
 
         for (int f = 0; f < FRAME_IDS.length; f++) {
             String txt = (f == 2) ? idleFrame : renderFrameString(shape, f, zbuf, screen);
             rv.setTextViewText(FRAME_IDS[f], txt);
-            rv.setTextColor(FRAME_IDS[f], pal.inkPrimary);
+            rv.setTextColor(FRAME_IDS[f], artCol);
         }
 
         Intent ni = new Intent(ctx, Ascii3dWidgetProvider.class);
@@ -123,7 +124,7 @@ public class Ascii3dWidgetProvider extends BaseAsciiWidgetProvider {
         float startX = (sf.w - COLS * cellW) * 0.5f;
         float startY = bodyTop + (bodyH - ROWS * lineH) * 0.5f + lineH * 0.72f;
 
-        AsciiDraw.drawAsciiBlock(c, lines, startX, startY, fontSize, lineH, cellW, pal.inkPrimary, true);
+        AsciiDraw.drawAsciiBlock(c, lines, startX, startY, fontSize, lineH, cellW, pal.hasAccent ? pal.accent : pal.inkPrimary, true);
         return sf.bitmap;
     }
 

@@ -1,33 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+    android:layout_width="36dp"
     android:layout_height="wrap_content"
     android:paddingStart="6dp">
 
-    <TextView
+    <View
         android:id="@+id/micro_idle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="monospace"
-        android:includeFontPadding="false"
-        android:text="✦"
-        android:textColor="#A1A1AA"
-        android:textSize="9.5sp"
-        android:textStyle="bold"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_gravity="center_vertical"
+        android:background="#27272A"
         android:visibility="gone" />
 
     <ViewFlipper
         android:id="@+id/micro_flipper"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_gravity="center_vertical"
         android:autoStart="true"
-        android:flipInterval="420">
+        android:flipInterval="560"
+        android:inAnimation="@anim/whole_fade_in"
+        android:outAnimation="@anim/whole_fade_out">
 
-        <TextView android:id="@+id/micro_f0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:includeFontPadding="false" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:id="@+id/micro_f1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:includeFontPadding="false" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:id="@+id/micro_f2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:includeFontPadding="false" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:id="@+id/micro_f3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:includeFontPadding="false" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:id="@+id/micro_f4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:includeFontPadding="false" android:textSize="9.5sp" android:textStyle="bold" />
-        <TextView android:id="@+id/micro_f5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="monospace" android:includeFontPadding="false" android:textSize="9.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
+            <View android:id="@+id/micro_top_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <View android:id="@+id/micro_top_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
+            <View android:id="@+id/micro_top_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <View android:id="@+id/micro_top_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" />
+            <View android:id="@+id/micro_top_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="60" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:weightSum="100">
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+            <View android:id="@+id/micro_top_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" />
+            <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" />
+        </LinearLayout>
     </ViewFlipper>
 </FrameLayout>

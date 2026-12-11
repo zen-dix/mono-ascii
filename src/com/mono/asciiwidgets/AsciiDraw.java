@@ -190,18 +190,9 @@ public final class AsciiDraw {
         sf.canvas.drawText(leftTag, padX + 6.5f * s, topY, lp);
 
         if (rightTag != null && !rightTag.isEmpty()) {
-            String cleanRight = rightTag;
-            boolean hadSpin = false;
-            if (cleanRight.endsWith("↻")) {
-                cleanRight = cleanRight.substring(0, cleanRight.length() - 1).trim();
-                hadSpin = true;
-            }
-            if (!cleanRight.isEmpty()) {
-                Paint rp = pooledMonoPaint(1, 9.0f * s, sf.pal.inkMuted, false, Paint.Align.RIGHT);
-                rp.setLetterSpacing(0.04f);
-                float rightX = sf.w - padX - (hadSpin ? 21f * s : 0f);
-                sf.canvas.drawText(cleanRight, rightX, topY, rp);
-            }
+            Paint rp = pooledMonoPaint(1, 9.0f * s, sf.pal.inkMuted, false, Paint.Align.RIGHT);
+            rp.setLetterSpacing(0.04f);
+            sf.canvas.drawText(rightTag, sf.w - padX, topY, rp);
         }
 
         float lineY = 27.5f * s;

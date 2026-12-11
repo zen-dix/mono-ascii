@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="monospace"
         android:gravity="center"
-        android:text="NEKO // LV.2 ♥"
+        android:text="NEKO // LV.2"
         android:textColor="#A1A1AA"
         android:textSize="8.5sp"
         android:textStyle="bold" />
@@ -24,7 +24,7 @@
         android:fontFamily="monospace"
         android:gravity="center"
         android:lineSpacingMultiplier="0.95"
-        android:text="   /\\_/\\   ♥ \n  ( ^.^ )  \n  /&gt;♥ &lt;\\~  "
+        android:text="   /\\_/\\   * \n  ( ^.^ )  \n  /&gt; + &lt;\\~  "
         android:textColor="#FAFAFA"
         android:textSize="9.5sp"
         android:textStyle="bold" />
@@ -35,7 +35,7 @@
         android:layout_marginTop="4dp"
         android:fontFamily="monospace"
         android:gravity="center"
-        android:text="[FEED]  [PET ♥]"
+        android:text="[FEED]  [PLAY]"
         android:textColor="#A1A1AA"
         android:textSize="8.5sp"
         android:textStyle="bold" />

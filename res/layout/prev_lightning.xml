@@ -22,7 +22,7 @@
         android:layout_marginTop="6dp"
         android:fontFamily="monospace"
         android:gravity="center"
-        android:text="●─/\\/\\*\\/\\/\\⚡/\\/\\*\\/─●"
+        android:text="●─/\\/\\*\\/\\/\\*/\\/\\*\\/─●"
         android:textColor="#FAFAFA"
         android:textSize="13sp"
         android:textStyle="bold" />

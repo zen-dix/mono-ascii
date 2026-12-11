@@ -197,8 +197,8 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
         if (!clean) {
             Paint hdrP = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkMuted, true, Paint.Align.LEFT);
             c.drawText("STR // " + MODE_LABELS[mode % MODE_LABELS.length], padX, 15f * s, hdrP);
-            Paint stateP = AsciiDraw.pooledMonoPaint(1, 7.6f * s, active ? pal.inkPrimary : pal.inkMuted, true, Paint.Align.RIGHT);
-            c.drawText(active ? "⚡ LIVE  ↻" : "SLEEP  ↻", w - padX, 15f * s, stateP);
+            Paint stateP = AsciiDraw.pooledMonoPaint(1, 7.6f * s, active ? pal.accent : pal.inkMuted, true, Paint.Align.RIGHT);
+            c.drawText(active ? "* LIVE  ↻" : "SLEEP  ↻", w - padX, 15f * s, stateP);
         }
 
         Paint nodeP = AsciiDraw.fillPaint(pal.inkPrimary);

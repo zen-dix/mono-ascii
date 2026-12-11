@@ -208,33 +208,29 @@ public class AsciiEyeWidgetProvider extends BaseAsciiWidgetProvider {
         double rs = 1.18;
         double aspect = 1.24;
 
-        // Palette selection matching Ash / Crimson / Violet / Rose
+        // Strict ThemePalette / Accent unity with optional iris contrast modes
         int irisHi, irisMid, scleraCol, lashCol, glintCol;
-        switch (eyeTheme) {
-            case 1: // CRIMSON
-                irisHi = 0xFFFF3B3B; irisMid = 0xFF991B1B;
-                scleraCol = pal.isLight ? 0xFF52525B : 0xFFE5E5EA;
-                lashCol = pal.isLight ? 0xFF09090B : 0xFF52525B;
-                glintCol = 0xFFFFFFFF;
-                break;
-            case 2: // VIOLET
-                irisHi = 0xFFC084FC; irisMid = 0xFF6B21A8;
-                scleraCol = pal.isLight ? 0xFF52525B : 0xFFE4E4E7;
-                lashCol = pal.isLight ? 0xFF09090B : 0xFF52525B;
-                glintCol = 0xFFFAF5FF;
-                break;
-            case 3: // ROSE
-                irisHi = 0xFFFB7185; irisMid = 0xFF9F1239;
-                scleraCol = pal.isLight ? 0xFF52525B : 0xFFF4F4F5;
-                lashCol = pal.isLight ? 0xFF09090B : 0xFF52525B;
-                glintCol = 0xFFFFF1F2;
-                break;
-            default: // ASH MONO
-                irisHi = pal.inkPrimary; irisMid = pal.inkSecondary;
-                scleraCol = pal.inkSecondary;
-                lashCol = pal.inkMuted;
-                glintCol = pal.inkPrimary;
-                break;
+        if (pal.hasAccent) {
+            irisHi = (eyeTheme == 1) ? pal.inkPrimary : pal.accent;
+            irisMid = (eyeTheme == 2) ? pal.accent : pal.accentSoft;
+            scleraCol = pal.inkSecondary;
+            lashCol = pal.inkMuted;
+            glintCol = pal.inkPrimary;
+        } else {
+            switch (eyeTheme) {
+                case 1: // HIGH CONTRAST
+                    irisHi = pal.inkPrimary; irisMid = pal.levelColors[2];
+                    scleraCol = pal.inkMuted; lashCol = pal.levelColors[1]; glintCol = pal.inkPrimary;
+                    break;
+                case 2: // SILVER
+                    irisHi = pal.inkSecondary; irisMid = pal.inkMuted;
+                    scleraCol = pal.inkPrimary; lashCol = pal.inkMuted; glintCol = pal.inkPrimary;
+                    break;
+                default: // ASH MONO
+                    irisHi = pal.inkPrimary; irisMid = pal.inkSecondary;
+                    scleraCol = pal.inkSecondary; lashCol = pal.inkMuted; glintCol = pal.inkPrimary;
+                    break;
+            }
         }
 
         for (int r = 0; r < ROWS; r++) {

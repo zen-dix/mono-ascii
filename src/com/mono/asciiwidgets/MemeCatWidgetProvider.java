@@ -325,14 +325,15 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
             rv.setTextColor(R.id.anim_tag, pal.inkMuted);
         }
 
+        int artCol = pal.hasAccent ? pal.accent : pal.inkPrimary;
         rv.setTextViewText(R.id.anim_idle, joinLines(bank[0]));
-        rv.setTextColor(R.id.anim_idle, pal.inkPrimary);
+        rv.setTextColor(R.id.anim_idle, artCol);
         rv.setViewVisibility(R.id.anim_idle, awake ? View.GONE : View.VISIBLE);
         rv.setViewVisibility(R.id.anim_flipper, awake ? View.VISIBLE : View.GONE);
 
         for (int f = 0; f < FRAME_IDS.length; f++) {
             rv.setTextViewText(FRAME_IDS[f], joinLines(bank[f % bank.length]));
-            rv.setTextColor(FRAME_IDS[f], pal.inkPrimary);
+            rv.setTextColor(FRAME_IDS[f], artCol);
         }
 
         Intent ni = new Intent(ctx, MemeCatWidgetProvider.class);
@@ -391,6 +392,6 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
         float startX = (w - cols * cellW) * 0.5f;
         float startY = bodyTop + (bodyH - rows * lineH) * 0.5f + lineH * 0.72f;
 
-        AsciiDraw.drawAsciiBlock(c, lines, startX, startY, fontSize, lineH, cellW, pal.inkPrimary, true);
+        AsciiDraw.drawAsciiBlock(c, lines, startX, startY, fontSize, lineH, cellW, pal.hasAccent ? pal.accent : pal.inkPrimary, true);
     }
 }
