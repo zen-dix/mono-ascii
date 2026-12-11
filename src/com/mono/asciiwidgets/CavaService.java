@@ -19,9 +19,9 @@ import android.media.AudioPlaybackConfiguration;
 import android.media.audiofx.Visualizer;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
-import android.os.Looper;
-import android.os.PowerManager;
+import android.os.Process;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.Arrays;
@@ -34,29 +34,39 @@ public class CavaService extends Service {
     private static final String CHANNEL_ID = "cava_live_ch";
     private static final int NOTIF_ID = 771;
     private static final int BAR_COUNT = 28;
+    private static final long SILENCE_SLEEP_MS = 2600L; // enter sleep if zero sound > 2.6s
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private HandlerThread workerThread;
+    private Handler workerHandler;
     private AudioManager audioManager;
-    private PowerManager powerManager;
     private Visualizer visualizer;
     private byte[] fftBuf;
+
+    // Precomputed FFT bin lookup tables & reusable buffers (zero per-frame heap alloc)
+    private final int[] binStart = new int[BAR_COUNT];
+    private final int[] binEnd = new int[BAR_COUNT];
+    private int cachedCapSize = -1;
+    private final float[] rawBands = new float[BAR_COUNT];
     private final float[] bars = new float[BAR_COUNT];
+    private final float[] resampleScratch = new float[32];
+    private final AsciiDraw.ReusableBuffer barBuffer = new AsciiDraw.ReusableBuffer();
+
     private float agcPeak = 18f;
-    private int silenceFrames = 0;
+    private long silentSinceMs = 0L;
     private boolean lastPlayingState = false;
     private boolean running = false;
-    private boolean screenOn = true;
+    private boolean sleeping = false;
+    private int cachedWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+    private int[] cachedWidgetDp = null;
 
     private final AudioManager.AudioPlaybackCallback audioCb = new AudioManager.AudioPlaybackCallback() {
         @Override
         public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
-            boolean active = isAudioActive();
+            boolean active = isAudioActive(configs);
             if (!active) {
-                Arrays.fill(bars, 0f);
-                pushIdleState();
-            } else {
-                silenceFrames = 0;
-                ensureVisualizer();
+                enterSleepMode();
+            } else if (ScreenStateMonitor.isAwakeAndUnlocked(CavaService.this)) {
+                wakeFromSleep();
             }
         }
     };
@@ -64,12 +74,19 @@ public class CavaService extends Service {
     private final BroadcastReceiver screenRx = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
-                screenOn = false;
-                releaseVisualizer();
-            } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
-                screenOn = true;
-                if (isAudioActive()) ensureVisualizer();
+            String act = intent.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(act)) {
+                if (workerHandler != null) {
+                    workerHandler.post(() -> enterSleepMode());
+                }
+            } else if (Intent.ACTION_USER_PRESENT.equals(act)) {
+                if (workerHandler != null) {
+                    workerHandler.post(() -> {
+                        if (ScreenStateMonitor.isAwakeAndUnlocked(CavaService.this) && isAudioActive(null)) {
+                            wakeFromSleep();
+                        }
+                    });
+                }
             }
         }
     };
@@ -77,7 +94,7 @@ public class CavaService extends Service {
     private final Runnable tickRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!running) return;
+            if (!running || sleeping) return;
 
             AppWidgetManager mgr = AppWidgetManager.getInstance(CavaService.this);
             int[] ids = mgr.getAppWidgetIds(new ComponentName(CavaService.this, NowPlayingWidgetProvider.class));
@@ -86,105 +103,134 @@ public class CavaService extends Service {
                 return;
             }
 
-            if (!screenOn || (powerManager != null && !powerManager.isInteractive())) {
-                handler.postDelayed(this, 400);
+            // Guarantee stop when screen is off or keyguard locked
+            if (!ScreenStateMonitor.isAwakeAndUnlocked(CavaService.this)) {
+                enterSleepMode();
                 return;
             }
 
-            boolean active = isAudioActive();
-            if (!active) {
-                if (lastPlayingState) {
-                    Arrays.fill(bars, 0f);
-                    pushIdleState();
-                }
-                handler.postDelayed(this, 180);
+            if (!isAudioActive(null)) {
+                enterSleepMode();
                 return;
             }
 
-            // Music is active!
             boolean hasMicPerm = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
             if (hasMicPerm) {
                 ensureVisualizer();
                 if (visualizer != null && fftBuf != null) {
                     boolean gotEnergy = sampleFftIntoBars();
+                    long now = System.currentTimeMillis();
                     if (!gotEnergy) {
-                        silenceFrames++;
-                        if (silenceFrames > 10) {
-                            // Track paused/silent even if session lingered briefly
-                            Arrays.fill(bars, 0f);
-                            pushIdleState();
-                            handler.postDelayed(this, 150);
+                        if (silentSinceMs == 0L) silentSinceMs = now;
+                        if (now - silentSinceMs >= SILENCE_SLEEP_MS) {
+                            // Silence exceeded 2.5s -> release Visualizer & sleep with 0% CPU
+                            enterSleepMode();
                             return;
                         }
                     } else {
-                        silenceFrames = 0;
+                        silentSinceMs = 0L;
                     }
                     pushLiveFftFrame(mgr, ids);
                     lastPlayingState = true;
-                    handler.postDelayed(this, 45); // ~22 FPS
+                    workerHandler.postDelayed(this, 45); // ~22 FPS on background worker
                     return;
                 }
             }
 
-            // No RECORD_AUDIO permission -> drive instant Flipper ON/OFF state at 20 FPS
+            // Fallback (no RECORD_AUDIO): push ViewFlipper ON state once & stop polling
             if (!lastPlayingState) {
                 lastPlayingState = true;
                 NowPlayingWidgetProvider.pushState(CavaService.this, mgr, ids, true);
             }
-            handler.postDelayed(this, 180);
+            sleeping = true;
         }
     };
 
     @Override
     public void onCreate() {
         super.onCreate();
+        workerThread = new HandlerThread("CavaWorker", Process.THREAD_PRIORITY_BACKGROUND);
+        workerThread.start();
+        workerHandler = new Handler(workerThread.getLooper());
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (powerManager != null) screenOn = powerManager.isInteractive();
 
         startForegroundQuietly();
 
         if (audioManager != null) {
-            try { audioManager.registerAudioPlaybackCallback(audioCb, handler); } catch (Throwable ignored) {}
+            try { audioManager.registerAudioPlaybackCallback(audioCb, workerHandler); } catch (Throwable ignored) {}
         }
         IntentFilter sf = new IntentFilter();
-        sf.addAction(Intent.ACTION_SCREEN_ON);
         sf.addAction(Intent.ACTION_SCREEN_OFF);
+        sf.addAction(Intent.ACTION_USER_PRESENT);
         try { registerReceiver(screenRx, sf); } catch (Throwable ignored) {}
 
         running = true;
-        handler.post(tickRunnable);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
-            Arrays.fill(bars, 0f);
-            pushIdleState();
-            stopSelf();
+            workerHandler.post(() -> {
+                enterSleepMode();
+                stopSelf();
+            });
             return START_NOT_STICKY;
         }
-        lastPlayingState = false;
-        silenceFrames = 0;
-        if (isAudioActive()) ensureVisualizer();
-        handler.removeCallbacks(tickRunnable);
-        handler.post(tickRunnable);
+        workerHandler.post(() -> {
+            cachedWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+            cachedWidgetDp = null;
+            lastPlayingState = false;
+            silentSinceMs = 0L;
+            if (ScreenStateMonitor.isAwakeAndUnlocked(CavaService.this) && isAudioActive(null)) {
+                wakeFromSleep();
+            } else {
+                enterSleepMode();
+            }
+        });
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
         running = false;
-        handler.removeCallbacks(tickRunnable);
+        sleeping = true;
+        if (workerHandler != null) {
+            workerHandler.removeCallbacksAndMessages(null);
+        }
         releaseVisualizer();
+        barBuffer.release();
         if (audioManager != null) {
             try { audioManager.unregisterAudioPlaybackCallback(audioCb); } catch (Throwable ignored) {}
         }
         try { unregisterReceiver(screenRx); } catch (Throwable ignored) {}
+        if (workerThread != null) {
+            workerThread.quitSafely();
+        }
         super.onDestroy();
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
+
+    private void enterSleepMode() {
+        sleeping = true;
+        if (workerHandler != null) {
+            workerHandler.removeCallbacks(tickRunnable);
+        }
+        releaseVisualizer();
+        Arrays.fill(bars, 0f);
+        silentSinceMs = 0L;
+        if (lastPlayingState) {
+            pushIdleState();
+        }
+    }
+
+    private void wakeFromSleep() {
+        if (!running) return;
+        sleeping = false;
+        silentSinceMs = 0L;
+        workerHandler.removeCallbacks(tickRunnable);
+        workerHandler.post(tickRunnable);
+    }
 
     private void startForegroundQuietly() {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -202,18 +248,18 @@ public class CavaService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         nb.setContentTitle("MONO//ASCII · CAVA")
-                .setContentText("Live audio visualizer active")
+                .setContentText("Audio visualizer (auto-sleeps when idle)")
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "STOP", stopPi).build());
         startForeground(NOTIF_ID, nb.build());
     }
 
-    private boolean isAudioActive() {
+    private boolean isAudioActive(List<AudioPlaybackConfiguration> configs) {
         try {
             if (audioManager != null) {
                 if (audioManager.isMusicActive()) return true;
-                List<AudioPlaybackConfiguration> cfgs = audioManager.getActivePlaybackConfigurations();
+                List<AudioPlaybackConfiguration> cfgs = (configs != null) ? configs : audioManager.getActivePlaybackConfigurations();
                 if (cfgs != null && !cfgs.isEmpty()) return true;
             }
         } catch (Throwable ignored) {}
@@ -232,8 +278,24 @@ public class CavaService extends Service {
             v.setEnabled(true);
             visualizer = v;
             fftBuf = new byte[cap];
+            precomputeLogBins(cap);
         } catch (Throwable ignored) {
             releaseVisualizer();
+        }
+    }
+
+    private void precomputeLogBins(int capSize) {
+        if (cachedCapSize == capSize) return;
+        cachedCapSize = capSize;
+        int half = capSize / 2;
+        int maxBin = Math.min(half - 1, 340);
+        for (int b = 0; b < BAR_COUNT; b++) {
+            double f0 = Math.pow(maxBin, b / (double) BAR_COUNT);
+            double f1 = Math.pow(maxBin, (b + 1) / (double) BAR_COUNT);
+            int k0 = Math.max(1, (int) Math.floor(f0));
+            int k1 = Math.max(k0, Math.min(maxBin, (int) Math.ceil(f1)));
+            binStart[b] = k0;
+            binEnd[b] = k1;
         }
     }
 
@@ -253,26 +315,17 @@ public class CavaService extends Service {
             return false;
         }
 
-        int n = fftBuf.length;
-        int half = n / 2;
-        float[] rawBands = new float[BAR_COUNT];
         float frameMax = 0f;
         float energySum = 0f;
-
-        // Logarithmic bin mapping across 1..min(half-1, 340)
-        int maxBin = Math.min(half - 1, 340);
         for (int b = 0; b < BAR_COUNT; b++) {
-            double f0 = Math.pow(maxBin, b / (double) BAR_COUNT);
-            double f1 = Math.pow(maxBin, (b + 1) / (double) BAR_COUNT);
-            int k0 = Math.max(1, (int) Math.floor(f0));
-            int k1 = Math.max(k0, Math.min(maxBin, (int) Math.ceil(f1)));
+            int k0 = binStart[b];
+            int k1 = binEnd[b];
             float sum = 0f;
             int cnt = 0;
             for (int k = k0; k <= k1; k++) {
                 float re = fftBuf[2 * k];
                 float im = fftBuf[2 * k + 1];
-                float mag = (float) Math.hypot(re, im);
-                sum += mag;
+                sum += (float) Math.hypot(re, im);
                 cnt++;
             }
             float avg = cnt > 0 ? (sum / cnt) : 0f;
@@ -289,10 +342,8 @@ public class CavaService extends Service {
             return false;
         }
 
-        // CAVA-style adaptive gain control
         agcPeak = Math.max(2.5f, Math.max(frameMax, agcPeak * 0.96f));
 
-        // Neighbor smoothing + fast attack / smooth decay
         for (int i = 0; i < BAR_COUNT; i++) {
             float l = rawBands[Math.max(0, i - 1)];
             float c = rawBands[i];
@@ -310,8 +361,16 @@ public class CavaService extends Service {
 
     private void pushLiveFftFrame(AppWidgetManager mgr, int[] ids) {
         for (int id : ids) {
-            int[] dp = NowPlayingWidgetProvider.resolveDp(this, mgr, id);
-            Bitmap bmp = NowPlayingWidgetProvider.renderBarsBitmap(this, dp[0], dp[1], bars);
+            int[] dp;
+            if (id == cachedWidgetId && cachedWidgetDp != null) {
+                dp = cachedWidgetDp;
+            } else {
+                dp = NowPlayingWidgetProvider.resolveDp(this, mgr, id);
+                cachedWidgetId = id;
+                cachedWidgetDp = dp;
+            }
+            Bitmap bmp = NowPlayingWidgetProvider.renderBarsIntoReusable(
+                    this, dp[0], dp[1], bars, barBuffer, resampleScratch);
             RemoteViews rv = new RemoteViews(getPackageName(), R.layout.widget_cava);
             rv.setViewVisibility(R.id.cava_idle, View.GONE);
             rv.setViewVisibility(R.id.cava_flipper, View.GONE);

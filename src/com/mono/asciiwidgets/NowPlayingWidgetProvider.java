@@ -2,6 +2,7 @@ package com.mono.asciiwidgets;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -42,32 +43,48 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         return Math.max(7, Math.min(32, Math.round((dpW - 24f) / 10.5f)));
     }
 
+    public static void pokeCavaIfPinned(Context ctx) {
+        try {
+            if (!ScreenStateMonitor.isAwakeAndUnlocked(ctx)) return;
+            AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+            int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, NowPlayingWidgetProvider.class));
+            if (ids != null && ids.length > 0 && isAudioPlaying(ctx)) {
+                Intent svc = new Intent(ctx, CavaService.class);
+                svc.setAction(CavaService.ACTION_START);
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(svc);
+                else ctx.startService(svc);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
-        boolean playing = isAudioPlaying(ctx);
+        boolean playing = ScreenStateMonitor.isAwakeAndUnlocked(ctx) && isAudioPlaying(ctx);
         pushState(ctx, mgr, ids, playing);
     }
 
     public static void pushState(Context ctx, AppWidgetManager mgr, int[] ids, boolean playing) {
+        ThemePalette pal = ThemePalette.resolve(ctx);
+        boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        boolean activePlaying = playing && awake;
+
         for (int id : ids) {
             int[] dp = resolveDp(ctx, mgr, id);
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_cava);
-
-            Bitmap bg = AsciiDraw.create(ctx, dp[0], dp[1]).bitmap;
-            AsciiDraw.applyScanlines(ctx, bg);
-            rv.setImageViewBitmap(R.id.cava_bg, bg);
+            // Zero-bitmap rounded background via shape drawable
+            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
             rv.setViewVisibility(R.id.cava_live, View.GONE);
 
-            if (playing) {
+            if (activePlaying) {
                 rv.setViewVisibility(R.id.cava_idle, View.GONE);
                 rv.setViewVisibility(R.id.cava_flipper, View.VISIBLE);
                 for (int f = 0; f < FRAME_IDS.length; f++) {
-                    rv.setImageViewBitmap(FRAME_IDS[f], renderSyntheticFrame(ctx, dp[0], dp[1], f, true));
+                    rv.setImageViewBitmap(FRAME_IDS[f], renderSyntheticFrame(ctx, dp[0], dp[1], f, true, pal));
                 }
             } else {
                 rv.setViewVisibility(R.id.cava_flipper, View.GONE);
                 rv.setViewVisibility(R.id.cava_idle, View.VISIBLE);
-                rv.setImageViewBitmap(R.id.cava_idle, renderSyntheticFrame(ctx, dp[0], dp[1], 0, false));
+                rv.setImageViewBitmap(R.id.cava_idle, renderSyntheticFrame(ctx, dp[0], dp[1], 0, false, pal));
             }
 
             Intent svcIntent = new Intent(ctx, CavaService.class);
@@ -101,41 +118,43 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         int cols = barCountForDpWidth(dpW);
         float[] vals = computeSyntheticLevels(cols, 2, true);
-        drawBars(sf.canvas, sf.w, sf.h, sf.s, sf.pal, vals, true);
+        Paint p = AsciiDraw.fillPaint(sf.pal.inkPrimary);
+        drawBars(sf.canvas, sf.w, sf.h, sf.s, sf.pal, vals, cols, true, p);
         return sf.bitmap;
     }
 
     /**
-     * Full-DPI crisp bar bitmap for single-frame CavaService FFT updates.
+     * Zero-allocation per-frame Cava renderer reusing ReusableBuffer + Paint + resample scratch.
      */
-    public static Bitmap renderBarsBitmap(Context ctx, int dpW, int dpH, float[] levels) {
+    public static Bitmap renderBarsIntoReusable(Context ctx, int dpW, int dpH, float[] levels,
+                                                AsciiDraw.ReusableBuffer buf, float[] scratch) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.25f, Math.min(density, 2.25f));
-        int w = Math.max(120, Math.round(dpW * s));
-        int h = Math.max(60, Math.round(dpH * s));
+        float s = Math.max(1.2f, Math.min(density, 1.9f));
+        int w = Math.max(110, Math.round(dpW * s));
+        int h = Math.max(52, Math.round(dpH * s));
         long pixels = (long) w * h;
-        if (pixels > 260_000L) {
-            float factor = (float) Math.sqrt(260_000.0 / pixels);
+        if (pixels > 120_000L) {
+            float factor = (float) Math.sqrt(120_000.0 / pixels);
             w = Math.round(w * factor);
             h = Math.round(h * factor);
             s *= factor;
         }
 
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp);
+        Canvas c = buf.obtain(w, h); // Clears with PorterDuff.Mode.CLEAR
         ThemePalette pal = ThemePalette.resolve(ctx);
         int cols = barCountForDpWidth(dpW);
-        float[] resampled = resampleLevels(levels, cols);
-        drawBars(c, w, h, s, pal, resampled, true);
-        return bmp;
+        resampleLevels(levels, cols, scratch);
+        drawBars(c, w, h, s, pal, scratch, cols, true, buf.paint);
+        return buf.bitmap;
     }
 
-    private static Bitmap renderSyntheticFrame(Context ctx, int dpW, int dpH, int frameIdx, boolean playing) {
+    private static Bitmap renderSyntheticFrame(Context ctx, int dpW, int dpH, int frameIdx,
+                                               boolean playing, ThemePalette pal) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.25f, Math.min(density, 1.65f));
-        int w = Math.max(120, Math.round(dpW * s));
-        int h = Math.max(56, Math.round(dpH * s));
-        long maxPx = playing ? 65_000L : 180_000L;
+        float s = Math.max(1.1f, Math.min(density, 1.45f));
+        int w = Math.max(100, Math.round(dpW * s));
+        int h = Math.max(48, Math.round(dpH * s));
+        long maxPx = playing ? 48_000L : 90_000L;
         long pixels = (long) w * h;
         if (pixels > maxPx) {
             float factor = (float) Math.sqrt(maxPx / (double) pixels);
@@ -146,22 +165,19 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
 
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
-        ThemePalette pal = ThemePalette.resolve(ctx);
         int cols = barCountForDpWidth(dpW);
         float[] vals = computeSyntheticLevels(cols, frameIdx, playing);
-        drawBars(c, w, h, s, pal, vals, playing);
+        drawBars(c, w, h, s, pal, vals, cols, playing, AsciiDraw.fillPaint(pal.inkPrimary));
         return bmp;
     }
 
-    private static float[] resampleLevels(float[] src, int targetCols) {
-        if (src.length == targetCols) return src;
-        float[] out = new float[targetCols];
-        for (int i = 0; i < targetCols; i++) {
-            float pos = i * (src.length - 1f) / Math.max(1f, targetCols - 1f);
+    private static void resampleLevels(float[] src, int targetCols, float[] out) {
+        int n = Math.min(targetCols, out.length);
+        for (int i = 0; i < n; i++) {
+            float pos = i * (src.length - 1f) / Math.max(1f, n - 1f);
             int idx = Math.min(src.length - 1, Math.round(pos));
             out[i] = src[idx];
         }
-        return out;
     }
 
     private static float[] computeSyntheticLevels(int cols, int frameIdx, boolean playing) {
@@ -183,18 +199,17 @@ public class NowPlayingWidgetProvider extends BaseAsciiWidgetProvider {
     }
 
     private static void drawBars(Canvas c, float w, float h, float s, ThemePalette pal,
-                                 float[] levels, boolean active) {
+                                 float[] levels, int cols, boolean active, Paint p) {
+        p.setStyle(Paint.Style.FILL);
         float padX = 12f * s;
         float padY = 12f * s;
         float availW = Math.max(40f, w - padX * 2f);
         float availH = Math.max(20f, h - padY * 2f);
         float bottomY = Math.round(h - padY);
 
-        int cols = levels.length;
         float gap = Math.max(2f * s, availW * 0.015f);
         float colW = (availW - gap * (cols - 1)) / cols;
         float radius = Math.min(colW * 0.25f, 2f * s);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         for (int i = 0; i < cols; i++) {
             float norm = active ? Math.max(0.05f, Math.min(0.98f, levels[i])) : 0.045f;

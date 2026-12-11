@@ -103,8 +103,8 @@ public class FocusWidgetProvider extends BaseAsciiWidgetProvider {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = actionPi(ctx, ACTION_TICK, 199);
-        long trigger = System.currentTimeMillis() + 30_000L; // update every 30s while active
-        am.set(AlarmManager.RTC, trigger, pi);
+        long trigger = android.os.SystemClock.elapsedRealtime() + 30_000L; // non-waking update while active
+        am.set(AlarmManager.ELAPSED_REALTIME, trigger, pi);
     }
 
     private static void cancelTick(Context ctx) {

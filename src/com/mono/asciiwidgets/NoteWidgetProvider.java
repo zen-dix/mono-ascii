@@ -1,21 +1,84 @@
 package com.mono.asciiwidgets;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.widget.RemoteViews;
 import java.util.Locale;
 
 public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override protected int getDefaultWidthDp() { return 310; }
     @Override protected int getDefaultHeightDp() { return 136; }
+    @Override protected int getLayoutId() { return R.layout.widget_note; }
+
+    /**
+     * Pure TextView RemoteViews — zero Bitmap allocations and ~1 KB Binder payload.
+     */
+    @Override
+    protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
+        ThemePalette pal = ThemePalette.resolve(ctx);
+        String raw = Prefs.getNotesText(ctx);
+        String[] lines = raw.split("\\r?\\n");
+
+        for (int id : ids) {
+            int[] dp = resolveDpSize(mgr, id);
+            int maxLines = dp[1] >= 170 ? 7 : 4;
+            int maxChars = Math.max(14, Math.round((dp[0] - 58f) / 6.3f));
+
+            SpannableStringBuilder body = new SpannableStringBuilder();
+            int count = Math.min(maxLines, lines.length);
+            for (int i = 0; i < count; i++) {
+                if (i > 0) body.append('\n');
+                String num = String.format(Locale.US, "%02d│ ", i + 1);
+                int nStart = body.length();
+                body.append(num);
+                body.setSpan(new ForegroundColorSpan(pal.inkMuted), nStart, body.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+                String txt = lines[i].trim();
+                txt = (i == count - 1)
+                        ? AsciiDraw.ellipsize(txt, Math.max(4, maxChars - 1)) + "_"
+                        : AsciiDraw.ellipsize(txt, maxChars);
+                int tStart = body.length();
+                body.append(txt);
+                body.setSpan(new ForegroundColorSpan(pal.inkPrimary), tStart, body.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+
+            RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_note);
+            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
+            rv.setTextViewText(R.id.note_title, "NOTES // SCRATCH");
+            rv.setTextColor(R.id.note_title, pal.inkSecondary);
+            rv.setTextViewText(R.id.note_meta, lines.length + " LN  ✎");
+            rv.setTextColor(R.id.note_meta, pal.inkMuted);
+            rv.setInt(R.id.note_divider, "setBackgroundColor", pal.border);
+            rv.setTextViewText(R.id.note_body, body);
+            bindCustomViews(ctx, rv, id, dp[0], dp[1]);
+            mgr.updateAppWidget(id, rv);
+        }
+    }
+
+    @Override
+    protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
+        android.content.Intent openIntent = new android.content.Intent(ctx, MainActivity.class);
+        openIntent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getActivity(
+                ctx, appWidgetId * 10 + 1, openIntent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+    }
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
         return render(ctx, dpW, dpH);
     }
 
+    /** Used exclusively for in-app Studio preview cards. */
     public static Bitmap render(Context ctx, int dpW, int dpH) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
@@ -32,8 +95,8 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
         float availH = Math.max(40f * s, sf.h - topY - 12f * s);
         float step = availH / maxLines;
 
-        Paint numP = AsciiDraw.monoPaint(8.2f * s, pal.inkMuted, false);
-        Paint txtP = AsciiDraw.monoPaint(9.2f * s, pal.inkPrimary, false);
+        Paint numP = AsciiDraw.pooledMonoPaint(0, 8.2f * s, pal.inkMuted, false, Paint.Align.LEFT);
+        Paint txtP = AsciiDraw.pooledMonoPaint(1, 9.2f * s, pal.inkPrimary, false, Paint.Align.LEFT);
         int maxChars = Math.max(14, (int) ((sf.w - padX * 2f - 28f * s) / (9.2f * s * 0.6f)));
 
         int count = Math.min(maxLines, lines.length);
@@ -41,14 +104,9 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
             float y = topY + i * step + 4f * s;
             c.drawText(String.format(Locale.US, "%02d│", i + 1), padX, y, numP);
             String txt = lines[i].trim();
-            if (i == count - 1) {
-                txt = AsciiDraw.ellipsize(txt, maxChars - 1) + "_";
-            } else {
-                txt = AsciiDraw.ellipsize(txt, maxChars);
-            }
+            txt = (i == count - 1) ? AsciiDraw.ellipsize(txt, maxChars - 1) + "_" : AsciiDraw.ellipsize(txt, maxChars);
             c.drawText(txt, padX + 24f * s, y, txtP);
         }
-
         return sf.bitmap;
     }
 }

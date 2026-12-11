@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="8"
-    android:versionName="1.7.0">
+    android:versionCode="10"
+    android:versionName="1.9.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -178,6 +178,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_BTOP_CYCLE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -448,6 +449,50 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_memecat_info" />
+        </receiver>
+
+        <!-- 28. Crypto & Currency Mini 2x1 -->
+        <receiver
+            android:name=".CryptoCompactWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_crypto_compact_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CRYPTO_MINI_NEXT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_crypto_compact_info" />
+        </receiver>
+
+        <!-- 29. Crypto & Currency Ticker 4x2 -->
+        <receiver
+            android:name=".CryptoWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_crypto_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CRYPTO_NEXT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_crypto_info" />
+        </receiver>
+
+        <!-- 30. ASCII Donut & 3D Shapes -->
+        <receiver
+            android:name=".Ascii3dWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_ascii3d_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_ASCII3D_NEXT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ascii3d_info" />
         </receiver>
 
     </application>

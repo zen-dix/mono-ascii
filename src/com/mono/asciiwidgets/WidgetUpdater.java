@@ -33,7 +33,10 @@ public final class WidgetUpdater {
         DistroLogoWidgetProvider.class,
         BonsaiWidgetProvider.class,
         AnimeDanceWidgetProvider.class,
-        MemeCatWidgetProvider.class
+        MemeCatWidgetProvider.class,
+        CryptoCompactWidgetProvider.class,
+        CryptoWidgetProvider.class,
+        Ascii3dWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

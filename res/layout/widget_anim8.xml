@@ -1,31 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mask"
+    android:orientation="vertical"
+    android:padding="10dp">
 
-    <ImageView
-        android:id="@+id/anim_bg"
+    <TextView
+        android:id="@+id/anim_tag"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="fitXY"
-        android:contentDescription="@string/app_name" />
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.06"
+        android:paddingBottom="2dp"
+        android:singleLine="true"
+        android:textSize="9.5sp"
+        android:textStyle="bold"
+        android:typeface="monospace"
+        android:visibility="gone" />
 
-    <ViewFlipper
-        android:id="@+id/anim_flipper"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:autoStart="true"
-        android:flipInterval="260">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <ImageView android:id="@+id/anim_f0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/anim_f1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/anim_f2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/anim_f3" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/anim_f4" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/anim_f5" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/anim_f6" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/anim_f7" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-    </ViewFlipper>
+        <!-- Shown when screen is off or locked so launcher ViewFlipper stops ticking -->
+        <TextView
+            android:id="@+id/anim_idle"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:autoSizeMaxTextSize="19sp"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="0.96"
+            android:textStyle="bold"
+            android:typeface="monospace"
+            android:visibility="gone" />
 
-</FrameLayout>
+        <ViewFlipper
+            android:id="@+id/anim_flipper"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:autoStart="true"
+            android:flipInterval="260">
+
+            <TextView android:id="@+id/anim_f0" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+            <TextView android:id="@+id/anim_f1" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+            <TextView android:id="@+id/anim_f2" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+            <TextView android:id="@+id/anim_f3" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+            <TextView android:id="@+id/anim_f4" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+            <TextView android:id="@+id/anim_f5" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+            <TextView android:id="@+id/anim_f6" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+            <TextView android:id="@+id/anim_f7" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="19sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:lineSpacingMultiplier="0.96" android:textStyle="bold" android:typeface="monospace" />
+        </ViewFlipper>
+    </FrameLayout>
+
+</LinearLayout>

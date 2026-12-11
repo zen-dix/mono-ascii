@@ -35,6 +35,36 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultHeightDp() { return 126; }
     @Override protected int getLayoutId() { return R.layout.widget_quote; }
 
+    /**
+     * Pure TextView RemoteViews — zero Bitmap overhead over Binder.
+     */
+    @Override
+    protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
+        ThemePalette pal = ThemePalette.resolve(ctx);
+        int idx = Math.abs(Prefs.getQuoteIndex(ctx)) % QUOTES.length;
+        String quote = "\"" + QUOTES[idx][0] + "\"";
+        String author = "— " + QUOTES[idx][1];
+
+        for (int id : ids) {
+            int[] dp = resolveDpSize(mgr, id);
+            RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_quote);
+            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
+            rv.setTextViewText(R.id.quote_title, "QUOTE // #" + (idx + 1));
+            rv.setTextColor(R.id.quote_title, pal.inkSecondary);
+            rv.setTextViewText(R.id.quote_refresh, "↻");
+            rv.setTextColor(R.id.quote_refresh, pal.inkMuted);
+            rv.setInt(R.id.quote_divider, "setBackgroundColor", pal.border);
+            rv.setTextViewText(R.id.quote_body, quote);
+            rv.setTextColor(R.id.quote_body, pal.inkPrimary);
+            rv.setTextViewText(R.id.quote_author, author);
+            rv.setTextColor(R.id.quote_author, pal.inkSecondary);
+            rv.setTextViewText(R.id.quote_next, "[NEXT →]");
+            rv.setTextColor(R.id.quote_next, pal.inkMuted);
+            bindCustomViews(ctx, rv, id, dp[0], dp[1]);
+            mgr.updateAppWidget(id, rv);
+        }
+    }
+
     @Override
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
         super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
@@ -53,7 +83,7 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
             int[] ids = mgr.getAppWidgetIds(new ComponentName(context, QuoteWidgetProvider.class));
             if (ids != null && ids.length > 0) {
-                updateAsync(context, mgr, ids, false);
+                updateAsync(context, mgr, ids, false, false);
             }
         }
     }
@@ -63,6 +93,7 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
         return render(ctx, dpW, dpH);
     }
 
+    /** Used for Studio preview card. */
     public static Bitmap render(Context ctx, int dpW, int dpH) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
@@ -77,7 +108,7 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
         AsciiDraw.drawHeader(sf, "QUOTE // #" + (idx + 1), "↻");
 
         float fontSize = dpW < 200 ? 8.6f * s : 9.6f * s;
-        Paint qp = AsciiDraw.monoPaint(fontSize, pal.inkPrimary, false);
+        Paint qp = AsciiDraw.pooledMonoPaint(0, fontSize, pal.inkPrimary, false, Paint.Align.LEFT);
         float maxW = sf.w - padX * 2f;
         List<String> wrapped = wrapText("\"" + quote + "\"", qp, maxW);
 
@@ -88,11 +119,10 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
             c.drawText(wrapped.get(i), padX, topY + i * lineH, qp);
         }
 
-        Paint ap = AsciiDraw.monoPaint(8f * s, pal.inkSecondary, true);
+        Paint ap = AsciiDraw.pooledMonoPaint(1, 8f * s, pal.inkSecondary, true, Paint.Align.LEFT);
         c.drawText("— " + author, padX, sf.h - 11f * s, ap);
 
-        Paint np = AsciiDraw.monoPaint(8f * s, pal.inkMuted, true);
-        np.setTextAlign(Paint.Align.RIGHT);
+        Paint np = AsciiDraw.pooledMonoPaint(2, 8f * s, pal.inkMuted, true, Paint.Align.RIGHT);
         c.drawText("[NEXT →]", sf.w - padX, sf.h - 11f * s, np);
 
         return sf.bitmap;

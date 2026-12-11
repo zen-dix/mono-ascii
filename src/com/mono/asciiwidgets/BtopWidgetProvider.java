@@ -1,6 +1,9 @@
 package com.mono.asciiwidgets;
 
 import android.app.ActivityManager;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -9,15 +12,55 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.net.TrafficStats;
 import android.os.BatteryManager;
+import android.os.Debug;
+import android.widget.RemoteViews;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 
 public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
 
+    public static final String ACTION_CYCLE_MODE = "com.mono.asciiwidgets.ACTION_BTOP_CYCLE";
+
+    private static final int MODE_CORES = 0;
+    private static final int MODE_PROCS = 1;
+    private static final int MODE_POWER = 2;
+
+    // /proc/stat delta snapshot (accessed only on worker threads)
+    private static long prevProcTotal = -1L;
+    private static long prevProcIdle = -1L;
+    private static float lastProcCpuPct = -1f;
+
     @Override protected int getDefaultWidthDp() { return 310; }
     @Override protected int getDefaultHeightDp() { return 148; }
+
+    @Override
+    protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
+        super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
+        Intent ci = new Intent(ctx, BtopWidgetProvider.class);
+        ci.setAction(ACTION_CYCLE_MODE);
+        rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(
+                ctx, appWidgetId * 10 + 7, ci, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_CYCLE_MODE.equals(intent.getAction())) {
+            int next = (Prefs.getBtopMode(context) + 1) % 3;
+            Prefs.setBtopMode(context, next);
+            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new ComponentName(context, BtopWidgetProvider.class));
+            if (ids != null && ids.length > 0) {
+                updateAsync(context, mgr, ids, false, false);
+            }
+        }
+    }
 
     @Override
     protected boolean needsNetworkRefresh(Context ctx, boolean explicitRefresh) {
@@ -32,7 +75,7 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
             long tx1 = Math.max(0L, TrafficStats.getTotalTxBytes());
             long t1 = System.currentTimeMillis();
             Prefs.setLastNetSample(ctx, rx1, tx1, t1);
-            Thread.sleep(250);
+            Thread.sleep(220);
         } catch (Throwable ignored) {}
     }
 
@@ -49,8 +92,54 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         return -1L;
     }
 
+    private static String readFirstLine(String path) {
+        try (BufferedReader br = new BufferedReader(new FileReader(new File(path)))) {
+            return br.readLine();
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static float sampleProcStatPct() {
+        String line = readFirstLine("/proc/stat");
+        if (line == null || !line.startsWith("cpu ")) return -1f;
+        try {
+            String[] p = line.trim().split("\\s+");
+            if (p.length >= 5) {
+                long user = Long.parseLong(p[1]);
+                long nice = Long.parseLong(p[2]);
+                long sys = Long.parseLong(p[3]);
+                long idle = Long.parseLong(p[4]);
+                long iowait = p.length > 5 ? Long.parseLong(p[5]) : 0L;
+                long irq = p.length > 6 ? Long.parseLong(p[6]) : 0L;
+                long sirq = p.length > 7 ? Long.parseLong(p[7]) : 0L;
+                long tot = user + nice + sys + idle + iowait + irq + sirq;
+                long idleAll = idle + iowait;
+                if (prevProcTotal > 0 && tot > prevProcTotal) {
+                    long dt = tot - prevProcTotal;
+                    long di = idleAll - prevProcIdle;
+                    lastProcCpuPct = Math.max(1f, Math.min(100f, ((dt - di) * 100f) / dt));
+                }
+                prevProcTotal = tot;
+                prevProcIdle = idleAll;
+            }
+        } catch (Throwable ignored) {}
+        return lastProcCpuPct;
+    }
+
     public static Bitmap render(Context ctx, int dpW, int dpH, boolean recordSample) {
+        int mode = Prefs.getBtopMode(ctx);
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
+        if (mode == MODE_PROCS) {
+            renderProcsMode(ctx, sf, dpW);
+        } else if (mode == MODE_POWER) {
+            renderPowerMode(ctx, sf, dpW, recordSample);
+        } else {
+            renderCoresMode(ctx, sf, dpW, recordSample);
+        }
+        return sf.bitmap;
+    }
+
+    private static void renderCoresMode(Context ctx, AsciiDraw.Surface sf, int dpW, boolean recordSample) {
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
@@ -66,7 +155,8 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
             coreLoads[i] = ratio;
             sumLoad += ratio;
         }
-        float avgCpuPct = (sumLoad / cores) * 100f;
+        float statPct = sampleProcStatPct();
+        float avgCpuPct = statPct > 0f ? statPct : (sumLoad / cores) * 100f;
 
         float memFrac = 0.5f;
         String memStr = "RAM";
@@ -95,14 +185,12 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         } catch (Throwable ignored) {}
 
         long nowMs = System.currentTimeMillis();
-        long rx = 0L;
-        long tx = 0L;
+        long rx = 0L, tx = 0L;
         try {
             rx = Math.max(0L, TrafficStats.getTotalRxBytes());
             tx = Math.max(0L, TrafficStats.getTotalTxBytes());
         } catch (Throwable ignored) {}
-        float rxKbps = 0f;
-        float txKbps = 0f;
+        float rxKbps = 0f, txKbps = 0f;
         long[] prev = Prefs.getLastNetSample(ctx);
         if (prev[0] >= 0 && prev[2] > 0) {
             float dt = Math.max(0.2f, (nowMs - prev[2]) / 1000f);
@@ -117,26 +205,23 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         float[] cpuHist = Prefs.getBtopCpuHist(ctx);
         float[] rxHist = Prefs.getBtopRxHist(ctx);
 
-        AsciiDraw.drawHeader(sf, "BTOP // LIVE", String.format(Locale.US, "%.1f°C · %d%%  ↻", tempC, batPct));
+        AsciiDraw.drawHeader(sf, "BTOP // CORES", String.format(Locale.US, "%.1f°C · %d%%  ↻", tempC, batPct));
 
         boolean wide = dpW >= 210;
         if (wide) {
             float leftW = (sf.w - padX * 2f) * 0.47f;
-            Paint lblP = AsciiDraw.monoPaint(8.2f * s, pal.inkSecondary, true);
-            Paint valP = AsciiDraw.monoPaint(8.2f * s, pal.inkPrimary, true);
-            valP.setTextAlign(Paint.Align.RIGHT);
+            Paint lblP = AsciiDraw.pooledMonoPaint(0, 8.2f * s, pal.inkSecondary, true, Paint.Align.LEFT);
+            Paint valP = AsciiDraw.pooledMonoPaint(1, 8.2f * s, pal.inkPrimary, true, Paint.Align.RIGHT);
 
             c.drawText("CPU", padX, 42f * s, lblP);
             c.drawText(Math.round(avgCpuPct) + "%", padX + leftW, 42f * s, valP);
             float sparkH = Math.max(18f * s, (sf.h - 46f * s) * 0.42f);
             AsciiDraw.drawSparkline(c, cpuHist, padX, 47f * s, leftW, sparkH, pal, false);
 
-            // Graphical per-core bars C0..C7 cleanly sized inside leftW
             float coreTop = 47f * s + sparkH + 7f * s;
             float coreBot = sf.h - 10f * s;
             drawCoreBars(c, coreLoads, padX, coreTop, leftW, Math.max(14f * s, coreBot - coreTop), s, pal);
 
-            // Right box: MEM + NET RX/TX + RX sparkline
             float rxX = padX + leftW + 14f * s;
             float rxW = sf.w - padX - rxX;
 
@@ -148,10 +233,8 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
             c.drawText("↓" + formatRate(rxKbps) + " ↑" + formatRate(txKbps), sf.w - padX, 69f * s, valP);
             AsciiDraw.drawSparkline(c, rxHist, rxX, 74f * s, rxW, Math.max(16f * s, sf.h - 86f * s), pal, false);
         } else {
-            // Compact 2x2 btop proportional to sf.h
-            Paint lblP = AsciiDraw.monoPaint(7.6f * s, pal.inkSecondary, true);
-            Paint valP = AsciiDraw.monoPaint(7.6f * s, pal.inkPrimary, true);
-            valP.setTextAlign(Paint.Align.RIGHT);
+            Paint lblP = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkSecondary, true, Paint.Align.LEFT);
+            Paint valP = AsciiDraw.pooledMonoPaint(1, 7.6f * s, pal.inkPrimary, true, Paint.Align.RIGHT);
 
             float yTop = 39f * s;
             float avail = Math.max(55f * s, sf.h - yTop - 9f * s);
@@ -170,8 +253,209 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
             c.drawText("NET", padX, sf.h - 9f * s, lblP);
             c.drawText("↓" + formatRate(rxKbps) + " ↑" + formatRate(txKbps), sf.w - padX, sf.h - 9f * s, valP);
         }
+    }
 
-        return sf.bitmap;
+    private static final class ProcRow {
+        final int pid;
+        final String name;
+        final float rssMb;
+        final String state;
+        ProcRow(int pid, String name, float rssMb, String state) {
+            this.pid = pid;
+            this.name = name;
+            this.rssMb = rssMb;
+            this.state = state;
+        }
+    }
+
+    private static void renderProcsMode(Context ctx, AsciiDraw.Surface sf, int dpW) {
+        Canvas c = sf.canvas;
+        ThemePalette pal = sf.pal;
+        float s = sf.s;
+        float padX = 14f * s;
+
+        String loadAvg = readFirstLine("/proc/loadavg");
+        String loadStr = "--";
+        if (loadAvg != null) {
+            String[] lp = loadAvg.trim().split("\\s+");
+            if (lp.length >= 2) loadStr = "LD " + lp[0] + " " + lp[1];
+        }
+
+        List<ProcRow> rows = collectProcesses(ctx);
+        AsciiDraw.drawHeader(sf, "HTOP // PROCS", loadStr + "  ↻");
+
+        Paint hdrP = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkMuted, true, Paint.Align.LEFT);
+        Paint nameP = AsciiDraw.pooledMonoPaint(1, 8.2f * s, pal.inkPrimary, false, Paint.Align.LEFT);
+        Paint memP = AsciiDraw.pooledMonoPaint(2, 8.2f * s, pal.inkSecondary, true, Paint.Align.RIGHT);
+
+        float startY = 41f * s;
+        boolean wide = dpW >= 210;
+        c.drawText(wide ? "PID    PROCESS                 RSS / ST" : "PID   TASK          RSS", padX, startY, hdrP);
+
+        float rowTop = startY + 13f * s;
+        float avail = Math.max(36f * s, sf.h - rowTop - 10f * s);
+        int maxRows = wide ? 5 : 4;
+        float step = avail / maxRows;
+        int limit = Math.min(maxRows, rows.size());
+
+        for (int i = 0; i < limit; i++) {
+            ProcRow pr = rows.get(i);
+            float y = rowTop + i * step;
+            String pidTxt = String.format(Locale.US, "%-5d ", pr.pid);
+            int maxCmd = wide ? 20 : 11;
+            c.drawText(pidTxt + AsciiDraw.ellipsize(pr.name, maxCmd), padX, y, nameP);
+            String rightVal = pr.rssMb > 0f
+                    ? String.format(Locale.US, "%.0fM %s", pr.rssMb, pr.state)
+                    : pr.state;
+            c.drawText(rightVal, sf.w - padX, y, memP);
+        }
+
+        if (limit == 0) {
+            c.drawText("NO READABLE PROCS", padX, rowTop + 10f * s, nameP);
+        }
+    }
+
+    private static List<ProcRow> collectProcesses(Context ctx) {
+        List<ProcRow> out = new ArrayList<>();
+        try {
+            ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                List<ActivityManager.RunningAppProcessInfo> procs = am.getRunningAppProcesses();
+                if (procs != null && !procs.isEmpty()) {
+                    int n = Math.min(12, procs.size());
+                    int[] pids = new int[n];
+                    for (int i = 0; i < n; i++) pids[i] = procs.get(i).pid;
+                    Debug.MemoryInfo[] mis = am.getProcessMemoryInfo(pids);
+                    for (int i = 0; i < n; i++) {
+                        ActivityManager.RunningAppProcessInfo pi = procs.get(i);
+                        String nm = pi.processName != null ? pi.processName : "app";
+                        int dot = nm.lastIndexOf('.');
+                        if (dot > 0 && dot + 1 < nm.length()) nm = nm.substring(dot + 1);
+                        float mb = (mis != null && i < mis.length && mis[i] != null)
+                                ? (mis[i].getTotalPss() / 1024f) : 0f;
+                        String st = pi.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE
+                                ? "RUN" : "BG";
+                        out.add(new ProcRow(pi.pid, nm, mb, st));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        // Also include own process native/PSS & runtime threads summary if sparse
+        if (out.isEmpty()) {
+            int myPid = android.os.Process.myPid();
+            String comm = readFirstLine("/proc/" + myPid + "/comm");
+            float pssMb = (float) (Debug.getNativeHeapAllocatedSize() / (1024.0 * 1024.0));
+            out.add(new ProcRow(myPid, comm != null ? comm.trim() : "mono-ascii", Math.max(4f, pssMb), "ACT"));
+        }
+
+        // Append kernel/meminfo summary row as virtual row if space
+        String memAvail = readMemInfoSummary();
+        if (memAvail != null && out.size() < 5) {
+            out.add(new ProcRow(0, memAvail, 0f, "MEM"));
+        }
+
+        Collections.sort(out, new Comparator<ProcRow>() {
+            @Override
+            public int compare(ProcRow a, ProcRow b) {
+                if (a.pid == 0 && b.pid != 0) return 1;
+                if (b.pid == 0 && a.pid != 0) return -1;
+                return Float.compare(b.rssMb, a.rssMb);
+            }
+        });
+        return out;
+    }
+
+    private static String readMemInfoSummary() {
+        try (BufferedReader br = new BufferedReader(new FileReader("/proc/meminfo"))) {
+            long totKb = 0, availKb = 0;
+            String line;
+            int seen = 0;
+            while ((line = br.readLine()) != null && seen < 2) {
+                if (line.startsWith("MemTotal:")) {
+                    totKb = parseMemKb(line);
+                    seen++;
+                } else if (line.startsWith("MemAvailable:")) {
+                    availKb = parseMemKb(line);
+                    seen++;
+                }
+            }
+            if (totKb > 0) {
+                return String.format(Locale.US, "kern.avail %.1f/%.0fG", availKb / 1048576.0, totKb / 1048576.0);
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static long parseMemKb(String line) {
+        String digits = line.replaceAll("[^0-9]", "");
+        return digits.isEmpty() ? 0L : Long.parseLong(digits);
+    }
+
+    private static void renderPowerMode(Context ctx, AsciiDraw.Surface sf, int dpW, boolean recordSample) {
+        Canvas c = sf.canvas;
+        ThemePalette pal = sf.pal;
+        float s = sf.s;
+        float padX = 14f * s;
+
+        BatteryManager bm = (BatteryManager) ctx.getSystemService(Context.BATTERY_SERVICE);
+        int rawNow = bm != null ? bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) : 0;
+        int rawAvg = bm != null ? bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE) : 0;
+        int capUah = bm != null ? bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER) : 0;
+
+        float voltV = 3.85f;
+        float tempC = 32.0f;
+        int pct = 80;
+        boolean charging = false;
+        try {
+            Intent bat = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (bat != null) {
+                int mv = bat.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 3850);
+                voltV = mv > 100 ? (mv / 1000f) : 3.85f;
+                tempC = bat.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 320) / 10f;
+                int r = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int sc = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                if (r >= 0 && sc > 0) pct = Math.round(r * 100f / sc);
+                int st = bat.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                charging = (st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL);
+            }
+        } catch (Throwable ignored) {}
+
+        // Normalize microamperes vs milliamperes across Android HALs
+        int maNow = Math.abs(rawNow) > 15_000 ? Math.round(rawNow / 1000f) : rawNow;
+        int maAvg = Math.abs(rawAvg) > 15_000 ? Math.round(rawAvg / 1000f) : rawAvg;
+        int absMa = Math.abs(maNow);
+        if (absMa == 0) absMa = Math.abs(maAvg);
+        int signedMa = charging ? absMa : -absMa;
+        float watts = (absMa * voltV) / 1000f;
+
+        if (recordSample && absMa > 0) {
+            Prefs.appendBtopMaSample(ctx, absMa);
+        }
+        float[] maHist = Prefs.getBtopMaHist(ctx);
+
+        AsciiDraw.drawHeader(sf, "BTOP // POWER", String.format(Locale.US, "%s · %d%%  ↻", charging ? "CHG" : "BAT", pct));
+
+        boolean wide = dpW >= 210;
+        String maBig = (signedMa > 0 ? "+" : "") + signedMa + " mA";
+
+        Paint bigP = AsciiDraw.pooledMonoPaint(0, (wide ? 21f : 17f) * s, pal.inkPrimary, true, Paint.Align.LEFT);
+        c.drawText(maBig, padX, (wide ? 58f : 54f) * s, bigP);
+
+        Paint subP = AsciiDraw.pooledMonoPaint(1, 8.2f * s, pal.inkSecondary, false, Paint.Align.LEFT);
+        String pwrLine = String.format(Locale.US, "%.2fW · %.2fV · %.1f°C", watts, voltV, tempC);
+        c.drawText(pwrLine, padX, (wide ? 73f : 68f) * s, subP);
+
+        String capLine = capUah > 0
+                ? String.format(Locale.US, "CAP %d mAh · AVG %d mA", capUah / 1000, Math.abs(maAvg))
+                : String.format(Locale.US, "AVG %d mA · %s", Math.abs(maAvg), charging ? "AC/USB" : "DRAIN");
+        c.drawText(capLine, padX, (wide ? 86f : 80f) * s, subP);
+
+        float spX = wide ? Math.max(padX + 135f * s, sf.w * 0.54f) : padX;
+        float spY = wide ? 40f * s : 88f * s;
+        float spW = sf.w - padX - spX;
+        float spH = Math.max(16f * s, sf.h - spY - 12f * s);
+        AsciiDraw.drawSparkline(c, maHist, spX, spY, spW, spH, pal, false);
     }
 
     private static void drawCoreBars(Canvas c, float[] loads, float x, float y, float w, float h,
@@ -181,9 +465,8 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         float colW = (w - gap * (n - 1)) / n;
         float lblH = 8f * s;
         float barAreaH = Math.max(6f * s, h - lblH);
-        Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Paint lp = AsciiDraw.monoPaint(6.5f * s, pal.inkMuted, false);
-        lp.setTextAlign(Paint.Align.CENTER);
+        Paint bp = AsciiDraw.fillPaint(pal.levelColors[0]);
+        Paint lp = AsciiDraw.pooledMonoPaint(2, 6.5f * s, pal.inkMuted, false, Paint.Align.CENTER);
 
         for (int i = 0; i < n; i++) {
             float bx = x + i * (colW + gap);

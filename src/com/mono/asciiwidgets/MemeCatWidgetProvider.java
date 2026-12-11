@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.view.View;
 import android.widget.RemoteViews;
 
 public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
@@ -20,12 +21,11 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
     };
 
     private static final String[] CAT_TITLES = {
-        "OIIA SPIN", "MAXWELL", "POP CAT", "BONGO CAT"
+        "OIIA SPIN  ↻", "MAXWELL  ↻", "POP CAT  ↻", "BONGO CAT  ↻"
     };
 
-    // 4 animated meme cats x 8 frames
     private static final String[][][] MEME_CATS = {
-        // 0: OIIA Spinning Cat (full 360 rotation!)
+        // 0: OIIA Spinning Cat (full 360 rotation)
         {
             {
                 "   /\\___/\\   ",
@@ -62,10 +62,26 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
             {
                 "   /\\___/\\   ",
                 "  (       )  ",
-                "  (   ~   )  ",
+                "  (       )  ",
                 "  /|     |\\  ",
                 " (_|_____|_) ",
                 "  i o i i a  "
+            },
+            {
+                "    /\\__/\\   ",
+                "   (     )   ",
+                "   (     )   ",
+                "  ~/|   |\\   ",
+                "  (_|___|_)  ",
+                "  o i i a i  "
+            },
+            {
+                "     /\\/\\    ",
+                "    ( |  )   ",
+                "    ( |  )   ",
+                "   ~( |  )   ",
+                "    (_|__)   ",
+                "  i a i i o  "
             },
             {
                 "   /\\__/\\    ",
@@ -73,200 +89,208 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
                 "  (=^=   )   ",
                 "  /|    |\\   ",
                 " (_|____|_)  ",
-                "  o i i a i  "
-            },
-            {
-                "    /\\/\\     ",
-                "   ( |  )    ",
-                "   ( |  )    ",
-                "  ~( |  )    ",
-                "   (_|__)    ",
                 "  i i a i o  "
-            },
-            {
-                "   /\\__/\\    ",
-                "  ( o.o  )   ",
-                "  ( =^=  )   ",
-                "  /|    |\\   ",
-                " (_|____|_)  ",
-                "  a i o i i  "
             }
         },
-        // 1: Maxwell Spinning Loaf
+        // 1: Maxwell Spinning Cat
         {
             {
                 "   /\\___/\\   ",
-                "  (  o_o  )  ",
-                " /  =====  \\ ",
-                "|___________|",
-                "  [MAXWELL]  "
+                "  (=^ . ^=)  ",
+                "   |     |   ",
+                "  /_______\\  ",
+                " [ MAXWELL ] ",
+                "  ~ ~ ~ ~ ~  "
             },
             {
                 "    /\\__/\\   ",
-                "   (   o_o)  ",
-                "  /  ===== \\ ",
-                " |__________|",
-                "  [MAXWELL]  "
+                "   ( ^ .^=)  ",
+                "    |    |   ",
+                "   /______\\  ",
+                " [ MAXWELL ] ",
+                " ~ ~ ~ ~ ~   "
             },
             {
                 "     /\\/\\    ",
-                "    (  o )   ",
-                "    |====|~  ",
-                "    |____|   ",
-                "  [MAXWELL]  "
+                "    ( .^=)   ",
+                "    |   |    ",
+                "   /_____\\   ",
+                " [ MAXWELL ] ",
+                "  ~ ~ ~ ~ ~  "
             },
             {
                 "    /\\__/\\   ",
-                "   (      )  ",
-                "  /  ~~~~  \\ ",
-                " |__________|",
-                "  [MAXWELL]  "
+                "   (     )   ",
+                "    |   |    ",
+                "   /_____\\   ",
+                " [ MAXWELL ] ",
+                "   ~ ~ ~ ~ ~ "
             },
             {
                 "   /\\___/\\   ",
                 "  (       )  ",
-                " /   ~~~   \\ ",
-                "|___________|",
-                "  [MAXWELL]  "
+                "   |  ~  |   ",
+                "  /_______\\  ",
+                " [ MAXWELL ] ",
+                "  ~ ~ ~ ~ ~  "
             },
             {
                 "   /\\__/\\    ",
-                "  (o_o   )   ",
-                " / =====  \\  ",
-                "|__________| ",
-                "  [MAXWELL]  "
+                "  (     )    ",
+                "   |   |     ",
+                "  /_____\\    ",
+                " [ MAXWELL ] ",
+                " ~ ~ ~ ~ ~   "
             },
             {
-                "     /\\/\\    ",
-                "    ( o  )   ",
-                "   ~|====|   ",
-                "    |____|   ",
-                "  [MAXWELL]  "
+                "    /\\/\\     ",
+                "   (=^. )    ",
+                "    |  |     ",
+                "   /____\\    ",
+                " [ MAXWELL ] ",
+                "  ~ ~ ~ ~ ~  "
             },
             {
                 "   /\\__/\\    ",
-                "  ( o_o  )   ",
-                " / =====  \\  ",
-                "|__________| ",
-                "  [MAXWELL]  "
+                "  (=^. ^ )   ",
+                "   |    |    ",
+                "  /______\\   ",
+                " [ MAXWELL ] ",
+                "   ~ ~ ~ ~ ~ "
             }
         },
-        // 2: Pop Cat
+        // 2: Pop Cat (Closed / POP!)
         {
             {
                 "   /\\___/\\   ",
-                "  (  o.o  )  ",
+                "  (  o . o)  ",
                 "  (   -   )  ",
-                "  /       \\  ",
-                "    ·   ·    "
+                "  /|     |\\  ",
+                "             ",
+                "   . . .     "
             },
             {
                 "   /\\___/\\   ",
-                "  (  O.O  )  ",
+                "  (  O   O)  ",
                 "  (  (O)  )  ",
-                "  /       \\  ",
-                "    *POP*    "
+                "  /|     |\\  ",
+                "  *  POP! *  ",
+                "             "
             },
             {
                 "   /\\___/\\   ",
-                "  (  o.o  )  ",
+                "  (  o . o)  ",
                 "  (   -   )  ",
-                "  /       \\  ",
-                "    ·   ·    "
+                "  /|     |\\  ",
+                "             ",
+                "     . . .   "
             },
             {
                 "   /\\___/\\   ",
-                "  (  O.O  )  ",
+                "  (  O   O)  ",
                 "  (  (O)  )  ",
-                "  /       \\  ",
-                "    *POP*    "
+                "  /|     |\\  ",
+                "  *  POP! *  ",
+                "   *     *   "
             },
             {
                 "   /\\___/\\   ",
-                "  (  ^.^  )  ",
+                "  (  o . o)  ",
+                "  (   _   )  ",
+                "  /|     |\\  ",
+                "             ",
+                "  . . . .    "
+            },
+            {
+                "   /\\___/\\   ",
+                "  (  O   O)  ",
+                "  (  (O)  )  ",
+                "  /|     |\\  ",
+                "  * POP!  *  ",
+                "    *   *    "
+            },
+            {
+                "   /\\___/\\   ",
+                "  (  o . o)  ",
                 "  (   -   )  ",
-                "  /       \\  ",
-                "    ·   ·    "
+                "  /|     |\\  ",
+                "             ",
+                "   . . .     "
             },
             {
                 "   /\\___/\\   ",
-                "  (  O.O  )  ",
+                "  (  O   O)  ",
                 "  (  (O)  )  ",
-                "  /       \\  ",
-                "   *POP!*    "
-            },
-            {
-                "   /\\___/\\   ",
-                "  (  o.o  )  ",
-                "  (   -   )  ",
-                "  /       \\  ",
-                "    ·   ·    "
-            },
-            {
-                "   /\\___/\\   ",
-                "  (  O.O  )  ",
-                "  (  (O)  )  ",
-                "  /       \\  ",
-                "   *POP!*    "
+                "  /|     |\\  ",
+                "  * POP!  *  ",
+                "  *     *    "
             }
         },
-        // 3: Bongo Cat
+        // 3: Bongo Cat (alternating paws)
         {
             {
                 "   /\\___/\\   ",
-                "  (  ^.^  )  ",
-                "  /|     |\\  ",
-                " |=========| ",
-                "  TAP · · ·  "
+                "  ( ^ . ^ )  ",
+                "  \\|     |   ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  *       .  "
             },
             {
                 "   /\\___/\\   ",
-                "  (  ^.^  )  ",
-                "  /|     |__ ",
-                " |=========| ",
-                "  · · · BAM! "
+                "  ( ^ ▽ ^ )  ",
+                "   |     |/  ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  .   TAP!   "
             },
             {
                 "   /\\___/\\   ",
-                "  (  ^ω^  )  ",
-                " __|     |\\  ",
-                " |=========| ",
-                "  BAM! · · · "
+                "  ( ^ . ^ )  ",
+                "  \\|     |   ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  TAP!    .  "
             },
             {
                 "   /\\___/\\   ",
-                "  (  ^▽^  )  ",
-                " __|     |__ ",
-                " |=========| ",
-                "  *BONGO!*   "
+                "  ( ^ ω ^ )  ",
+                "  \\|     |/  ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  *  BOOM! * "
             },
             {
                 "   /\\___/\\   ",
-                "  (  ^.^  )  ",
-                "  /|     |\\  ",
-                " |=========| ",
-                "  · · · · ·  "
+                "  ( ^ . ^ )  ",
+                "   |     |/  ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  .   TAP!   "
             },
             {
                 "   /\\___/\\   ",
-                "  (  ^.^  )  ",
-                " __|     |\\  ",
-                " |=========| ",
-                "  BAM! · · · "
+                "  ( ^ ▽ ^ )  ",
+                "  \\|     |   ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  TAP!    *  "
             },
             {
                 "   /\\___/\\   ",
-                "  (  ^ω^  )  ",
-                "  /|     |__ ",
-                " |=========| ",
-                "  · · · BAM! "
+                "  ( ^ . ^ )  ",
+                "   |     |   ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  .       .  "
             },
             {
                 "   /\\___/\\   ",
-                "  (  >▽<  )  ",
-                " __|     |__ ",
-                " |=========| ",
-                "  *BONGO!*   "
+                "  ( ^ ω ^ )  ",
+                "  \\|     |/  ",
+                " __\\_____\\__ ",
+                " |  BONGO  | ",
+                "  *  TAP!  * "
             }
         }
     };
@@ -275,24 +299,45 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultHeightDp() { return 155; }
     @Override protected int getLayoutId() { return R.layout.widget_anim8_fast; }
 
+    private static String joinLines(String[] lines) {
+        StringBuilder sb = new StringBuilder(120);
+        for (int i = 0; i < lines.length; i++) {
+            if (i > 0) sb.append('\n');
+            sb.append(lines[i]);
+        }
+        return sb.toString();
+    }
+
+    /** Zero-bitmap TextView ViewFlipper — auto-pauses when screen is off or locked. */
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
+        ThemePalette pal = ThemePalette.resolve(ctx);
+        boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        int catIdx = Prefs.getMemeCatIndex(ctx);
+        String[][] bank = MEME_CATS[catIdx];
+
+        RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim8_fast);
+        rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
+        rv.setViewVisibility(R.id.anim_tag, View.VISIBLE);
+        rv.setTextViewText(R.id.anim_tag, CAT_TITLES[catIdx]);
+        rv.setTextColor(R.id.anim_tag, pal.inkMuted);
+
+        rv.setTextViewText(R.id.anim_idle, joinLines(bank[0]));
+        rv.setTextColor(R.id.anim_idle, pal.inkPrimary);
+        rv.setViewVisibility(R.id.anim_idle, awake ? View.GONE : View.VISIBLE);
+        rv.setViewVisibility(R.id.anim_flipper, awake ? View.VISIBLE : View.GONE);
+
+        for (int f = 0; f < FRAME_IDS.length; f++) {
+            rv.setTextViewText(FRAME_IDS[f], joinLines(bank[f % bank.length]));
+            rv.setTextColor(FRAME_IDS[f], pal.inkPrimary);
+        }
+
+        Intent ni = new Intent(ctx, MemeCatWidgetProvider.class);
+        ni.setAction(ACTION_NEXT_CAT);
+        rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(
+                ctx, 1401, ni, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+
         for (int id : ids) {
-            int[] dp = resolveDpSize(mgr, id);
-            RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim8_fast);
-
-            Bitmap bg = AsciiDraw.create(ctx, dp[0], dp[1]).bitmap;
-            AsciiDraw.applyScanlines(ctx, bg);
-            rv.setImageViewBitmap(R.id.anim_bg, bg);
-
-            for (int f = 0; f < FRAME_IDS.length; f++) {
-                rv.setImageViewBitmap(FRAME_IDS[f], renderFrame(ctx, dp[0], dp[1], f));
-            }
-
-            Intent ni = new Intent(ctx, MemeCatWidgetProvider.class);
-            ni.setAction(ACTION_NEXT_CAT);
-            rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(
-                    ctx, 1401, ni, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             mgr.updateAppWidget(id, rv);
         }
     }
@@ -301,20 +346,13 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         if (ACTION_NEXT_CAT.equals(intent.getAction())) {
-            int next = (getCatIdx(context) + 1) % MEME_CATS.length;
-            context.getSharedPreferences("mono_ascii_prefs", Context.MODE_PRIVATE)
-                    .edit().putInt("meme_cat_idx", next).apply();
+            Prefs.setMemeCatIndex(context, (Prefs.getMemeCatIndex(context) + 1) % MEME_CATS.length);
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
             int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MemeCatWidgetProvider.class));
             if (ids != null && ids.length > 0) {
-                updateAsync(context, mgr, ids, false);
+                updateAsync(context, mgr, ids, false, false);
             }
         }
-    }
-
-    private static int getCatIdx(Context ctx) {
-        return Math.abs(ctx.getSharedPreferences("mono_ascii_prefs", Context.MODE_PRIVATE)
-                .getInt("meme_cat_idx", 0)) % MEME_CATS.length;
     }
 
     @Override
@@ -322,31 +360,20 @@ public class MemeCatWidgetProvider extends BaseAsciiWidgetProvider {
         return render(ctx, dpW, dpH);
     }
 
+    /** Used for Studio preview card. */
     public static Bitmap render(Context ctx, int dpW, int dpH) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         drawCat(ctx, sf.canvas, sf.w, sf.h, sf.s, sf.pal, 0);
         return sf.bitmap;
     }
 
-    private static Bitmap renderFrame(Context ctx, int dpW, int dpH, int frameIdx) {
-        float s = 1.35f;
-        int w = Math.max(120, Math.min(260, Math.round(dpW * s)));
-        int h = Math.max(96, Math.min(260, Math.round(dpH * s)));
-        float scale = w / (float) Math.max(1, dpW);
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp);
-        drawCat(ctx, c, w, h, scale, ThemePalette.resolve(ctx), frameIdx);
-        return bmp;
-    }
-
     private static void drawCat(Context ctx, Canvas c, float w, float h, float s,
                                 ThemePalette pal, int frameIdx) {
-        int catIdx = getCatIdx(ctx);
+        int catIdx = Prefs.getMemeCatIndex(ctx);
         String[] lines = MEME_CATS[catIdx][frameIdx % 8];
 
-        Paint tagP = AsciiDraw.monoPaint(7.5f * s, pal.inkMuted, true);
-        tagP.setTextAlign(Paint.Align.CENTER);
-        c.drawText(CAT_TITLES[catIdx] + "  ↻", w * 0.5f, 18f * s, tagP);
+        Paint tagP = AsciiDraw.pooledMonoPaint(1, 7.5f * s, pal.inkMuted, true, Paint.Align.CENTER);
+        c.drawText(CAT_TITLES[catIdx], w * 0.5f, 18f * s, tagP);
 
         int cols = lines[0].length();
         int rows = lines.length;

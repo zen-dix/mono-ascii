@@ -399,7 +399,45 @@ public final class Prefs {
     public static boolean isDistroColor(Context ctx) { return sp(ctx).getBoolean("distro_color", true); }
     public static void setDistroColor(Context ctx, boolean color) { sp(ctx).edit().putBoolean("distro_color", color).apply(); }
 
-    // --- Animated Dance Style ---
+    // --- Animated Dance Style (5 styles) ---
     public static int getDanceStyle(Context ctx) { return sp(ctx).getInt("dance_style", 0); }
-    public static void setDanceStyle(Context ctx, int st) { sp(ctx).edit().putInt("dance_style", st % 2).apply(); }
+    public static void setDanceStyle(Context ctx, int st) { sp(ctx).edit().putInt("dance_style", Math.abs(st) % 5).apply(); }
+
+    // --- Meme Cats ---
+    public static int getMemeCatIndex(Context ctx) { return sp(ctx).getInt("meme_cat_idx", 0); }
+    public static void setMemeCatIndex(Context ctx, int idx) { sp(ctx).edit().putInt("meme_cat_idx", Math.abs(idx) % 4).apply(); }
+
+    // --- Btop Display Modes (0=CORES, 1=PROCS, 2=POWER_MA) ---
+    public static int getBtopMode(Context ctx) { return Math.abs(sp(ctx).getInt("btop_mode", 0)) % 3; }
+    public static void setBtopMode(Context ctx, int mode) { sp(ctx).edit().putInt("btop_mode", Math.abs(mode) % 3).apply(); }
+
+    public static void appendBtopMaSample(Context ctx, int absMa) {
+        SharedPreferences p = sp(ctx);
+        String maHist = pushHist(p.getString("btop_ma_hist", ""), Math.max(10, Math.min(9999, absMa)));
+        p.edit().putString("btop_ma_hist", maHist).apply();
+    }
+
+    public static float[] getBtopMaHist(Context ctx) {
+        return parseHist(sp(ctx).getString("btop_ma_hist", "320,380,410,360,440,390,350"));
+    }
+
+    // --- Crypto & Currency Ticker ---
+    public static String getCryptoCache(Context ctx) { return sp(ctx).getString("crypto_cache", null); }
+    public static long getCryptoLastSync(Context ctx) { return sp(ctx).getLong("crypto_sync_ms", 0L); }
+    public static void setCryptoCache(Context ctx, String json) {
+        sp(ctx).edit()
+                .putString("crypto_cache", json)
+                .putLong("crypto_sync_ms", System.currentTimeMillis())
+                .apply();
+    }
+
+    public static int getCryptoCoin(Context ctx) { return Math.abs(sp(ctx).getInt("crypto_coin", 0)) % 4; }
+    public static void setCryptoCoin(Context ctx, int idx) { sp(ctx).edit().putInt("crypto_coin", Math.abs(idx) % 4).apply(); }
+
+    public static int getCryptoCompactCoin(Context ctx) { return Math.abs(sp(ctx).getInt("crypto_compact_coin", 0)) % 4; }
+    public static void setCryptoCompactCoin(Context ctx, int idx) { sp(ctx).edit().putInt("crypto_compact_coin", Math.abs(idx) % 4).apply(); }
+
+    // --- 3D ASCII Shapes (0=DONUT, 1=CUBE, 2=PYRAMID) ---
+    public static int getAscii3dShape(Context ctx) { return Math.abs(sp(ctx).getInt("ascii3d_shape", 0)) % 3; }
+    public static void setAscii3dShape(Context ctx, int shape) { sp(ctx).edit().putInt("ascii3d_shape", Math.abs(shape) % 3).apply(); }
 }

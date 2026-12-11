@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -49,6 +50,7 @@ public class MainActivity extends Activity {
     private UpdateManager.ReleaseInfo pendingRelease;
     private boolean waitingInstallPerm = false;
     private boolean downloadingUpdate = false;
+    private int galleryGeneration = 0;
 
     private static final String[] TZ_CYCLE = {
         "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
@@ -86,14 +88,18 @@ public class MainActivity extends Activity {
         checkForUpdates(true);
         startCavaIfPinned();
 
-        if (Prefs.getGithubLastSync(this) == 0L || Prefs.getWeatherLastSync(this) == 0L) {
-            tvStatus.setText("INITIAL SYNC // GITHUB + WEATHER...");
+        if (Prefs.getGithubLastSync(this) == 0L || Prefs.getWeatherLastSync(this) == 0L
+                || Prefs.getCryptoLastSync(this) == 0L) {
+            tvStatus.setText("INITIAL SYNC // GH + WX + MKT...");
             exec.execute(() -> {
                 if (Prefs.getGithubLastSync(this) == 0L) {
                     NetClient.fetchGithubContributions(this, Prefs.getGithubUser(this));
                 }
                 if (Prefs.getWeatherLastSync(this) == 0L) {
                     NetClient.fetchWeather(this);
+                }
+                if (Prefs.getCryptoLastSync(this) == 0L) {
+                    NetClient.fetchCrypto(this);
                 }
                 ui.post(() -> {
                     tvStatus.setText("WIDGET STUDIO v" + UpdateManager.getCurrentVersion(this) + " · SYNCED");
@@ -237,12 +243,15 @@ public class MainActivity extends Activity {
 
     private void wireActions() {
         findViewById(R.id.btn_sync_all).setOnClickListener(v -> {
-            tvStatus.setText("SYNCING GITHUB + WEATHER...");
+            tvStatus.setText("SYNCING GH + WX + MKT...");
             exec.execute(() -> {
                 boolean ghOk = NetClient.fetchGithubContributions(this, Prefs.getGithubUser(this));
                 boolean wxOk = NetClient.fetchWeather(this);
+                boolean mkOk = NetClient.fetchCrypto(this);
                 ui.post(() -> {
-                    tvStatus.setText("SYNC: GH=" + (ghOk ? "OK" : "CACHED") + " · WX=" + (wxOk ? "OK" : "CACHED"));
+                    tvStatus.setText("SYNC: GH=" + (ghOk ? "OK" : "CACHED")
+                            + " · WX=" + (wxOk ? "OK" : "CACHED")
+                            + " · MKT=" + (mkOk ? "OK" : "CACHED"));
                     renderGallery();
                     WidgetUpdater.refreshAll(this, false);
                 });
@@ -442,67 +451,104 @@ public class MainActivity extends Activity {
         }));
     }
 
+    private static final class PreviewItem {
+        final String title;
+        final String sub;
+        final Class<?> cls;
+        final Bitmap bmp;
+        final int dpW;
+        final int dpH;
+        PreviewItem(String title, String sub, Class<?> cls, Bitmap bmp, int dpW, int dpH) {
+            this.title = title;
+            this.sub = sub;
+            this.cls = cls;
+            this.bmp = bmp;
+            this.dpW = dpW;
+            this.dpH = dpH;
+        }
+    }
+
     private void renderGallery() {
-        galleryContainer.removeAllViews();
-        addPreviewCard("MEME CATS [2×2 · ANIMATED]", "OIIA · MAXWELL · POP CAT · BONGO (TAP)", MemeCatWidgetProvider.class,
-                MemeCatWidgetProvider.render(this, 165, 155), 165, 155);
-        addPreviewCard("BTOP // HTOP MONITOR [4×2 / 2×2]", "PER-CORE CPU · RAM · TEMP · RX/TX KB/S", BtopWidgetProvider.class,
-                BtopWidgetProvider.render(this, 320, 148, false), 320, 148);
-        addPreviewCard("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO", FastfetchWidgetProvider.class,
-                FastfetchWidgetProvider.render(this, 320, 152), 320, 152);
-        addPreviewCard("DISTRO LOGO [2×2]", "TAP WIDGET FOR FASTFETCH COLOR / MONO", DistroLogoWidgetProvider.class,
-                DistroLogoWidgetProvider.render(this, 165, 155), 165, 155);
-        addPreviewCard("ASCII BONSAI [2×2 · ANIMATED]", "SWAYING LEAVES & FALLING BLOSSOMS", BonsaiWidgetProvider.class,
-                BonsaiWidgetProvider.render(this, 165, 165), 165, 165);
-        addPreviewCard("ANIME DANCE [2×2 · ANIMATED]", "DANCING GIRL / NEKO CAT (TAP TO SWAP)", AnimeDanceWidgetProvider.class,
-                AnimeDanceWidgetProvider.render(this, 165, 155), 165, 155);
-        addPreviewCard("CAVA VISUALIZER [4×2 / 2×1]", "PURE LINUX CAVA BARS · REACTS TO SOUND", NowPlayingWidgetProvider.class,
-                NowPlayingWidgetProvider.render(this, 320, 120), 320, 120);
-        addPreviewCard("NETSTAT & PING [4×2 / 2×2]", "LOCAL IP · VPN/PROXY · TAP PING 1.1.1.1", NetstatWidgetProvider.class,
-                NetstatWidgetProvider.render(this, 320, 138), 320, 138);
-        addPreviewCard("ACTION TOGGLE [2×2]", "INTERACTIVE [ON/OFF] TORCH / WI-FI / TERMUX", ToggleWidgetProvider.class,
-                ToggleWidgetProvider.render(this, 170, 158), 170, 158);
-        addPreviewCard("GAME OF LIFE [2×2]", "CONWAY ASCII CELLULAR AUTOMATON", LifeWidgetProvider.class,
-                LifeWidgetProvider.render(this, 170, 162), 170, 162);
-        addPreviewCard("ENTROPY & DICE [2×2]", "INTERACTIVE D20 / COIN / HEX32", RngWidgetProvider.class,
-                RngWidgetProvider.render(this, 170, 158), 170, 158);
-        addPreviewCard("SYSTEM TELEMETRY 5× [4×2 / 2×2]", "BAT · RAM · DISK · CPU · VOLUME (RESIZABLE)", SystemWidgetProvider.class,
-                SystemWidgetProvider.render(this, 320, 160), 320, 160);
-        addPreviewCard("WEATHER MINI [2×1]", "COMPACT ASCII WEATHER PILL", WeatherMiniWidgetProvider.class,
-                WeatherMiniWidgetProvider.render(this, 175, 72), 175, 72);
-        addPreviewCard("WEATHER FULL [4×2 / 2×2]", "OPEN-METEO ASCII ART & 12H SPARKLINE", WeatherWidgetProvider.class,
-                WeatherWidgetProvider.render(this, 320, 134), 320, 134);
-        addPreviewCard("GITHUB COMPACT [2×1]", "14-WEEK STREAK & COMMITS", GithubCompactWidgetProvider.class,
-                GithubRenderer.render(this, 175, 72, GithubRenderer.MODE_COMPACT), 175, 72);
-        addPreviewCard("GITHUB MEDIUM [4×2]", "28-WEEK CALENDAR + STATS", GithubMediumWidgetProvider.class,
-                GithubRenderer.render(this, 320, 136, GithubRenderer.MODE_MEDIUM), 320, 136);
-        addPreviewCard("GITHUB FULL YEAR [4×3]", "52-WEEK HEATMAP + MONTHLY CADENCE", GithubLargeWidgetProvider.class,
-                GithubRenderer.render(this, 320, 212, GithubRenderer.MODE_LARGE), 320, 212);
-        addPreviewCard("CHRONOS CLOCK [4×2]", "LIVE MONO TIME + DAY/YEAR/ALARM", ClockWidgetProvider.class,
-                ClockWidgetProvider.render(this, 320, 128, true), 320, 128);
-        addPreviewCard("WORLD ZONES [4×2 / 2×2]", "LOCAL · UTC · NYC · TYO", WorldClockWidgetProvider.class,
-                WorldClockWidgetProvider.render(this, 320, 126), 320, 126);
-        addPreviewCard("YEAR DOT-MATRIX [4×2 / 2×2]", "365-DAY MINIMALIST PROGRESS GRID", YearDotsWidgetProvider.class,
-                YearDotsWidgetProvider.render(this, 320, 138), 320, 138);
-        addPreviewCard("MOON & SOLAR [2×2 / 4×2]", "SHADED ASCII LUNAR PHASE + CYCLE", AstroWidgetProvider.class,
-                AstroWidgetProvider.render(this, 175, 162), 175, 162);
-        addPreviewCard("FOCUS POMODORO [2×2]", "INTERACTIVE 25/50/05M TIMER", FocusWidgetProvider.class,
-                FocusWidgetProvider.render(this, 170, 165), 170, 165);
-        addPreviewCard("TALLY COUNTER [2×2]", "INTERACTIVE − / 0 / +1 COUNTER", CounterWidgetProvider.class,
-                CounterWidgetProvider.render(this, 170, 162), 170, 162);
-        addPreviewCard("HABIT MATRIX [4×2]", "TAP WIDGET ROWS TO CHECK TODAY", HabitWidgetProvider.class,
-                HabitWidgetProvider.render(this, 320, 148), 320, 148);
-        addPreviewCard("CALENDAR & COUNTDOWN [4×2 / 2×2]", "MONTHLY ASCII GRID + EVENT T-MINUS", CalendarWidgetProvider.class,
-                CalendarWidgetProvider.render(this, 320, 148), 320, 148);
-        addPreviewCard("TERMINAL NOTES [4×2]", "NUMBERED SCRATCHPAD LINES", NoteWidgetProvider.class,
-                NoteWidgetProvider.render(this, 320, 136), 320, 136);
-        addPreviewCard("DEV & STOIC QUOTES [4×2]", "TAP [NEXT →] TO CYCLE QUOTES", QuoteWidgetProvider.class,
-                QuoteWidgetProvider.render(this, 320, 126), 320, 126);
+        final int gen = ++galleryGeneration;
+        exec.execute(() -> {
+            List<PreviewItem> items = new ArrayList<>(30);
+            items.add(new PreviewItem("ASCII DONUT & 3D [2×2 · ANIM]", "DONUT.C · CUBE · PYRAMID (TAP TO SWAP)", Ascii3dWidgetProvider.class,
+                    Ascii3dWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("CRYPTO MINI [2×1]", "BTC · TON · ETH · USD/RUB + 24H SPARKLINE", CryptoCompactWidgetProvider.class,
+                    CryptoRenderer.render(this, 175, 72, true), 175, 72));
+            items.add(new PreviewItem("CRYPTO TICKER [4×2]", "LIVE RATES · 24H % · ASCII SPARKLINE (TAP)", CryptoWidgetProvider.class,
+                    CryptoRenderer.render(this, 320, 134, false), 320, 134));
+            items.add(new PreviewItem("BTOP // HTOP MONITOR [4×2 / 2×2]", "TAP TO CYCLE: CORES · PROCS · BATTERY mA", BtopWidgetProvider.class,
+                    BtopWidgetProvider.render(this, 320, 148, false), 320, 148));
+            items.add(new PreviewItem("ANIME DANCE [2×2 · ANIMATED]", "IDOL · DIVA · MAID · KITSUNE · NEKO (TAP)", AnimeDanceWidgetProvider.class,
+                    AnimeDanceWidgetProvider.render(this, 165, 155), 165, 155));
+            items.add(new PreviewItem("MEME CATS [2×2 · ANIMATED]", "OIIA · MAXWELL · POP CAT · BONGO (TAP)", MemeCatWidgetProvider.class,
+                    MemeCatWidgetProvider.render(this, 165, 155), 165, 155));
+            items.add(new PreviewItem("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO", FastfetchWidgetProvider.class,
+                    FastfetchWidgetProvider.render(this, 320, 152), 320, 152));
+            items.add(new PreviewItem("DISTRO LOGO [2×2]", "TAP WIDGET FOR FASTFETCH COLOR / MONO", DistroLogoWidgetProvider.class,
+                    DistroLogoWidgetProvider.render(this, 165, 155), 165, 155));
+            items.add(new PreviewItem("ASCII BONSAI [2×2 · ANIMATED]", "SWAYING LEAVES & FALLING BLOSSOMS", BonsaiWidgetProvider.class,
+                    BonsaiWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("CAVA VISUALIZER [4×2 / 2×1]", "LINUX CAVA BARS · AUTO-SLEEP WHEN SILENT", NowPlayingWidgetProvider.class,
+                    NowPlayingWidgetProvider.render(this, 320, 120), 320, 120));
+            items.add(new PreviewItem("NETSTAT & PING [4×2 / 2×2]", "LOCAL IP · VPN/PROXY · TAP PING 1.1.1.1", NetstatWidgetProvider.class,
+                    NetstatWidgetProvider.render(this, 320, 138), 320, 138));
+            items.add(new PreviewItem("ACTION TOGGLE [2×2]", "INTERACTIVE [ON/OFF] TORCH / WI-FI / TERMUX", ToggleWidgetProvider.class,
+                    ToggleWidgetProvider.render(this, 170, 158), 170, 158));
+            items.add(new PreviewItem("GAME OF LIFE [2×2]", "CONWAY ASCII CELLULAR AUTOMATON", LifeWidgetProvider.class,
+                    LifeWidgetProvider.render(this, 170, 162), 170, 162));
+            items.add(new PreviewItem("ENTROPY & DICE [2×2]", "INTERACTIVE D20 / COIN / HEX32", RngWidgetProvider.class,
+                    RngWidgetProvider.render(this, 170, 158), 170, 158));
+            items.add(new PreviewItem("SYSTEM TELEMETRY 5× [4×2 / 2×2]", "BAT · RAM · DISK · CPU · VOLUME (RESIZABLE)", SystemWidgetProvider.class,
+                    SystemWidgetProvider.render(this, 320, 160), 320, 160));
+            items.add(new PreviewItem("WEATHER MINI [2×1]", "COMPACT ASCII WEATHER PILL", WeatherMiniWidgetProvider.class,
+                    WeatherMiniWidgetProvider.render(this, 175, 72), 175, 72));
+            items.add(new PreviewItem("WEATHER FULL [4×2 / 2×2]", "OPEN-METEO ASCII ART & 12H SPARKLINE", WeatherWidgetProvider.class,
+                    WeatherWidgetProvider.render(this, 320, 134), 320, 134));
+            items.add(new PreviewItem("GITHUB COMPACT [2×1]", "14-WEEK STREAK & COMMITS", GithubCompactWidgetProvider.class,
+                    GithubRenderer.render(this, 175, 72, GithubRenderer.MODE_COMPACT), 175, 72));
+            items.add(new PreviewItem("GITHUB MEDIUM [4×2]", "28-WEEK CALENDAR + STATS", GithubMediumWidgetProvider.class,
+                    GithubRenderer.render(this, 320, 136, GithubRenderer.MODE_MEDIUM), 320, 136));
+            items.add(new PreviewItem("GITHUB FULL YEAR [4×3]", "52-WEEK HEATMAP + MONTHLY CADENCE", GithubLargeWidgetProvider.class,
+                    GithubRenderer.render(this, 320, 212, GithubRenderer.MODE_LARGE), 320, 212));
+            items.add(new PreviewItem("CHRONOS CLOCK [4×2]", "LIVE MONO TIME + DAY/YEAR/ALARM", ClockWidgetProvider.class,
+                    ClockWidgetProvider.render(this, 320, 128, true), 320, 128));
+            items.add(new PreviewItem("WORLD ZONES [4×2 / 2×2]", "LOCAL · UTC · NYC · TYO", WorldClockWidgetProvider.class,
+                    WorldClockWidgetProvider.render(this, 320, 126), 320, 126));
+            items.add(new PreviewItem("YEAR DOT-MATRIX [4×2 / 2×2]", "365-DAY MINIMALIST PROGRESS GRID", YearDotsWidgetProvider.class,
+                    YearDotsWidgetProvider.render(this, 320, 138), 320, 138));
+            items.add(new PreviewItem("MOON & SOLAR [2×2 / 4×2]", "SHADED ASCII LUNAR PHASE + CYCLE", AstroWidgetProvider.class,
+                    AstroWidgetProvider.render(this, 175, 162), 175, 162));
+            items.add(new PreviewItem("FOCUS POMODORO [2×2]", "INTERACTIVE 25/50/05M TIMER", FocusWidgetProvider.class,
+                    FocusWidgetProvider.render(this, 170, 165), 170, 165));
+            items.add(new PreviewItem("TALLY COUNTER [2×2]", "INTERACTIVE − / 0 / +1 COUNTER", CounterWidgetProvider.class,
+                    CounterWidgetProvider.render(this, 170, 162), 170, 162));
+            items.add(new PreviewItem("HABIT MATRIX [4×2]", "TAP WIDGET ROWS TO CHECK TODAY", HabitWidgetProvider.class,
+                    HabitWidgetProvider.render(this, 320, 148), 320, 148));
+            items.add(new PreviewItem("CALENDAR & COUNTDOWN [4×2 / 2×2]", "MONTHLY ASCII GRID + EVENT T-MINUS", CalendarWidgetProvider.class,
+                    CalendarWidgetProvider.render(this, 320, 148), 320, 148));
+            items.add(new PreviewItem("TERMINAL NOTES [4×2]", "NUMBERED SCRATCHPAD LINES", NoteWidgetProvider.class,
+                    NoteWidgetProvider.render(this, 320, 136), 320, 136));
+            items.add(new PreviewItem("DEV & STOIC QUOTES [4×2]", "TAP [NEXT →] TO CYCLE QUOTES", QuoteWidgetProvider.class,
+                    QuoteWidgetProvider.render(this, 320, 126), 320, 126));
+
+            for (PreviewItem it : items) {
+                AsciiDraw.applyScanlines(this, it.bmp);
+            }
+
+            ui.post(() -> {
+                if (gen != galleryGeneration || isFinishing()) return;
+                galleryContainer.removeAllViews();
+                for (PreviewItem it : items) {
+                    addPreviewCard(it.title, it.sub, it.cls, it.bmp, it.dpW, it.dpH);
+                }
+            });
+        });
     }
 
     private void addPreviewCard(String title, String sub, final Class<?> providerCls,
                                 Bitmap previewBmp, int previewDpW, int previewDpH) {
-        AsciiDraw.applyScanlines(this, previewBmp);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.card_mono);

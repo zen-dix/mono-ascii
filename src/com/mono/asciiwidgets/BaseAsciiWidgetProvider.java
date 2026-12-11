@@ -8,14 +8,28 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Process;
 import android.widget.RemoteViews;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
 public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_REFRESH = "com.mono.asciiwidgets.ACTION_REFRESH";
-    protected static final ExecutorService EXEC = Executors.newFixedThreadPool(3);
+
+    protected static final ExecutorService EXEC = Executors.newFixedThreadPool(3, new ThreadFactory() {
+        private int seq = 0;
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread t = new Thread(() -> {
+                try { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); } catch (Throwable ignored) {}
+                r.run();
+            }, "MonoWorker-" + (++seq));
+            t.setDaemon(true);
+            return t;
+        }
+    });
 
     protected abstract int getDefaultWidthDp();
     protected abstract int getDefaultHeightDp();
@@ -25,7 +39,6 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
     protected abstract Bitmap renderWidget(Context ctx, int dpW, int dpH);
 
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
-        // Default: tap body opens MainActivity, top-right refreshes
         Intent openIntent = new Intent(ctx, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent openPi = PendingIntent.getActivity(
@@ -61,13 +74,14 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        updateAsync(context, appWidgetManager, appWidgetIds, false);
+        updateAsync(context, appWidgetManager, appWidgetIds, false, true);
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
                                           int appWidgetId, Bundle newOptions) {
-        updateAsync(context, appWidgetManager, new int[] { appWidgetId }, false);
+        // Resize / configuration changes must strictly render from cache — zero network hits
+        updateAsync(context, appWidgetManager, new int[] { appWidgetId }, false, false);
     }
 
     @Override
@@ -84,21 +98,27 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
                     ? new int[] { singleId }
                     : mgr.getAppWidgetIds(new ComponentName(context, getClass()));
             if (ids != null && ids.length > 0) {
-                updateAsync(context, mgr, ids, ACTION_REFRESH.equals(act));
+                boolean explicit = ACTION_REFRESH.equals(act);
+                updateAsync(context, mgr, ids, explicit, explicit);
             }
         }
     }
 
     protected void updateAsync(final Context ctx, final AppWidgetManager mgr,
                                final int[] ids, final boolean explicitRefresh) {
+        updateAsync(ctx, mgr, ids, explicitRefresh, explicitRefresh);
+    }
+
+    protected void updateAsync(final Context ctx, final AppWidgetManager mgr,
+                               final int[] ids, final boolean explicitRefresh, final boolean allowNetwork) {
+        final Context appCtx = ctx.getApplicationContext();
         final PendingResult pending = goAsync();
         EXEC.execute(() -> {
             try {
-                // Draw immediately from cache first so widget never appears blank
-                pushRender(ctx, mgr, ids);
-                if (needsNetworkRefresh(ctx, explicitRefresh)) {
-                    performNetworkFetch(ctx);
-                    pushRender(ctx, mgr, ids);
+                pushRender(appCtx, mgr, ids);
+                if (allowNetwork && needsNetworkRefresh(appCtx, explicitRefresh)) {
+                    performNetworkFetch(appCtx);
+                    pushRender(appCtx, mgr, ids);
                 }
             } catch (Throwable ignored) {
             } finally {

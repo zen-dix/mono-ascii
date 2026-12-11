@@ -13,11 +13,22 @@ public final class ThemePalette {
     public final int[] levelColors; // 5 monochrome shades (0 = empty, 4 = max)
     public final String[] asciiLevels; // 5 glyph levels matching style
     public final boolean isLight;
+    public final int bgDrawableRes;
+
+    private static final String[][] GLYPH_BANKS = {
+        { "░", "▒", "▓", "▓", "█" },
+        { "·", ":", "+", "*", "#" },
+        { "·", "∘", "○", "◎", "●" }
+    };
+
+    private static final int[] LIGHT_LEVELS = { 0xFFE4E4E7, 0xFFA1A1AA, 0xFF71717A, 0xFF3F3F46, 0xFF09090B };
+    private static final int[] GLASS_LEVELS = { 0x5527272A, 0xFF52525B, 0xFF8A8A93, 0xFFD4D4D8, 0xFFFFFFFF };
+    private static final int[] DARK_LEVELS  = { 0xFF18181B, 0xFF3F3F46, 0xFF71717A, 0xFFB4B4BC, 0xFFFAFAFA };
 
     private ThemePalette(
             int bg, int bgElevated, int border,
             int inkPrimary, int inkSecondary, int inkMuted,
-            int[] levelColors, String[] asciiLevels, boolean isLight) {
+            int[] levelColors, String[] asciiLevels, boolean isLight, int bgDrawableRes) {
         this.bg = bg;
         this.bgElevated = bgElevated;
         this.border = border;
@@ -27,6 +38,7 @@ public final class ThemePalette {
         this.levelColors = levelColors;
         this.asciiLevels = asciiLevels;
         this.isLight = isLight;
+        this.bgDrawableRes = bgDrawableRes;
     }
 
     public static ThemePalette resolve(Context ctx) {
@@ -44,14 +56,8 @@ public final class ThemePalette {
             useLight = (uiMode != Configuration.UI_MODE_NIGHT_YES);
         }
 
-        String[] glyphs;
-        if (style == Prefs.STYLE_CHARS) {
-            glyphs = new String[] { "·", ":", "+", "*", "#" };
-        } else if (style == Prefs.STYLE_DOTS) {
-            glyphs = new String[] { "·", "∘", "○", "◎", "●" };
-        } else {
-            glyphs = new String[] { "░", "▒", "▓", "▓", "█" };
-        }
+        int gIdx = (style == Prefs.STYLE_CHARS) ? 1 : (style == Prefs.STYLE_DOTS ? 2 : 0);
+        String[] glyphs = GLYPH_BANKS[gIdx];
 
         if (useLight) {
             return new ThemePalette(
@@ -61,9 +67,10 @@ public final class ThemePalette {
                     0xFF09090B,
                     0xFF52525B,
                     0xFFA1A1AA,
-                    new int[] { 0xFFE4E4E7, 0xFFA1A1AA, 0xFF71717A, 0xFF3F3F46, 0xFF09090B },
+                    LIGHT_LEVELS,
                     glyphs,
-                    true
+                    true,
+                    R.drawable.bg_mono_paper
             );
         } else if (glass) {
             return new ThemePalette(
@@ -73,9 +80,10 @@ public final class ThemePalette {
                     0xFFFAFAFA,
                     0xFFD4D4D8,
                     0xFF8A8A94,
-                    new int[] { 0x5527272A, 0xFF52525B, 0xFF8A8A93, 0xFFD4D4D8, 0xFFFFFFFF },
+                    GLASS_LEVELS,
                     glyphs,
-                    false
+                    false,
+                    R.drawable.bg_mono_glass
             );
         } else {
             return new ThemePalette(
@@ -85,9 +93,10 @@ public final class ThemePalette {
                     0xFFFAFAFA,
                     0xFFA1A1AA,
                     0xFF787882,
-                    new int[] { 0xFF18181B, 0xFF3F3F46, 0xFF71717A, 0xFFB4B4BC, 0xFFFAFAFA },
+                    DARK_LEVELS,
                     glyphs,
-                    false
+                    false,
+                    R.drawable.widget_bg_mask
             );
         }
     }

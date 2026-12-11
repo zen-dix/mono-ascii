@@ -2,11 +2,14 @@ package com.mono.asciiwidgets;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.view.View;
 import android.widget.RemoteViews;
 
 public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
@@ -103,24 +106,43 @@ public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultHeightDp() { return 165; }
     @Override protected int getLayoutId() { return R.layout.widget_anim8; }
 
+    private static CharSequence buildFrameText(int frameIdx, ThemePalette pal) {
+        String[] lines = BONSAI_FRAMES[frameIdx % BONSAI_FRAMES.length];
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        for (int r = 0; r < lines.length; r++) {
+            if (r > 0) sb.append('\n');
+            int start = sb.length();
+            sb.append(lines[r]);
+            int col = (r <= 3) ? pal.inkPrimary : (r <= 6 ? pal.inkSecondary : pal.inkMuted);
+            sb.setSpan(new ForegroundColorSpan(col), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
+    }
+
+    /** Zero-bitmap TextView ViewFlipper — automatically paused when screen off or locked. */
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
+        ThemePalette pal = ThemePalette.resolve(ctx);
+        boolean awake = ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        CharSequence idleText = buildFrameText(0, pal);
+
+        RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim8);
+        rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
+        rv.setViewVisibility(R.id.anim_tag, View.GONE);
+        rv.setTextViewText(R.id.anim_idle, idleText);
+        rv.setViewVisibility(R.id.anim_idle, awake ? View.GONE : View.VISIBLE);
+        rv.setViewVisibility(R.id.anim_flipper, awake ? View.VISIBLE : View.GONE);
+
+        for (int f = 0; f < FRAME_IDS.length; f++) {
+            rv.setTextViewText(FRAME_IDS[f], buildFrameText(f, pal));
+        }
+
+        Intent ref = new Intent(ctx, BonsaiWidgetProvider.class);
+        ref.setAction(ACTION_REFRESH);
+        rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(
+                ctx, 1201, ref, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+
         for (int id : ids) {
-            int[] dp = resolveDpSize(mgr, id);
-            RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim8);
-
-            Bitmap bg = AsciiDraw.create(ctx, dp[0], dp[1]).bitmap;
-            AsciiDraw.applyScanlines(ctx, bg);
-            rv.setImageViewBitmap(R.id.anim_bg, bg);
-
-            for (int f = 0; f < FRAME_IDS.length; f++) {
-                rv.setImageViewBitmap(FRAME_IDS[f], renderFrame(ctx, dp[0], dp[1], f));
-            }
-
-            Intent ref = new Intent(ctx, BonsaiWidgetProvider.class);
-            ref.setAction(ACTION_REFRESH);
-            rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(
-                    ctx, 1201, ref, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             mgr.updateAppWidget(id, rv);
         }
     }
@@ -130,21 +152,11 @@ public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
         return render(ctx, dpW, dpH);
     }
 
+    /** Used for Studio preview card. */
     public static Bitmap render(Context ctx, int dpW, int dpH) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         drawBonsai(sf.canvas, sf.w, sf.h, sf.s, sf.pal, 0);
         return sf.bitmap;
-    }
-
-    private static Bitmap renderFrame(Context ctx, int dpW, int dpH, int frameIdx) {
-        float s = 1.35f;
-        int w = Math.max(120, Math.min(260, Math.round(dpW * s)));
-        int h = Math.max(100, Math.min(260, Math.round(dpH * s)));
-        float scale = w / (float) Math.max(1, dpW);
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp);
-        drawBonsai(c, w, h, scale, ThemePalette.resolve(ctx), frameIdx);
-        return bmp;
     }
 
     private static void drawBonsai(Canvas c, float w, float h, float s, ThemePalette pal, int frameIdx) {
@@ -157,12 +169,11 @@ public class BonsaiWidgetProvider extends BaseAsciiWidgetProvider {
         float startX = (w - cols * cellW) * 0.5f;
         float startY = (h - rows * lineH) * 0.5f + lineH * 0.72f;
 
+        String[] singleRow = new String[1];
         for (int r = 0; r < rows; r++) {
-            int col;
-            if (r <= 3) col = pal.inkPrimary;
-            else if (r <= 6) col = pal.inkSecondary;
-            else col = pal.inkMuted;
-            AsciiDraw.drawAsciiBlock(c, new String[] { lines[r] }, startX, startY + r * lineH,
+            int col = (r <= 3) ? pal.inkPrimary : (r <= 6 ? pal.inkSecondary : pal.inkMuted);
+            singleRow[0] = lines[r];
+            AsciiDraw.drawAsciiBlock(c, singleRow, startX, startY + r * lineH,
                     fontSize, lineH, cellW, col, r <= 3);
         }
     }

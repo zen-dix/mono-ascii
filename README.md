@@ -10,7 +10,7 @@
 
 ![Vibecoded](https://img.shields.io/badge/100%25-Vibecoded-09090B?style=flat-square)
 ![Platform](https://img.shields.io/badge/Android-8.0%2B%20(All%20ROMs)-18181B?style=flat-square)
-![Widgets](https://img.shields.io/badge/Widgets-27-27272A?style=flat-square)
+![Widgets](https://img.shields.io/badge/Widgets-30-27272A?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-09090B?style=flat-square)
 
 **Modern monochrome & ASCII widgets for Android** (OneUI, HyperOS/MIUI, ColorOS, Pixel, AOSP).  
@@ -30,15 +30,17 @@ Pure **vibecode** experiment — built directly on-device with zero external lib
 
 ---
 
-## Widgets (27)
+## Widgets (30)
 
+- **ASCII Donut & 3D Shapes** (`2×2`, animated) — classic `donut.c` torus, 3D shaded cube & pyramid (`.,-~:;=!*#$@` + z-buffer, tap to cycle)
+- **Crypto / Currency Ticker** (`2×1` & `4×2`) — live `BTC`, `TON`, `ETH` & `USD/RUB` rates with 24h ASCII sparkline & `%` change (CoinGecko + Binance/CBR, keyless)
+- **Btop / Htop Monitor** (`4×2`, `2×2`) — tap to cycle 3 live modes: **Per-core CPU & Net**, **Top Processes (`/proc` + RSS)** & **Battery Power (`mA` / `W` draw)**
+- **Anime Dance** (`2×2`, animated) — 5 tap-cycled pure-text ASCII styles: **Idol Twin-Tail**, **Cyber Diva**, **Cafe Maid**, **Kitsune Shrine** & **Neko**
 - **Meme Cats** (`2×2`, animated) — spinning/vibing ASCII meme cats (`OIIA`, `Maxwell`, `Pop Cat`, `Bongo Cat`, tap to switch)
-- **Btop / Htop Monitor** (`4×2`, `2×2`) — per-core CPU bars, RAM, battery temp & live `RX/TX` KB/s sparklines
 - **Mini Fastfetch** (`4×2`, `2×2`) — minimalist layout with compact ASCII logos (`Android`, `Arch`, `Nix`, `Void`, `Gentoo`)
 - **Distro Logo** (`2×2`, resizable) — standalone Linux/OS ASCII logo with tap-to-toggle **fastfetch colors / monochrome**
-- **Cava Bars** (`4×2`, `2×1`, resizable) — crisp native-DPI Linux-style audio bars scaling with width (~22 FPS FFT, instant stop on pause)
+- **Cava Bars** (`4×2`, `2×1`, resizable) — crisp Linux-style audio bars with reusable buffer, screen-off pause & 2.6s silence auto-sleep
 - **ASCII Bonsai** (`2×2`, animated) — `cbonsai`-style animated bonsai tree with swaying leaves & blossoms
-- **Anime Dance** (`2×2`, animated) — dancing ASCII anime girl & neko cat (tap to swap)
 - **Netstat & Ping** (`4×2`, `2×2`) — local IPv4, network type, VPN/proxy status & tap-to-ping `1.1.1.1`
 - **Action Toggle** (`2×2`) — `[ON/OFF]` switch for Torch, Wi-Fi Panel or launching Termux
 - **Game of Life** (`2×2`) & **Entropy RNG** (`2×2`) — interactive Conway automaton (`[STEP] [SEED]`) & `D20 / COIN / HEX32`
@@ -60,7 +62,7 @@ Pure **vibecode** experiment — built directly on-device with zero external lib
 
 ## Install / Build
 
-- **Install:** grab `mono-ascii-widgets-v1.7.apk` from [Releases](https://github.com/zen-dix/mono-ascii/releases) (`Android 8.0+`, `API 26–35`).
+- **Install:** grab `mono-ascii-widgets-v1.9.apk` from [Releases](https://github.com/zen-dix/mono-ascii/releases) (`Android 8.0+`, `API 26–35`).
 - **Build:**
   ```bash
   bash build.sh
