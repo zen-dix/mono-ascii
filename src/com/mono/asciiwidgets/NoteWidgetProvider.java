@@ -57,11 +57,12 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_note);
             rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
             rv.setTextViewText(R.id.note_title, clean ? "NOTES // CLEAN" : "NOTES // SCRATCH");
-            rv.setTextColor(R.id.note_title, pal.inkSecondary);
-            rv.setTextViewText(R.id.note_meta, lines.length + " LN  ✎");
+            rv.setTextColor(R.id.note_title, pal.hasAccent ? pal.accent : pal.inkSecondary);
+            rv.setTextViewText(R.id.note_meta, lines.length + " LN");
             rv.setTextColor(R.id.note_meta, pal.inkMuted);
             rv.setInt(R.id.note_divider, "setBackgroundColor", pal.border);
             rv.setTextViewText(R.id.note_body, body);
+            MicroAnim.bind(ctx, rv, NoteWidgetProvider.class, pal);
             bindCustomViews(ctx, rv, id, dp[0], dp[1]);
             mgr.updateAppWidget(id, rv);
         }

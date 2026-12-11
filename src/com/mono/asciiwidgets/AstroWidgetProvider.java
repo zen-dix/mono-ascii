@@ -71,8 +71,9 @@ public class AstroWidgetProvider extends BaseAsciiWidgetProvider {
         }
 
         boolean wide = dpW >= 220;
+        int moonColor = pal.hasAccent ? pal.accent : pal.inkPrimary;
         if (wide) {
-            AsciiDraw.drawAsciiBlock(c, moonLines, padX, 46f * s, 9f * s, 10.5f * s, 5.8f * s, pal.inkPrimary, true);
+            AsciiDraw.drawAsciiBlock(c, moonLines, padX, 46f * s, 9f * s, 10.5f * s, 5.8f * s, moonColor, true);
 
             float rx = padX + 94f * s;
             Paint pName = AsciiDraw.monoPaint(11f * s, pal.inkPrimary, true);
@@ -90,7 +91,7 @@ public class AstroWidgetProvider extends BaseAsciiWidgetProvider {
             float cellW = 5.4f * s;
             float blockW = cols * cellW;
             float startX = (sf.w - blockW) * 0.5f;
-            AsciiDraw.drawAsciiBlock(c, moonLines, startX, 44f * s, 8.2f * s, 9.5f * s, cellW, pal.inkPrimary, true);
+            AsciiDraw.drawAsciiBlock(c, moonLines, startX, 44f * s, 8.2f * s, 9.5f * s, cellW, moonColor, true);
 
             Paint pName = AsciiDraw.monoPaint(8.6f * s, pal.inkPrimary, true);
             pName.setTextAlign(Paint.Align.CENTER);

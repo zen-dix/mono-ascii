@@ -474,4 +474,137 @@ public final class Prefs {
 
     public static boolean isSysAsciiBars(Context ctx) { return sp(ctx).getBoolean("sys_ascii_bars", false); }
     public static void setSysAsciiBars(Context ctx, boolean ascii) { sp(ctx).edit().putBoolean("sys_ascii_bars", ascii).apply(); }
+
+    // --- Accent Color (0 = Pure Mono, otherwise ARGB 0xFFRRGGBB) ---
+    public static int getAccentColor(Context ctx) {
+        return sp(ctx).getInt("accent_color", 0);
+    }
+
+    public static void setAccentColor(Context ctx, int argb) {
+        int clean = (argb == 0) ? 0 : (0xFF000000 | (argb & 0x00FFFFFF));
+        sp(ctx).edit().putInt("accent_color", clean).apply();
+    }
+
+    // --- Universal Micro-Animations (enabled by default, auto-pauses on SCREEN_OFF) ---
+    public static boolean isMicroAnimEnabled(Context ctx) {
+        return sp(ctx).getBoolean("micro_anim_enabled", true);
+    }
+
+    public static void setMicroAnimEnabled(Context ctx, boolean enabled) {
+        sp(ctx).edit().putBoolean("micro_anim_enabled", enabled).apply();
+    }
+
+    // --- Fastfetch Custom User Handle ---
+    public static String getFastfetchHost(Context ctx) {
+        String s = sp(ctx).getString("ff_user_handle", "zen");
+        return (s == null || s.trim().isEmpty()) ? "zen" : s.trim();
+    }
+
+    public static void setFastfetchHost(Context ctx, String handle) {
+        String clean = (handle == null) ? "zen" : handle.trim();
+        if (clean.isEmpty()) clean = "zen";
+        sp(ctx).edit().putString("ff_user_handle", clean).apply();
+    }
+
+    // --- Cozy Ambient Hearth Scene (0=FIREPLACE, 1=RAIN WINDOW, 2=STAR WARP) ---
+    public static int getHearthScene(Context ctx) { return Math.abs(sp(ctx).getInt("hearth_scene", 0)) % 3; }
+    public static void setHearthScene(Context ctx, int s) { sp(ctx).edit().putInt("hearth_scene", Math.abs(s) % 3).apply(); }
+
+    // --- Storage & RAM Gauge Mode (0=OVERVIEW, 1=SWAP/ZRAM & UPTIME) ---
+    public static int getStorageMode(Context ctx) { return Math.abs(sp(ctx).getInt("storage_mode", 0)) % 2; }
+    public static void setStorageMode(Context ctx, int m) { sp(ctx).edit().putInt("storage_mode", Math.abs(m) % 2).apply(); }
+
+    // --- ASCII Pet / Tamagotchi Neko ---
+    public static int getPetHunger(Context ctx) {
+        long last = sp(ctx).getLong("pet_last_ms", 0L);
+        int base = sp(ctx).getInt("pet_hunger", 82);
+        if (last <= 0L) return base;
+        int decay = (int) ((System.currentTimeMillis() - last) / (45L * 60_000L));
+        return Math.max(15, Math.min(100, base - decay));
+    }
+
+    public static int getPetMood(Context ctx) {
+        long last = sp(ctx).getLong("pet_last_ms", 0L);
+        int base = sp(ctx).getInt("pet_mood", 88);
+        if (last <= 0L) return base;
+        int decay = (int) ((System.currentTimeMillis() - last) / (50L * 60_000L));
+        return Math.max(20, Math.min(100, base - decay));
+    }
+
+    public static int getPetXp(Context ctx) {
+        return sp(ctx).getInt("pet_xp", 42);
+    }
+
+    public static int getPetAction(Context ctx) {
+        return Math.abs(sp(ctx).getInt("pet_action", 0)) % 3; // 0=IDLE, 1=FED, 2=LOVED
+    }
+
+    public static void feedPet(Context ctx) {
+        int hunger = Math.min(100, getPetHunger(ctx) + 22);
+        int mood = Math.min(100, getPetMood(ctx) + 8);
+        int xp = getPetXp(ctx) + 12;
+        sp(ctx).edit()
+                .putInt("pet_hunger", hunger)
+                .putInt("pet_mood", mood)
+                .putInt("pet_xp", xp)
+                .putInt("pet_action", 1)
+                .putLong("pet_last_ms", System.currentTimeMillis())
+                .apply();
+    }
+
+    public static void lovePet(Context ctx) {
+        int hunger = getPetHunger(ctx);
+        int mood = Math.min(100, getPetMood(ctx) + 20);
+        int xp = getPetXp(ctx) + 15;
+        sp(ctx).edit()
+                .putInt("pet_hunger", hunger)
+                .putInt("pet_mood", mood)
+                .putInt("pet_xp", xp)
+                .putInt("pet_action", 2)
+                .putLong("pet_last_ms", System.currentTimeMillis())
+                .apply();
+    }
+
+    // --- Live Stopwatch / Chrono ---
+    public static boolean isChronoRunning(Context ctx) {
+        return sp(ctx).getBoolean("chrono_running", false);
+    }
+
+    public static long getChronoElapsedBaseMs(Context ctx) {
+        return sp(ctx).getLong("chrono_accum_ms", 0L);
+    }
+
+    public static long getChronoStartRealtime(Context ctx) {
+        return sp(ctx).getLong("chrono_start_rt", 0L);
+    }
+
+    public static long getChronoTotalMs(Context ctx) {
+        long accum = getChronoElapsedBaseMs(ctx);
+        if (!isChronoRunning(ctx)) return accum;
+        long rt = getChronoStartRealtime(ctx);
+        return accum + Math.max(0L, android.os.SystemClock.elapsedRealtime() - rt);
+    }
+
+    public static void toggleChrono(Context ctx) {
+        if (isChronoRunning(ctx)) {
+            long total = getChronoTotalMs(ctx);
+            sp(ctx).edit()
+                    .putBoolean("chrono_running", false)
+                    .putLong("chrono_accum_ms", total)
+                    .apply();
+        } else {
+            sp(ctx).edit()
+                    .putBoolean("chrono_running", true)
+                    .putLong("chrono_start_rt", android.os.SystemClock.elapsedRealtime())
+                    .apply();
+        }
+    }
+
+    public static void resetChrono(Context ctx) {
+        sp(ctx).edit()
+                .putBoolean("chrono_running", false)
+                .putLong("chrono_accum_ms", 0L)
+                .putLong("chrono_start_rt", 0L)
+                .apply();
+    }
 }

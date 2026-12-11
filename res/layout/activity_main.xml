@@ -97,6 +97,113 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:fontFamily="monospace"
+                android:text="01B // ACCENT COLOR (ANY RGB / HEX)"
+                android:textColor="@color/mono_ink_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
+
+            <LinearLayout
+                android:id="@+id/row_accent_pills"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/view_accent_swatch"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="#FAFAFA" />
+
+                <EditText
+                    android:id="@+id/et_accent_hex"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:background="@color/mono_surface_elevated"
+                    android:fontFamily="monospace"
+                    android:hint="#22D3EE"
+                    android:maxLength="9"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/mono_ink"
+                    android:textColorHint="@color/mono_ink_muted"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/btn_accent_hex"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/btn_mono_pill"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="SET HEX"
+                    android:textColor="#09090B"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="30dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="HUE"
+                    android:textColor="@color/mono_ink_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seek_accent_hue"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="360"
+                    android:progress="190" />
+
+                <TextView
+                    android:layout_width="30dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="monospace"
+                    android:text="LUM"
+                    android:textColor="@color/mono_ink_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seek_accent_val"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.72"
+                    android:max="100"
+                    android:progress="92" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="monospace"
                 android:text="02 // ASCII DENSITY GLYPHS"
                 android:textColor="@color/mono_ink_secondary"
                 android:textSize="11sp"
@@ -138,7 +245,7 @@
                     android:id="@+id/btn_scanlines"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="0.82"
+                    android:layout_weight="1"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
@@ -151,7 +258,7 @@
                     android:id="@+id/btn_clean_mode"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="0.96"
+                    android:layout_weight="1"
                     android:layout_marginStart="5dp"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
@@ -162,31 +269,51 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/btn_alive_mode"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="5dp"
+                    android:background="@color/mono_surface_elevated"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:text="ALIVE: ON"
+                    android:textColor="@color/mono_ink"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <TextView
                     android:id="@+id/btn_cava_fft"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="0.96"
-                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="CAVA: FFT"
                     android:textColor="@color/mono_ink"
-                    android:textSize="9.5sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btn_check_update"
                     android:layout_width="0dp"
                     android:layout_height="36dp"
-                    android:layout_weight="0.96"
-                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
                     android:background="@color/mono_surface_elevated"
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="↻ UPDATE"
                     android:textColor="@color/mono_ink"
-                    android:textSize="9.5sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -457,6 +584,21 @@
                 android:textColor="@color/mono_ink"
                 android:textColorHint="@color/mono_ink_muted"
                 android:textSize="11.5sp" />
+
+            <EditText
+                android:id="@+id/et_ff_handle"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:background="@color/mono_surface_elevated"
+                android:fontFamily="monospace"
+                android:hint="FASTFETCH USER@ (e.g. zen)"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:singleLine="true"
+                android:textColor="@color/mono_ink"
+                android:textColorHint="@color/mono_ink_muted"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/btn_save_misc"

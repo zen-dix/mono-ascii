@@ -7,14 +7,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.widget.RemoteViews;
 
 public class DistroLogoWidgetProvider extends BaseAsciiWidgetProvider {
 
     public static final String ACTION_TOGGLE_COLOR = "com.mono.asciiwidgets.ACTION_DISTRO_COLOR";
 
-    @Override protected int getDefaultWidthDp() { return 155; }
-    @Override protected int getDefaultHeightDp() { return 155; }
+    @Override protected int getDefaultWidthDp() { return 165; }
+    @Override protected int getDefaultHeightDp() { return 165; }
 
     @Override
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
@@ -50,111 +51,44 @@ public class DistroLogoWidgetProvider extends BaseAsciiWidgetProvider {
 
         int distro = Math.abs(Prefs.getDistroLogo(ctx)) % FastfetchWidgetProvider.DISTRO_NAMES.length;
         boolean colored = Prefs.isDistroColor(ctx);
-        String[] logo = getLargeLogoFor(distro);
+        boolean clean = Prefs.isCleanArt(ctx);
+        String[] logo = FastfetchWidgetProvider.getLogoFor(distro);
 
         int cols = logo[0].length();
         int rows = logo.length;
-        float maxW = sf.w - 28f * s;
-        float maxH = sf.h - 28f * s;
+        float bodyTop = clean ? 12f * s : 24f * s;
+        float bodyBot = clean ? 12f * s : 20f * s;
+        float maxW = sf.w - 26f * s;
+        float maxH = Math.max(40f * s, sf.h - bodyTop - bodyBot);
         float fontFromW = maxW / (cols * 0.62f);
         float fontFromH = maxH / (rows * 1.18f);
-        float fontSize = Math.max(6f * s, Math.min(18f * s, Math.min(fontFromW, fontFromH)));
+        float fontSize = Math.max(6.5f * s, Math.min(18.5f * s, Math.min(fontFromW, fontFromH)));
         float cellW = fontSize * 0.62f;
         float lineH = fontSize * 1.18f;
 
         float blockW = cols * cellW;
         float blockH = rows * lineH;
         float startX = (sf.w - blockW) * 0.5f;
-        float startY = (sf.h - blockH) * 0.5f + lineH * 0.72f;
+        float startY = bodyTop + (maxH - blockH) * 0.5f + lineH * 0.72f;
 
         if (!colored) {
-            AsciiDraw.drawAsciiBlock(c, logo, startX, startY, fontSize, lineH, cellW, pal.inkPrimary, true);
+            int monoCol = pal.hasAccent ? pal.accent : pal.inkPrimary;
+            AsciiDraw.drawAsciiBlock(c, logo, startX, startY, fontSize, lineH, cellW, monoCol, true);
         } else {
-            int primary = primaryColorFor(distro);
-            int secondary = secondaryColorFor(distro);
-            // Draw two-tone fastfetch colors (top/accent lines vs lower lines)
+            int primary = FastfetchWidgetProvider.primaryColorFor(distro);
+            int secondary = FastfetchWidgetProvider.secondaryColorFor(distro);
             for (int r = 0; r < rows; r++) {
                 int lineCol = (r >= rows / 2) ? secondary : primary;
                 AsciiDraw.drawAsciiBlock(c, new String[] { logo[r] }, startX, startY + r * lineH,
                         fontSize, lineH, cellW, lineCol, true);
             }
         }
+
+        if (!clean) {
+            Paint tagP = AsciiDraw.pooledMonoPaint(2, 7.6f * s, pal.inkMuted, true, Paint.Align.CENTER);
+            c.drawText(FastfetchWidgetProvider.DISTRO_NAMES[distro] + (colored ? " // CLR" : " // MONO"),
+                    sf.w * 0.5f, sf.h - 9f * s, tagP);
+        }
         return sf.bitmap;
-    }
-
-    private static int primaryColorFor(int distro) {
-        switch (distro) {
-            case 1: return 0xFF1793D1; // Arch Cyan
-            case 2: return 0xFF7EBAE4; // NixOS Light Blue
-            case 3: return 0xFF478061; // Void Green
-            case 4: return 0xFF9B7EDE; // Gentoo Purple
-            default: return 0xFF3DDC84; // Android Green
-        }
-    }
-
-    private static int secondaryColorFor(int distro) {
-        switch (distro) {
-            case 1: return 0xFF0E6BA8; // Arch Deep Blue
-            case 2: return 0xFF5277C3; // NixOS Deep Blue
-            case 3: return 0xFFABC2AB; // Void Sage
-            case 4: return 0xFFD4C5F9; // Gentoo Lavender
-            default: return 0xFF2BB673; // Android Mint
-        }
-    }
-
-    private static String[] getLargeLogoFor(int distro) {
-        switch (distro) {
-            case 1: // ARCH
-                return new String[] {
-                    "      /\\      ",
-                    "     /  \\     ",
-                    "    /\\   \\    ",
-                    "   /      \\   ",
-                    "  /   ,,   \\  ",
-                    " /   |  |  -\\ ",
-                    "/_-''    ''-_\\"
-                };
-            case 2: // NIX
-                return new String[] {
-                    "  \\\\  \\\\ //  ",
-                    " ==\\\\__\\/    ",
-                    "   //    \\\\  ",
-                    " ==/      \\==",
-                    "   \\\\    //  ",
-                    "    /\\\\__\\\\==",
-                    "   // \\\\  \\\\ "
-                };
-            case 3: // VOID
-                return new String[] {
-                    "   _______   ",
-                    " /  _____ \\  ",
-                    "/ /  ___ \\ \\ ",
-                    "| | /   \\| | ",
-                    "| |\\ \\___/ | ",
-                    " \\ \\_____ /  ",
-                    "  \\_______/  "
-                };
-            case 4: // GENTOO
-                return new String[] {
-                    "   .vir.    ",
-                    "  d$$$$$b   ",
-                    " d$$$`*$$b  ",
-                    " $$$   `$$  ",
-                    " $$$   $$$  ",
-                    " `$$b ,$$P  ",
-                    "  `Y$$$$P'  "
-                };
-            default: // ANDROID
-                return new String[] {
-                    "   \\    /   ",
-                    "  .------.  ",
-                    " /  o  o  \\ ",
-                    "|==========|",
-                    "|  MONO//  |",
-                    "|  ANDROID |",
-                    " \\________/ ",
-                    "   ||  ||   "
-                };
-        }
     }
 }

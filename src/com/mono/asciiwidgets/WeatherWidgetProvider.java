@@ -86,7 +86,7 @@ public class WeatherWidgetProvider extends BaseAsciiWidgetProvider {
             float artFont = 9.5f * s;
             float cellW = 6.2f * s;
             float lineH = 11f * s;
-            AsciiDraw.drawAsciiBlock(c, art, padX, 46f * s, artFont, lineH, cellW, pal.inkPrimary, true);
+            AsciiDraw.drawAsciiBlock(c, art, padX, 46f * s, artFont, lineH, cellW, pal.accent, true);
 
             Paint condP = AsciiDraw.monoPaint(8.5f * s, pal.inkSecondary, true);
             condP.setLetterSpacing(0.06f);

@@ -59,7 +59,7 @@ public class CalendarWidgetProvider extends BaseAsciiWidgetProvider {
         Paint dayP = AsciiDraw.monoPaint(8.4f * s, pal.inkSecondary, false);
         dayP.setTextAlign(Paint.Align.CENTER);
         Paint pillP = new Paint(Paint.ANTI_ALIAS_FLAG);
-        pillP.setColor(pal.inkPrimary);
+        pillP.setColor(pal.accent);
 
         int day = 1;
         for (int row = 0; row < 6 && day <= maxDays; row++) {
@@ -72,7 +72,7 @@ public class CalendarWidgetProvider extends BaseAsciiWidgetProvider {
                     float boxW = Math.min(colW * 0.88f, rowH * 0.88f);
                     c.drawRoundRect(new RectF(cx - boxW * 0.5f, cy - boxW * 0.5f, cx + boxW * 0.5f, cy + boxW * 0.5f),
                             4f * s, 4f * s, pillP);
-                    dayP.setColor(pal.bg);
+                    dayP.setColor(pal.accentTextOn);
                     dayP.setFakeBoldText(true);
                 } else if (col >= 5) {
                     dayP.setColor(pal.inkMuted);

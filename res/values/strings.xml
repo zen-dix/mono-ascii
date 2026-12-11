@@ -103,4 +103,16 @@
 
     <string name="widget_blackhole_name">Singularity Black Hole [Anim]</string>
     <string name="widget_blackhole_desc">Relativistic ASCII accretion disk &amp; event horizon (Mono / Amber / Cyan)</string>
+
+    <string name="widget_pet_name">ASCII Pet // Neko [Anim]</string>
+    <string name="widget_pet_desc">Interactive Tamagotchi cyber-cat: tap FEED or PET ♥ to level up</string>
+
+    <string name="widget_hearth_name">Cozy Hearth &amp; Scenes [Anim]</string>
+    <string name="widget_hearth_desc">Crackling campfire, rain window &amp; warp starfield (tap to switch)</string>
+
+    <string name="widget_storage_name">Disk &amp; RAM Gauge [ASCII]</string>
+    <string name="widget_storage_desc">Internal /data storage, RAM, ZRAM/Swap &amp; page cache monitor</string>
+
+    <string name="widget_chrono_name">Chrono Stopwatch [Live]</string>
+    <string name="widget_chrono_desc">Hardware-ticking live stopwatch with Start, Pause &amp; Reset</string>
 </resources>

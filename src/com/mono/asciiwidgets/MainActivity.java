@@ -15,11 +15,13 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -30,9 +32,14 @@ public class MainActivity extends Activity {
 
     private TextView tvStatus;
     private LinearLayout rowThemePills;
+    private LinearLayout rowAccentPills;
     private LinearLayout rowStylePills;
     private LinearLayout galleryContainer;
     private LinearLayout wxResultsContainer;
+    private View viewAccentSwatch;
+    private EditText etAccentHex;
+    private SeekBar seekAccentHue;
+    private SeekBar seekAccentVal;
     private EditText etGithubUser;
     private EditText etWeatherCity;
     private EditText etHabits;
@@ -40,21 +47,28 @@ public class MainActivity extends Activity {
     private EditText etCdDate;
     private EditText etCounterLabel;
     private EditText etNotes;
+    private EditText etFastfetchHost;
     private TextView btnWxUnit;
     private TextView btnClock24h;
     private TextView btnClockTz2;
     private LinearLayout rowDistroPills;
     private TextView btnScanlines;
     private TextView btnCleanMode;
+    private TextView btnAliveMode;
     private TextView btnCavaFft;
     private TextView btnCheckUpdate;
     private UpdateManager.ReleaseInfo pendingRelease;
     private boolean waitingInstallPerm = false;
     private boolean downloadingUpdate = false;
+    private boolean syncingSliders = false;
     private int galleryGeneration = 0;
 
     private static final String[] TZ_CYCLE = {
         "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
+    };
+
+    private static final int[] ACCENT_PRESETS = {
+        0, 0xFF4ADE80, 0xFF22D3EE, 0xFFF43F5E, 0xFFA78BFA, 0xFFFBBF24, 0xFFFF6B00, 0xFF38BDF8
     };
 
     @Override
@@ -64,10 +78,15 @@ public class MainActivity extends Activity {
 
         tvStatus = findViewById(R.id.tv_status);
         rowThemePills = findViewById(R.id.row_theme_pills);
+        rowAccentPills = findViewById(R.id.row_accent_pills);
         rowStylePills = findViewById(R.id.row_style_pills);
         rowDistroPills = findViewById(R.id.row_distro_pills);
         galleryContainer = findViewById(R.id.gallery_container);
         wxResultsContainer = findViewById(R.id.wx_results_container);
+        viewAccentSwatch = findViewById(R.id.view_accent_swatch);
+        etAccentHex = findViewById(R.id.et_accent_hex);
+        seekAccentHue = findViewById(R.id.seek_accent_hue);
+        seekAccentVal = findViewById(R.id.seek_accent_val);
         etGithubUser = findViewById(R.id.et_github_user);
         etWeatherCity = findViewById(R.id.et_weather_city);
         etHabits = findViewById(R.id.et_habits);
@@ -75,11 +94,13 @@ public class MainActivity extends Activity {
         etCdDate = findViewById(R.id.et_cd_date);
         etCounterLabel = findViewById(R.id.et_counter_label);
         etNotes = findViewById(R.id.et_notes);
+        etFastfetchHost = findViewById(R.id.et_ff_handle);
         btnWxUnit = findViewById(R.id.btn_wx_unit);
         btnClock24h = findViewById(R.id.btn_clock_24h);
         btnClockTz2 = findViewById(R.id.btn_clock_tz2);
         btnScanlines = findViewById(R.id.btn_scanlines);
         btnCleanMode = findViewById(R.id.btn_clean_mode);
+        btnAliveMode = findViewById(R.id.btn_alive_mode);
         btnCavaFft = findViewById(R.id.btn_cava_fft);
         btnCheckUpdate = findViewById(R.id.btn_check_update);
 
@@ -155,7 +176,23 @@ public class MainActivity extends Activity {
         etCdDate.setText(Prefs.getCountdownDate(this));
         etCounterLabel.setText(Prefs.getCounterLabel(this));
         etNotes.setText(Prefs.getNotesText(this));
+        etFastfetchHost.setText(Prefs.getFastfetchHost(this));
+        updateAccentControls();
         updateToggleLabels();
+    }
+
+    private void updateAccentControls() {
+        int acc = Prefs.getAccentColor(this);
+        viewAccentSwatch.setBackgroundColor(acc == 0 ? 0xFFFAFAFA : acc);
+        etAccentHex.setText(acc == 0 ? "MONO" : String.format(Locale.US, "#%06X", acc & 0x00FFFFFF));
+        if (acc != 0) {
+            float[] hsv = new float[3];
+            Color.colorToHSV(acc, hsv);
+            syncingSliders = true;
+            seekAccentHue.setProgress(Math.round(hsv[0]));
+            seekAccentVal.setProgress(Math.max(15, Math.min(100, Math.round(hsv[2] * 100f))));
+            syncingSliders = false;
+        }
     }
 
     private void updateToggleLabels() {
@@ -173,6 +210,11 @@ public class MainActivity extends Activity {
         btnCleanMode.setText("CLEAN: " + (clean ? "ON" : "OFF"));
         btnCleanMode.setBackgroundColor(clean ? 0xFFFAFAFA : 0xFF1A1A1E);
         btnCleanMode.setTextColor(clean ? 0xFF09090B : 0xFFFAFAFA);
+
+        boolean alive = Prefs.isMicroAnimEnabled(this);
+        btnAliveMode.setText("ALIVE: " + (alive ? "ON" : "OFF"));
+        btnAliveMode.setBackgroundColor(alive ? 0xFFFAFAFA : 0xFF1A1A1E);
+        btnAliveMode.setTextColor(alive ? 0xFF09090B : 0xFFFAFAFA);
 
         boolean fftOk = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -205,6 +247,37 @@ public class MainActivity extends Activity {
             }));
         }
 
+        rowAccentPills.removeAllViews();
+        int curAcc = Prefs.getAccentColor(this);
+        for (int i = 0; i < ACCENT_PRESETS.length; i++) {
+            final int preset = ACCENT_PRESETS[i];
+            boolean sel = (preset == curAcc);
+            TextView sw = new TextView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(30), 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            sw.setLayoutParams(lp);
+            sw.setGravity(Gravity.CENTER);
+            sw.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            sw.setTextSize(8.5f);
+            if (preset == 0) {
+                sw.setText("MONO");
+                sw.setBackgroundColor(sel ? 0xFFFAFAFA : 0xFF1A1A1E);
+                sw.setTextColor(sel ? 0xFF09090B : 0xFFA1A1AA);
+            } else {
+                sw.setText(sel ? "✓" : " ");
+                sw.setBackgroundColor(preset);
+                sw.setTextColor(0xFF09090B);
+            }
+            sw.setOnClickListener(v -> {
+                Prefs.setAccentColor(this, preset);
+                updateAccentControls();
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(this, false);
+            });
+            rowAccentPills.addView(sw);
+        }
+
         rowStylePills.removeAllViews();
         String[] styles = { "░▒▓█ SHADE", ".:+*# ASCII", "·∘○● DOTS" };
         int curStyle = Prefs.getAsciiStyle(this);
@@ -219,16 +292,18 @@ public class MainActivity extends Activity {
         }
 
         rowDistroPills.removeAllViews();
+        final String[] shortDistros = { "AND", "ARCH", "NIX", "VOID", "GENT", "UBU", "DEB" };
         int curDistro = Math.abs(Prefs.getDistroLogo(this)) % FastfetchWidgetProvider.DISTRO_NAMES.length;
         for (int i = 0; i < FastfetchWidgetProvider.DISTRO_NAMES.length; i++) {
             final int idx = i;
-            TextView pill = makePill(FastfetchWidgetProvider.DISTRO_NAMES[i], i == curDistro, v -> {
+            String lbl = (i < shortDistros.length) ? shortDistros[i] : FastfetchWidgetProvider.DISTRO_NAMES[i];
+            TextView pill = makePill(lbl, i == curDistro, v -> {
                 Prefs.setDistroLogo(this, idx);
                 buildOptionPills();
                 renderGallery();
                 WidgetUpdater.refreshAll(this, false);
             });
-            pill.setTextSize(9.5f);
+            pill.setTextSize(8.5f);
             rowDistroPills.addView(pill);
         }
     }
@@ -366,6 +441,61 @@ public class MainActivity extends Activity {
             WidgetUpdater.refreshAll(this, false);
         });
 
+        btnAliveMode.setOnClickListener(v -> {
+            Prefs.setMicroAnimEnabled(this, !Prefs.isMicroAnimEnabled(this));
+            updateToggleLabels();
+            WidgetUpdater.refreshAll(this, false);
+        });
+
+        findViewById(R.id.btn_accent_hex).setOnClickListener(v -> {
+            String raw = etAccentHex.getText().toString().trim().toUpperCase(Locale.US);
+            if (raw.isEmpty() || "MONO".equals(raw) || "NONE".equals(raw) || "OFF".equals(raw)) {
+                Prefs.setAccentColor(this, 0);
+                updateAccentControls();
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(this, false);
+                tvStatus.setText("ACCENT // PURE MONO");
+                return;
+            }
+            if (!raw.startsWith("#")) raw = "#" + raw;
+            try {
+                int parsed = Color.parseColor(raw);
+                Prefs.setAccentColor(this, parsed);
+                updateAccentControls();
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(this, false);
+                tvStatus.setText("ACCENT // " + String.format(Locale.US, "#%06X", parsed & 0x00FFFFFF));
+            } catch (IllegalArgumentException e) {
+                Toast.makeText(this, "Invalid hex (use #RRGGBB or MONO)", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        SeekBar.OnSeekBarChangeListener accentSeek = new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser || syncingSliders) return;
+                float hue = seekAccentHue.getProgress();
+                float val = Math.max(20, seekAccentVal.getProgress()) / 100f;
+                int rgb = Color.HSVToColor(new float[] { hue, 0.85f, val });
+                Prefs.setAccentColor(MainActivity.this, rgb);
+                viewAccentSwatch.setBackgroundColor(rgb);
+                etAccentHex.setText(String.format(Locale.US, "#%06X", rgb & 0x00FFFFFF));
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(MainActivity.this, false);
+            }
+        };
+        seekAccentHue.setOnSeekBarChangeListener(accentSeek);
+        seekAccentVal.setOnSeekBarChangeListener(accentSeek);
+
         btnCavaFft.setOnClickListener(v -> {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -401,6 +531,7 @@ public class MainActivity extends Activity {
             Prefs.setCountdown(this, etCdTitle.getText().toString(), etCdDate.getText().toString().trim());
             Prefs.setCounterLabel(this, etCounterLabel.getText().toString());
             Prefs.setNotesText(this, etNotes.getText().toString());
+            Prefs.setFastfetchHost(this, etFastfetchHost.getText().toString());
             tvStatus.setText("SETTINGS & NOTES UPDATED");
             renderGallery();
             WidgetUpdater.refreshAll(this, false);
@@ -486,7 +617,15 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(34);
+            List<PreviewItem> items = new ArrayList<>(38);
+            items.add(new PreviewItem("ASCII PET // NEKO [2×2 · ANIM]", "TAMAGOTCHI CYBER-CAT · TAP FEED OR PET ♥", PetWidgetProvider.class,
+                    PetWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("COZY HEARTH // SCENES [2×2 · ANIM]", "FIREPLACE · CYBER RAIN · WARP STARS (TAP)", HearthWidgetProvider.class,
+                    HearthWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("DISK & RAM GAUGE [2×2 / 4×2]", "/DATA STORAGE · RAM · ZRAM/SWAP (TAP MODE)", StorageWidgetProvider.class,
+                    StorageWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("CHRONO // STOPWATCH [2×2 · LIVE]", "HARDWARE SECONDS CHRONOMETER · START/RST", ChronoWidgetProvider.class,
+                    ChronoWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("SINGULARITY // BLACK HOLE [2×2 · ANIM]", "GARGANTUA ACCRETION DISK · MONO/AMBER/CYAN", BlackHoleWidgetProvider.class,
                     BlackHoleWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("CMATRIX // DIGITAL RAIN [2×2 · ANIM]", "CLASSIC TERMINAL RAIN · GREEN/MONO/CYAN", CmatrixWidgetProvider.class,
@@ -497,6 +636,8 @@ public class MainActivity extends Activity {
                     LightningWidgetProvider.render(this, 320, 120), 320, 120));
             items.add(new PreviewItem("ASCII DONUT & 3D [2×2 · ANIM]", "DONUT.C · CUBE · PYRAMID (TAP TO SWAP)", Ascii3dWidgetProvider.class,
                     Ascii3dWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("MINI FASTFETCH [4×2 / 4×3]", "7 DISTROS · STORAGE · RAM · BATTERY · SWATCHES", FastfetchWidgetProvider.class,
+                    FastfetchWidgetProvider.render(this, 320, 164), 320, 164));
             items.add(new PreviewItem("CRYPTO MINI [2×1]", "BTC · TON · ETH · USD/RUB + 24H SPARKLINE", CryptoCompactWidgetProvider.class,
                     CryptoRenderer.render(this, 175, 72, true), 175, 72));
             items.add(new PreviewItem("CRYPTO TICKER [4×2]", "LIVE RATES · 24H % · ASCII SPARKLINE (TAP)", CryptoWidgetProvider.class,
@@ -507,8 +648,6 @@ public class MainActivity extends Activity {
                     AnimeDanceWidgetProvider.render(this, 165, 155), 165, 155));
             items.add(new PreviewItem("MEME CATS [2×2 · ANIMATED]", "OIIA · MAXWELL · POP CAT · BONGO (TAP)", MemeCatWidgetProvider.class,
                     MemeCatWidgetProvider.render(this, 165, 155), 165, 155));
-            items.add(new PreviewItem("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO (TAP)", FastfetchWidgetProvider.class,
-                    FastfetchWidgetProvider.render(this, 320, 152), 320, 152));
             items.add(new PreviewItem("DISTRO LOGO [2×2]", "TAP WIDGET FOR FASTFETCH COLOR / MONO", DistroLogoWidgetProvider.class,
                     DistroLogoWidgetProvider.render(this, 165, 155), 165, 155));
             items.add(new PreviewItem("ASCII BONSAI [2×2 · ANIMATED]", "SWAYING LEAVES · TAP FOR SAKURA COLOR / MONO", BonsaiWidgetProvider.class,

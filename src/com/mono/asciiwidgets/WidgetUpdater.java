@@ -40,7 +40,11 @@ public final class WidgetUpdater {
         AsciiEyeWidgetProvider.class,
         LightningWidgetProvider.class,
         CmatrixWidgetProvider.class,
-        BlackHoleWidgetProvider.class
+        BlackHoleWidgetProvider.class,
+        PetWidgetProvider.class,
+        HearthWidgetProvider.class,
+        StorageWidgetProvider.class,
+        ChronoWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

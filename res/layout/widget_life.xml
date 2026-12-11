@@ -33,4 +33,6 @@
             android:layout_weight="1" />
     </LinearLayout>
 
+    <include layout="@layout/include_micro_anim" />
+
 </FrameLayout>

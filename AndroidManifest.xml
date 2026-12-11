@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="12"
-    android:versionName="2.1.0">
+    android:versionCode="13"
+    android:versionName="2.2.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -560,6 +560,68 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_blackhole_info" />
+        </receiver>
+
+        <!-- 35. ASCII Pet Tamagotchi Neko -->
+        <receiver
+            android:name=".PetWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_pet_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_PET_FEED" />
+                <action android:name="com.mono.asciiwidgets.ACTION_PET_LOVE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pet_info" />
+        </receiver>
+
+        <!-- 36. Cozy Hearth & Ambient Scenes -->
+        <receiver
+            android:name=".HearthWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hearth_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_HEARTH_SCENE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hearth_info" />
+        </receiver>
+
+        <!-- 37. Disk & RAM Storage Gauge -->
+        <receiver
+            android:name=".StorageWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_storage_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_STORAGE_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_storage_info" />
+        </receiver>
+
+        <!-- 38. Live Chrono Stopwatch -->
+        <receiver
+            android:name=".ChronoWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_chrono_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CHRONO_TOGGLE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CHRONO_RESET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_chrono_info" />
         </receiver>
 
     </application>

@@ -179,19 +179,37 @@ public final class AsciiDraw {
         float padX = 16f * s;
         float topY = 21f * s;
 
+        // Crisp accent bar before header tag
+        Paint accP = fillPaint(sf.pal.accent);
+        RectF barR = TL_RECT.get();
+        barR.set(padX, topY - 8.5f * s, padX + 2.6f * s, topY + 0.5f * s);
+        sf.canvas.drawRoundRect(barR, 1.3f * s, 1.3f * s, accP);
+
         Paint lp = pooledMonoPaint(0, 9.5f * s, sf.pal.inkSecondary, true, Paint.Align.LEFT);
         lp.setLetterSpacing(0.08f);
-        sf.canvas.drawText(leftTag, padX, topY, lp);
+        sf.canvas.drawText(leftTag, padX + 6.5f * s, topY, lp);
 
         if (rightTag != null && !rightTag.isEmpty()) {
-            Paint rp = pooledMonoPaint(1, 9.0f * s, sf.pal.inkMuted, false, Paint.Align.RIGHT);
-            rp.setLetterSpacing(0.04f);
-            sf.canvas.drawText(rightTag, sf.w - padX, topY, rp);
+            String cleanRight = rightTag;
+            boolean hadSpin = false;
+            if (cleanRight.endsWith("↻")) {
+                cleanRight = cleanRight.substring(0, cleanRight.length() - 1).trim();
+                hadSpin = true;
+            }
+            if (!cleanRight.isEmpty()) {
+                Paint rp = pooledMonoPaint(1, 9.0f * s, sf.pal.inkMuted, false, Paint.Align.RIGHT);
+                rp.setLetterSpacing(0.04f);
+                float rightX = sf.w - padX - (hadSpin ? 21f * s : 0f);
+                sf.canvas.drawText(cleanRight, rightX, topY, rp);
+            }
         }
 
         float lineY = 27.5f * s;
+        float divW = Math.min(44f * s, (sf.w - padX * 2f) * 0.25f);
+        Paint accLine = strokePaint(sf.pal.hasAccent ? sf.pal.accent : sf.pal.inkMuted, Math.max(1f, 0.9f * s));
+        sf.canvas.drawLine(padX, lineY, padX + divW, lineY, accLine);
         Paint lineP = strokePaint(sf.pal.border, Math.max(1f, 0.8f * s));
-        sf.canvas.drawLine(padX, lineY, sf.w - padX, lineY, lineP);
+        sf.canvas.drawLine(padX + divW, lineY, sf.w - padX, lineY, lineP);
     }
 
     /**
@@ -234,7 +252,7 @@ public final class AsciiDraw {
         Paint p = TL_FILL.get();
         float r = Math.min(segW, height) * 0.28f;
         for (int i = 0; i < segments; i++) {
-            p.setColor(i < active ? pal.inkPrimary : pal.levelColors[0]);
+            p.setColor(i < active ? pal.accent : pal.levelColors[0]);
             float sx = x + i * (segW + gap);
             c.drawRoundRect(sx, y, sx + segW, y + height, r, r, p);
         }

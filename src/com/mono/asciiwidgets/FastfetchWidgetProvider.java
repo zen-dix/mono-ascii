@@ -1,32 +1,49 @@
 package com.mono.asciiwidgets;
 
 import android.app.ActivityManager;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
 import android.os.SystemClock;
+import android.widget.RemoteViews;
+import java.io.File;
 import java.util.Locale;
 
+/**
+ * Full-featured, richly proportioned Fastfetch system identity card.
+ * Scales dynamically to fill 4x2, 4x3, and 2x2 sizes cleanly with 7 distro logos,
+ * real /data storage, RAM, battery temp, uptime, and Fastfetch swatch blocks.
+ */
 public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
 
     public static final String ACTION_CYCLE_DISTRO = "com.mono.asciiwidgets.ACTION_FF_CYCLE_DISTRO";
 
+    public static final String[] DISTRO_NAMES = {
+        "ANDROID", "ARCH", "NIX", "VOID", "GENTOO", "UBUNTU", "DEBIAN"
+    };
+
     @Override protected int getDefaultWidthDp() { return 310; }
-    @Override protected int getDefaultHeightDp() { return 126; }
+    @Override protected int getDefaultHeightDp() { return 156; }
 
     @Override
-    protected void bindCustomViews(Context ctx, android.widget.RemoteViews rv, int appWidgetId, int dpW, int dpH) {
+    protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
         super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
-        android.content.Intent i = new android.content.Intent(ctx, FastfetchWidgetProvider.class);
+        Intent i = new Intent(ctx, FastfetchWidgetProvider.class);
         i.setAction(ACTION_CYCLE_DISTRO);
-        rv.setOnClickPendingIntent(R.id.widget_root, android.app.PendingIntent.getBroadcast(
+        rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(
                 ctx, appWidgetId * 10 + 4, i,
-                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }
 
     @Override
@@ -35,16 +52,16 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         if (ACTION_CYCLE_DISTRO.equals(intent.getAction())) {
             int next = (Prefs.getDistroLogo(context) + 1) % DISTRO_NAMES.length;
             Prefs.setDistroLogo(context, next);
-            android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(context);
-            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, FastfetchWidgetProvider.class));
+            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+            int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FastfetchWidgetProvider.class));
             if (ids != null && ids.length > 0) {
                 updateAsync(context, mgr, ids, false, false);
             }
-            int[] logoIds = mgr.getAppWidgetIds(new android.content.ComponentName(context, DistroLogoWidgetProvider.class));
+            int[] logoIds = mgr.getAppWidgetIds(new ComponentName(context, DistroLogoWidgetProvider.class));
             if (logoIds != null && logoIds.length > 0) {
                 Intent li = new Intent(context, DistroLogoWidgetProvider.class);
-                li.setAction(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                li.putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, logoIds);
+                li.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                li.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, logoIds);
                 context.sendBroadcast(li);
             }
         }
@@ -64,75 +81,126 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         return mfg.isEmpty() ? null : mfg;
     }
 
-    public static final String[] DISTRO_NAMES = {
-        "ANDROID", "ARCH", "NIX", "VOID", "GENTOO"
-    };
-
-    public static String[] getMiniLogoFor(int idx) {
+    public static String[] getLogoFor(int idx) {
         switch (Math.abs(idx) % DISTRO_NAMES.length) {
-            case 1: // ARCH (exact 10 cols x 5 rows, clean symmetric A)
+            case 1: // ARCH
                 return new String[] {
-                    "    /\\    ",
-                    "   /  \\   ",
-                    "  / /\\ \\  ",
-                    " / /  \\ \\ ",
-                    "/_/    \\_\\"
+                    "      /\\      ",
+                    "     /  \\     ",
+                    "    /\\   \\    ",
+                    "   /      \\   ",
+                    "  /   ,,   \\  ",
+                    " /   |  |  -\\ ",
+                    "/_-''    ''-_\\"
                 };
-            case 2: // NIX (exact 9 cols x 5 rows)
+            case 2: // NIX
                 return new String[] {
-                    " \\\\   // ",
-                    "==\\\\ //==",
-                    "  // \\\\  ",
-                    "==// \\\\==",
-                    " //   \\\\ "
+                    "  \\\\  \\\\ //  ",
+                    " ==\\\\__\\/    ",
+                    "   //    \\\\  ",
+                    " ==/      \\==",
+                    "   \\\\    //  ",
+                    "    /\\\\__\\\\==",
+                    "   // \\\\  \\\\ "
                 };
-            case 3: // VOID (exact 9 cols x 5 rows)
+            case 3: // VOID
                 return new String[] {
-                    "  _____  ",
-                    " / ___ \\ ",
-                    "| | O | |",
-                    " \\ \\___/ ",
-                    "  \\____/ "
+                    "   _______   ",
+                    " /  _____ \\  ",
+                    "/ /  ___ \\ \\ ",
+                    "| | /   \\| | ",
+                    "| |\\ \\___/ | ",
+                    " \\ \\_____ /  ",
+                    "  \\_______/  "
                 };
-            case 4: // GENTOO (exact 9 cols x 5 rows)
+            case 4: // GENTOO
                 return new String[] {
-                    "  .vir.  ",
-                    " d$$$$$b ",
-                    "d$$` `*$$",
-                    "`$$b,d$$P",
-                    " `Y$$$P' "
+                    "   .vir.    ",
+                    "  d$$$$$b   ",
+                    " d$$$`*$$b  ",
+                    " $$$   `$$  ",
+                    " $$$   $$$  ",
+                    " `$$b ,$$P  ",
+                    "  `Y$$$$P'  "
                 };
-            default: // ANDROID (exact 8 cols x 5 rows)
+            case 5: // UBUNTU
                 return new String[] {
-                    " \\    / ",
-                    ".------.",
-                    "| o  o |",
-                    "|======|",
-                    " \\____/ "
+                    "    .(o).    ",
+                    "  .'  _  '.  ",
+                    " (o) ( )  (o)",
+                    " |   (_)    |",
+                    " (o)  _   (o)",
+                    "  '.     .'  ",
+                    "    '(o)'    "
+                };
+            case 6: // DEBIAN
+                return new String[] {
+                    "   ,g$$$P.   ",
+                    " ,$$P'  `$.  ",
+                    " $$'  ,d$.   ",
+                    " $$.  `Y'    ",
+                    " `$$b        ",
+                    "  `Y$$b.     ",
+                    "    `'Y$$.   "
+                };
+            default: // ANDROID
+                return new String[] {
+                    "  \\      /  ",
+                    " .--------. ",
+                    "/  o    o  \\",
+                    "|==========|",
+                    "|  MONO//  |",
+                    "|  ANDROID |",
+                    " \\________/ "
                 };
         }
     }
 
+    public static int primaryColorFor(int distro) {
+        switch (Math.abs(distro) % DISTRO_NAMES.length) {
+            case 1: return 0xFF1793D1; // Arch Cyan
+            case 2: return 0xFF7EBAE4; // NixOS Light Blue
+            case 3: return 0xFF478061; // Void Green
+            case 4: return 0xFF9B7EDE; // Gentoo Purple
+            case 5: return 0xFFE95420; // Ubuntu Orange
+            case 6: return 0xFFD70A53; // Debian Red
+            default: return 0xFF3DDC84; // Android Green
+        }
+    }
+
+    public static int secondaryColorFor(int distro) {
+        switch (Math.abs(distro) % DISTRO_NAMES.length) {
+            case 1: return 0xFF0E6BA8;
+            case 2: return 0xFF5277C3;
+            case 3: return 0xFFABC2AB;
+            case 4: return 0xFFD4C5F9;
+            case 5: return 0xFFF4814A;
+            case 6: return 0xFFF472B6;
+            default: return 0xFF2BB673;
+        }
+    }
+
     public static Bitmap render(Context ctx, int dpW, int dpH) {
-        AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
+        AsciiDraw.Surface sf = AsciiDraw.createCapped(ctx, dpW, dpH, 460_000L);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
         float padX = 16f * s;
 
+        String handle = Prefs.getFastfetchHost(ctx);
         String model = Build.MODEL != null ? Build.MODEL.replace(" ", "") : "android";
-        String userHost = "zen@" + AsciiDraw.ellipsize(model.toLowerCase(Locale.US), 10);
+        String userHost = handle + "@" + AsciiDraw.ellipsize(model.toLowerCase(Locale.US), 11);
 
         String oem = getOemTag();
-        String osStr = "Android " + Build.VERSION.RELEASE + (oem != null ? " · " + oem : "");
-        String kerStr = AsciiDraw.ellipsize(System.getProperty("os.version", "6.x"), 14);
+        String osStr = "Android " + Build.VERSION.RELEASE + (oem != null ? " (" + oem + ")" : "");
+        String kerStr = AsciiDraw.ellipsize(System.getProperty("os.version", "6.x"), 17);
 
         String soc = Build.HARDWARE;
         if (Build.VERSION.SDK_INT >= 31 && Build.SOC_MODEL != null && !Build.SOC_MODEL.isEmpty()
                 && !"unknown".equalsIgnoreCase(Build.SOC_MODEL)) {
             soc = Build.SOC_MODEL;
         }
-        String cpuStr = Runtime.getRuntime().availableProcessors() + "c · " + AsciiDraw.ellipsize(soc, 11);
+        String cpuStr = Runtime.getRuntime().availableProcessors() + "x " + AsciiDraw.ellipsize(soc, 13);
 
         String memStr = "--";
         try {
@@ -142,55 +210,101 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
                 am.getMemoryInfo(mi);
                 double tot = mi.totalMem / (1024.0 * 1024.0 * 1024.0);
                 double used = (mi.totalMem - mi.availMem) / (1024.0 * 1024.0 * 1024.0);
-                memStr = String.format(Locale.US, "%.1f / %.0fG", used, tot);
+                int mp = (int) Math.round(used * 100.0 / Math.max(0.1, tot));
+                memStr = String.format(Locale.US, "%.1f/%.0fG (%d%%)", used, tot, mp);
             }
         } catch (Throwable ignored) {}
 
+        String diskStr = "--";
+        try {
+            File path = Environment.getDataDirectory();
+            StatFs stat = new StatFs(path.getPath());
+            double totG = stat.getTotalBytes() / (1024.0 * 1024.0 * 1024.0);
+            double availG = stat.getAvailableBytes() / (1024.0 * 1024.0 * 1024.0);
+            double usedG = Math.max(0.0, totG - availG);
+            int dpct = (int) Math.round(usedG * 100.0 / Math.max(1.0, totG));
+            diskStr = String.format(Locale.US, "%.0f/%.0fG (%d%%)", usedG, totG, dpct);
+        } catch (Throwable ignored) {}
+
         int pct = 80;
+        float tempC = 32f;
         try {
             Intent bat = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (bat != null) {
                 int r = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
                 int sc = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
                 if (r >= 0 && sc > 0) pct = Math.round(r * 100f / sc);
+                int t = bat.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 320);
+                if (t > 0) tempC = t / 10f;
             }
         } catch (Throwable ignored) {}
 
         long upM = SystemClock.elapsedRealtime() / 60000L;
-        String batUpStr = pct + "% · " + (upM / 60L) + "h " + (upM % 60L) + "m";
+        String batUpStr = String.format(Locale.US, "%d%% · %.0f°C · %dh%02dm", pct, tempC, upM / 60L, upM % 60L);
+
+        int distro = Math.abs(Prefs.getDistroLogo(ctx)) % DISTRO_NAMES.length;
+        String[] logo = getLogoFor(distro);
+
+        int keyTint = pal.hasAccent ? pal.accent : (Prefs.isDistroColor(ctx) ? primaryColorFor(distro) : pal.inkMuted);
+        int logoTopCol = pal.hasAccent ? pal.accent : (Prefs.isDistroColor(ctx) ? primaryColorFor(distro) : pal.inkPrimary);
+        int logoBotCol = pal.hasAccent ? pal.inkPrimary : (Prefs.isDistroColor(ctx) ? secondaryColorFor(distro) : pal.inkSecondary);
 
         String[][] rows = {
             { "os ", osStr },
             { "ker", kerStr },
             { "cpu", cpuStr },
             { "mem", memStr },
+            { "dsk", diskStr },
             { "bat", batUpStr }
         };
 
         boolean wide = dpW >= 200;
         if (wide) {
-            String[] logo = getMiniLogoFor(Prefs.getDistroLogo(ctx));
             int logoCols = logo[0].length();
-            float logoFont = (dpW < 250 ? 6.4f : 7.2f) * s;
+            float maxLogoW = sf.w * 0.34f - padX;
+            float maxLogoH = sf.h - 32f * s;
+            float logoFont = Math.max(7.2f * s, Math.min(11.6f * s,
+                    Math.min(maxLogoW / (logoCols * 0.62f), maxLogoH / (logo.length * 1.24f))));
             float logoCell = logoFont * 0.62f;
-            float logoLine = logoFont * 1.25f;
-            float logoH = logo.length * logoLine;
-            float logoTop = (sf.h - logoH) * 0.5f + logoLine * 0.65f;
-            AsciiDraw.drawAsciiBlock(c, logo, padX, logoTop, logoFont, logoLine, logoCell, pal.inkPrimary, true);
+            float logoLine = logoFont * 1.24f;
+            float logoBlockH = logo.length * logoLine;
+            float logoBlockW = logoCols * logoCell;
+            float logoX = padX + (maxLogoW - logoBlockW) * 0.35f;
+            float logoTop = (sf.h - logoBlockH) * 0.5f + logoLine * 0.72f;
 
-            float specX = padX + logoCols * logoCell + 16f * s;
-            float topY = 21f * s;
-            Paint hostP = AsciiDraw.monoPaint(9.0f * s, pal.inkPrimary, true);
+            for (int r = 0; r < logo.length; r++) {
+                int col = (r >= logo.length / 2) ? logoBotCol : logoTopCol;
+                AsciiDraw.drawAsciiBlock(c, new String[] { logo[r] }, logoX, logoTop + r * logoLine,
+                        logoFont, logoLine, logoCell, col, true);
+            }
+
+            // Distro label subtle badge centered under logo
+            Paint dLbl = AsciiDraw.pooledMonoPaint(2, 7.2f * s, pal.inkMuted, true, Paint.Align.CENTER);
+            c.drawText(DISTRO_NAMES[distro], logoX + logoBlockW * 0.5f, Math.min(sf.h - 10f * s, logoTop + logoBlockH + 2f * s), dLbl);
+
+            // Subtle vertical separator
+            float divX = padX + maxLogoW + 8f * s;
+            c.drawLine(divX, 16f * s, divX, sf.h - 16f * s, AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.8f * s)));
+
+            float specX = divX + 14f * s;
+            float topY = 25f * s;
+            float hostFont = Math.max(9.8f * s, Math.min(12.2f * s, sf.h * 0.085f));
+            Paint hostP = AsciiDraw.pooledMonoPaint(0, hostFont, keyTint, true, Paint.Align.LEFT);
             c.drawText(userHost, specX, topY, hostP);
 
-            float rowTop = 36f * s;
-            float rowAvail = Math.max(46f * s, sf.h - rowTop - 20f * s);
+            // Dashed underline under user@host
+            float sepY = topY + 6f * s;
+            c.drawLine(specX, sepY, sf.w - padX - 20f * s, sepY, AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.8f * s)));
+
+            float rowTop = sepY + 14f * s;
+            float footZone = 22f * s;
+            float rowAvail = Math.max(54f * s, sf.h - rowTop - footZone);
             float step = rowAvail / rows.length;
-            float fSize = (dpW < 250 ? 7.4f : 7.9f) * s;
-            Paint kP = AsciiDraw.monoPaint(fSize, pal.inkMuted, true);
-            Paint vP = AsciiDraw.monoPaint(fSize, pal.inkSecondary, false);
-            float valX = specX + 25f * s;
-            int maxChars = Math.max(10, (int) ((sf.w - padX - valX) / (fSize * 0.6f)));
+            float fSize = Math.max(8.2f * s, Math.min(10.2f * s, step * 0.72f));
+            Paint kP = AsciiDraw.pooledMonoPaint(1, fSize, keyTint, true, Paint.Align.LEFT);
+            Paint vP = AsciiDraw.pooledMonoPaint(2, fSize, pal.inkPrimary, false, Paint.Align.LEFT);
+            float valX = specX + fSize * 2.7f;
+            int maxChars = Math.max(12, (int) ((sf.w - padX - valX) / (fSize * 0.60f)));
 
             for (int i = 0; i < rows.length; i++) {
                 float y = rowTop + i * step;
@@ -198,33 +312,54 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
                 c.drawText(AsciiDraw.ellipsize(rows[i][1], maxChars), valX, y, vP);
             }
 
-            float dotY = sf.h - 11f * s;
-            Paint swP = new Paint(Paint.ANTI_ALIAS_FLAG);
-            for (int i = 0; i < 5; i++) {
-                swP.setColor(pal.levelColors[i]);
-                c.drawCircle(specX + 3f * s + i * 11f * s, dotY, 2.6f * s, swP);
+            // Crisp classic Fastfetch color swatch strip
+            float swY = sf.h - 14f * s;
+            float swW = 13f * s;
+            float swH = 5.5f * s;
+            float swGap = 3f * s;
+            Paint swP = AsciiDraw.fillPaint(pal.inkPrimary);
+            RectF swR = new RectF();
+            int[] swCols = {
+                pal.levelColors[1], pal.levelColors[2], pal.levelColors[3],
+                pal.levelColors[4], primaryColorFor(distro), secondaryColorFor(distro)
+            };
+            for (int i = 0; i < swCols.length; i++) {
+                swP.setColor(swCols[i]);
+                float bx = specX + i * (swW + swGap);
+                swR.set(bx, swY, bx + swW, swY + swH);
+                c.drawRoundRect(swR, 2f * s, 2f * s, swP);
             }
         } else {
-            Paint hostP = AsciiDraw.monoPaint(8.6f * s, pal.inkPrimary, true);
-            c.drawText(userHost, padX, 20f * s, hostP);
+            // 2x2 generous layout
+            Paint hostP = AsciiDraw.pooledMonoPaint(0, 9.6f * s, keyTint, true, Paint.Align.LEFT);
+            c.drawText(AsciiDraw.ellipsize(userHost, 16), padX, 21f * s, hostP);
+            c.drawLine(padX, 26.5f * s, sf.w - padX, 26.5f * s, AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.8f * s)));
 
-            float rowTop = 34f * s;
-            float rowAvail = Math.max(42f * s, sf.h - rowTop - 16f * s);
+            float rowTop = 41f * s;
+            float rowAvail = Math.max(54f * s, sf.h - rowTop - 22f * s);
             float step = rowAvail / rows.length;
-            float fSize = 7.4f * s;
-            Paint kP = AsciiDraw.monoPaint(fSize, pal.inkMuted, true);
-            Paint vP = AsciiDraw.monoPaint(fSize, pal.inkSecondary, false);
+            float fSize = Math.max(7.6f * s, Math.min(9.2f * s, step * 0.72f));
+            Paint kP = AsciiDraw.pooledMonoPaint(1, fSize, keyTint, true, Paint.Align.LEFT);
+            Paint vP = AsciiDraw.pooledMonoPaint(2, fSize, pal.inkPrimary, false, Paint.Align.LEFT);
+            float valX = padX + fSize * 2.65f;
+            int maxChars = Math.max(10, (int) ((sf.w - padX - valX) / (fSize * 0.60f)));
+
             for (int i = 0; i < rows.length; i++) {
                 float y = rowTop + i * step;
                 c.drawText(rows[i][0], padX, y, kP);
-                c.drawText(AsciiDraw.ellipsize(rows[i][1], 14), padX + 24f * s, y, vP);
+                c.drawText(AsciiDraw.ellipsize(rows[i][1], maxChars), valX, y, vP);
             }
 
-            float dotY = sf.h - 9f * s;
-            Paint swP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float swY = sf.h - 13f * s;
+            float swW = 12f * s;
+            float swH = 5f * s;
+            Paint swP = AsciiDraw.fillPaint(pal.inkPrimary);
+            RectF swR = new RectF();
             for (int i = 0; i < 5; i++) {
                 swP.setColor(pal.levelColors[i]);
-                c.drawCircle(padX + 2.5f * s + i * 10f * s, dotY, 2.3f * s, swP);
+                float bx = padX + i * (swW + 3f * s);
+                swR.set(bx, swY, bx + swW, swY + swH);
+                c.drawRoundRect(swR, 2f * s, 2f * s, swP);
             }
         }
         return sf.bitmap;

@@ -43,12 +43,13 @@ public final class GithubRenderer {
         float padX = 12f * s;
 
         String shortUser = "@" + AsciiDraw.ellipsize(data.username, 8);
-        Paint hp = AsciiDraw.monoPaint(8.8f * s, pal.inkSecondary, true);
+        Paint hp = AsciiDraw.monoPaint(8.8f * s, pal.hasAccent ? pal.accent : pal.inkSecondary, true);
         c.drawText("GH//" + shortUser, padX, 16f * s, hp);
 
         Paint rp = AsciiDraw.monoPaint(8.3f * s, pal.inkMuted, false);
         rp.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(data.total + "·" + data.currentStreak + "d " + syncHint, sf.w - padX, 16f * s, rp);
+        String compactStats = data.total + "·" + data.currentStreak + "d" + (data.isDemo ? " DEMO" : "");
+        c.drawText(compactStats, sf.w - padX - 20f * s, 16f * s, rp);
 
         // Compute how many weeks fit cleanly across width
         float gridTop = 21f * s;

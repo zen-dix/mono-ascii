@@ -40,6 +40,8 @@
                 android:singleLine="true"
                 android:textSize="9.5sp"
                 android:typeface="monospace" />
+
+            <include layout="@layout/include_micro_anim_inline" />
         </LinearLayout>
 
         <TextView

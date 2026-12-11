@@ -50,4 +50,6 @@
         android:layout_gravity="top|end"
         android:background="@android:color/transparent" />
 
+    <include layout="@layout/include_micro_anim" />
+
 </FrameLayout>

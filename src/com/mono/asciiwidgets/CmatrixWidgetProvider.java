@@ -198,8 +198,8 @@ public class CmatrixWidgetProvider extends BaseAsciiWidgetProvider {
 
         if (mode == 1) { // MONO
             headColor = pal.inkPrimary;
-            brightColor = pal.inkSecondary;
-            midColor = pal.inkMuted;
+            brightColor = pal.hasAccent ? pal.accent : pal.inkSecondary;
+            midColor = pal.hasAccent ? pal.accentSoft : pal.inkMuted;
             tailColor = pal.levelColors[1];
         } else if (mode == 2) { // CYAN
             headColor = pal.isLight ? 0xFF083344 : 0xFFECFEFF;

@@ -32,7 +32,7 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
 
         ThemePalette pal = ThemePalette.resolve(ctx);
         rv.setTextColor(R.id.clock_time, pal.inkPrimary);
-        rv.setTextColor(R.id.clock_date, pal.inkSecondary);
+        rv.setTextColor(R.id.clock_date, pal.hasAccent ? pal.accent : pal.inkSecondary);
 
         boolean use24 = Prefs.isClock24h(ctx);
         String fmt = use24 ? "HH:mm" : "hh:mm";

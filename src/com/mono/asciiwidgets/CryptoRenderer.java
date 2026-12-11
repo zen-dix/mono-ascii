@@ -32,13 +32,13 @@ public final class CryptoRenderer {
         float s = sf.s;
         float padX = 12f * s;
 
-        Paint topP = AsciiDraw.pooledMonoPaint(0, 8.6f * s, pal.inkSecondary, true, Paint.Align.LEFT);
+        Paint topP = AsciiDraw.pooledMonoPaint(0, 8.6f * s, pal.hasAccent ? pal.accent : pal.inkSecondary, true, Paint.Align.LEFT);
         c.drawText(q.symbol + (demo ? " · DEMO" : ""), padX, 16f * s, topP);
 
-        String chgStr = formatPct(q.change24h) + " ↻";
-        Paint chgP = AsciiDraw.pooledMonoPaint(1, 8.4f * s, q.change24h >= 0 ? pal.inkPrimary : pal.inkMuted,
+        String chgStr = formatPct(q.change24h);
+        Paint chgP = AsciiDraw.pooledMonoPaint(1, 8.4f * s, q.change24h >= 0 ? pal.accent : pal.inkMuted,
                 q.change24h >= 0, Paint.Align.RIGHT);
-        c.drawText(chgStr, sf.w - padX, 16f * s, chgP);
+        c.drawText(chgStr, sf.w - padX - 18f * s, 16f * s, chgP);
 
         float priceSize = sf.w < 190 * s ? 17.5f * s : 20.5f * s;
         Paint priceP = AsciiDraw.pooledMonoPaint(2, priceSize, pal.inkPrimary, true, Paint.Align.LEFT);
@@ -62,7 +62,7 @@ public final class CryptoRenderer {
         c.drawText(formatPrice(q), padX, 58f * s, priceP);
 
         String chgBadge = (q.change24h >= 0 ? "▲ " : "▼ ") + formatPct(q.change24h) + " (24H)";
-        Paint chgP = AsciiDraw.pooledMonoPaint(1, 9.2f * s, q.change24h >= 0 ? pal.inkPrimary : pal.inkSecondary,
+        Paint chgP = AsciiDraw.pooledMonoPaint(1, 9.2f * s, q.change24h >= 0 ? pal.accent : pal.inkSecondary,
                 true, Paint.Align.LEFT);
         c.drawText(chgBadge, padX, 74f * s, chgP);
 

@@ -193,8 +193,8 @@ public class BlackHoleWidgetProvider extends BaseAsciiWidgetProvider {
             coolColor = pal.isLight ? 0xFF4338CA : 0xFF4F46E5;
         } else { // SINGULARITY MONO
             hotColor = pal.inkPrimary;
-            warmColor = pal.inkSecondary;
-            midColor = pal.inkMuted;
+            warmColor = pal.hasAccent ? pal.accent : pal.inkSecondary;
+            midColor = pal.hasAccent ? pal.accentSoft : pal.inkMuted;
             coolColor = pal.levelColors[1];
         }
 

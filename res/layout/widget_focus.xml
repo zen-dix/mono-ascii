@@ -43,4 +43,6 @@
             android:background="@android:color/transparent" />
     </LinearLayout>
 
+    <include layout="@layout/include_micro_anim" />
+
 </FrameLayout>

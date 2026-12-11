@@ -23,4 +23,6 @@
         android:layout_height="40dp"
         android:layout_gravity="top|end" />
 
+    <include layout="@layout/include_micro_anim" />
+
 </FrameLayout>

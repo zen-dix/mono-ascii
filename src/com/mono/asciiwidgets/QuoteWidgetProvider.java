@@ -50,16 +50,17 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_quote);
             rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
             rv.setTextViewText(R.id.quote_title, "QUOTE // #" + (idx + 1));
-            rv.setTextColor(R.id.quote_title, pal.inkSecondary);
-            rv.setTextViewText(R.id.quote_refresh, "↻");
-            rv.setTextColor(R.id.quote_refresh, pal.inkMuted);
+            rv.setTextColor(R.id.quote_title, pal.hasAccent ? pal.accent : pal.inkSecondary);
+            rv.setTextViewText(R.id.quote_refresh, "");
+            rv.setViewVisibility(R.id.quote_refresh, android.view.View.GONE);
             rv.setInt(R.id.quote_divider, "setBackgroundColor", pal.border);
             rv.setTextViewText(R.id.quote_body, quote);
             rv.setTextColor(R.id.quote_body, pal.inkPrimary);
             rv.setTextViewText(R.id.quote_author, author);
             rv.setTextColor(R.id.quote_author, pal.inkSecondary);
             rv.setTextViewText(R.id.quote_next, "[NEXT →]");
-            rv.setTextColor(R.id.quote_next, pal.inkMuted);
+            rv.setTextColor(R.id.quote_next, pal.hasAccent ? pal.accent : pal.inkMuted);
+            MicroAnim.bind(ctx, rv, QuoteWidgetProvider.class, pal);
             bindCustomViews(ctx, rv, id, dp[0], dp[1]);
             mgr.updateAppWidget(id, rv);
         }

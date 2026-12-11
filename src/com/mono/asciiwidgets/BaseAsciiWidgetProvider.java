@@ -124,12 +124,14 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
     }
 
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
+        ThemePalette pal = ThemePalette.resolve(ctx);
         for (int id : ids) {
             int[] dp = resolveDpSize(mgr, id);
             Bitmap bmp = renderWidget(ctx, dp[0], dp[1]);
             AsciiDraw.applyScanlines(ctx, bmp);
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), getLayoutId());
             rv.setImageViewBitmap(R.id.widget_canvas, bmp);
+            MicroAnim.bind(ctx, rv, getClass(), pal);
             bindCustomViews(ctx, rv, id, dp[0], dp[1]);
             mgr.updateAppWidget(id, rv);
         }

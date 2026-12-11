@@ -239,20 +239,20 @@ public class LightningWidgetProvider extends BaseAsciiWidgetProvider {
         }
 
         // Sharp crisp secondary lightning arc (thin hairline, zero blurry wide stroke!)
-        Paint arcP = AsciiDraw.strokePaint(pal.inkMuted, Math.max(1f, 0.9f * s));
+        Paint arcP = AsciiDraw.strokePaint(pal.hasAccent ? pal.accentSoft : pal.inkMuted, Math.max(1f, 0.9f * s));
         arcP.setStrokeJoin(Paint.Join.MITER);
         arcP.setStrokeCap(Paint.Cap.SQUARE);
         c.drawPath(sharpArc, arcP);
 
         // Razor-sharp bright primary lightning bolt
-        Paint coreP = AsciiDraw.strokePaint(pal.inkPrimary, Math.max(1.4f, 1.45f * s));
+        Paint coreP = AsciiDraw.strokePaint(pal.accent, Math.max(1.4f, 1.45f * s));
         coreP.setStrokeJoin(Paint.Join.MITER);
         coreP.setStrokeCap(Paint.Cap.SQUARE);
         c.drawPath(mainBolt, coreP);
 
         // Crisp angular lightning forks & ASCII sparks
         Paint forkP = AsciiDraw.strokePaint(pal.inkSecondary, Math.max(1f, 0.95f * s));
-        Paint sparkP = AsciiDraw.pooledMonoPaint(2, 7.8f * s, pal.inkPrimary, true, Paint.Align.CENTER);
+        Paint sparkP = AsciiDraw.pooledMonoPaint(2, 7.8f * s, pal.accent, true, Paint.Align.CENTER);
         final String sparks = "*+^x~";
         for (int b = 0; b < 4; b++) {
             int bi = Math.max(2, Math.min(n - 3, ((b * 10 + seed * 5) % (n - 4)) + 2));

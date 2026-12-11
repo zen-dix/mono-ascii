@@ -26,7 +26,9 @@ public final class ScreenStateMonitor {
         Ascii3dWidgetProvider.class,
         AsciiEyeWidgetProvider.class,
         CmatrixWidgetProvider.class,
-        BlackHoleWidgetProvider.class
+        BlackHoleWidgetProvider.class,
+        PetWidgetProvider.class,
+        HearthWidgetProvider.class
     };
 
     private static final int[] ANIM_LAYOUTS = {
@@ -36,7 +38,53 @@ public final class ScreenStateMonitor {
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
+        R.layout.widget_anim12_fast,
+        R.layout.widget_pet,
         R.layout.widget_anim12_fast
+    };
+
+    private static final Class<?>[] MICRO_PROVIDERS = {
+        GithubCompactWidgetProvider.class,
+        GithubMediumWidgetProvider.class,
+        GithubLargeWidgetProvider.class,
+        WeatherMiniWidgetProvider.class,
+        WeatherWidgetProvider.class,
+        ClockWidgetProvider.class,
+        WorldClockWidgetProvider.class,
+        SystemWidgetProvider.class,
+        FastfetchWidgetProvider.class,
+        DistroLogoWidgetProvider.class,
+        FocusWidgetProvider.class,
+        HabitWidgetProvider.class,
+        CalendarWidgetProvider.class,
+        YearDotsWidgetProvider.class,
+        AstroWidgetProvider.class,
+        NoteWidgetProvider.class,
+        CounterWidgetProvider.class,
+        QuoteWidgetProvider.class,
+        BtopWidgetProvider.class,
+        NetstatWidgetProvider.class,
+        ToggleWidgetProvider.class,
+        LifeWidgetProvider.class,
+        RngWidgetProvider.class,
+        CryptoCompactWidgetProvider.class,
+        CryptoWidgetProvider.class,
+        StorageWidgetProvider.class,
+        ChronoWidgetProvider.class
+    };
+
+    private static final int[] MICRO_LAYOUTS = {
+        R.layout.widget_canvas, R.layout.widget_canvas, R.layout.widget_canvas,
+        R.layout.widget_canvas, R.layout.widget_canvas,
+        R.layout.widget_clock, R.layout.widget_canvas,
+        R.layout.widget_canvas, R.layout.widget_canvas, R.layout.widget_canvas,
+        R.layout.widget_focus, R.layout.widget_habit,
+        R.layout.widget_canvas, R.layout.widget_canvas, R.layout.widget_canvas,
+        R.layout.widget_note, R.layout.widget_counter, R.layout.widget_quote,
+        R.layout.widget_canvas, R.layout.widget_netstat, R.layout.widget_toggle,
+        R.layout.widget_life, R.layout.widget_rng,
+        R.layout.widget_canvas, R.layout.widget_canvas,
+        R.layout.widget_canvas, R.layout.widget_chrono
     };
 
     public static boolean isAwakeAndUnlocked(Context ctx) {
@@ -123,5 +171,20 @@ public final class ScreenStateMonitor {
                 }
             }
         } catch (Throwable ignored) {}
+
+        // Universal corner micro-animations across all remaining widgets
+        boolean microOn = active && Prefs.isMicroAnimEnabled(ctx);
+        for (int i = 0; i < MICRO_PROVIDERS.length; i++) {
+            try {
+                int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, MICRO_PROVIDERS[i]));
+                if (ids == null || ids.length == 0) continue;
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), MICRO_LAYOUTS[i]);
+                rv.setViewVisibility(R.id.micro_flipper, microOn ? View.VISIBLE : View.GONE);
+                rv.setViewVisibility(R.id.micro_idle, microOn ? View.GONE : View.VISIBLE);
+                for (int id : ids) {
+                    mgr.partiallyUpdateAppWidget(id, rv);
+                }
+            } catch (Throwable ignored) {}
+        }
     }
 }
