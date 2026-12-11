@@ -10,12 +10,11 @@
 
 ![Vibecoded](https://img.shields.io/badge/100%25-Vibecoded-09090B?style=flat-square)
 ![Platform](https://img.shields.io/badge/Android-8.0%2B%20(All%20ROMs)-18181B?style=flat-square)
-![Widgets](https://img.shields.io/badge/Widgets-23-27272A?style=flat-square)
-![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only-09090B?style=flat-square)
+![Widgets](https://img.shields.io/badge/Widgets-27-27272A?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-09090B?style=flat-square)
 
-**Modern monochrome ASCII widgets for Android** (OneUI, HyperOS/MIUI, ColorOS, Pixel, AOSP).  
-Pure **vibecode** experiment — built directly on-device with zero external libraries, zero Gradle bloat, and **only `INTERNET` + `ACCESS_NETWORK_STATE` permissions**.
+**Modern monochrome & ASCII widgets for Android** (OneUI, HyperOS/MIUI, ColorOS, Pixel, AOSP).  
+Pure **vibecode** experiment — built directly on-device with zero external libraries or Gradle bloat (`aapt2` + `javac` + `d8` + `apksigner`).
 
 ---
 
@@ -31,11 +30,15 @@ Pure **vibecode** experiment — built directly on-device with zero external lib
 
 ---
 
-## Widgets (23)
+## Widgets (27)
 
+- **Meme Cats** (`2×2`, animated) — spinning/vibing ASCII meme cats (`OIIA`, `Maxwell`, `Pop Cat`, `Bongo Cat`, tap to switch)
 - **Btop / Htop Monitor** (`4×2`, `2×2`) — per-core CPU bars, RAM, battery temp & live `RX/TX` KB/s sparklines
-- **Mini Fastfetch** (`4×2`, `2×2`) — compact minimalist layout with small ASCII logos (`Android`, `Arch`, `Nix`, `Void`, `Gentoo`)
-- **Cava Bars** (`4×2`, `2×1`) — pure Linux-style bars (~22 FPS real `Visualizer` FFT reacting to playing audio, instant stop on pause)
+- **Mini Fastfetch** (`4×2`, `2×2`) — minimalist layout with compact ASCII logos (`Android`, `Arch`, `Nix`, `Void`, `Gentoo`)
+- **Distro Logo** (`2×2`, resizable) — standalone Linux/OS ASCII logo with tap-to-toggle **fastfetch colors / monochrome**
+- **Cava Bars** (`4×2`, `2×1`, resizable) — crisp native-DPI Linux-style audio bars scaling with width (~22 FPS FFT, instant stop on pause)
+- **ASCII Bonsai** (`2×2`, animated) — `cbonsai`-style animated bonsai tree with swaying leaves & blossoms
+- **Anime Dance** (`2×2`, animated) — dancing ASCII anime girl & neko cat (tap to swap)
 - **Netstat & Ping** (`4×2`, `2×2`) — local IPv4, network type, VPN/proxy status & tap-to-ping `1.1.1.1`
 - **Action Toggle** (`2×2`) — `[ON/OFF]` switch for Torch, Wi-Fi Panel or launching Termux
 - **Game of Life** (`2×2`) & **Entropy RNG** (`2×2`) — interactive Conway automaton (`[STEP] [SEED]`) & `D20 / COIN / HEX32`
@@ -51,13 +54,13 @@ Pure **vibecode** experiment — built directly on-device with zero external lib
 
 - **Themes:** `AUTO` (Dark/Light) · `OLED` · `PAPER` · `GLASS`
 - **ASCII Scales:** `░▒▓█` · `.:+*#` · `·∘○●` · **CRT Scanlines FX:** `ON / OFF`
-- **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases and downloads new APKs via system `DownloadManager`.
+- **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases, downloads the APK in-app with live `%` progress, and automatically opens the Android package installer prompt.
 
 ---
 
 ## Install / Build
 
-- **Install:** grab `mono-ascii-widgets-v1.5.apk` from [Releases](https://github.com/zen-dix/mono-ascii/releases) (`Android 8.0+`, `API 26–35`).
+- **Install:** grab `mono-ascii-widgets-v1.7.apk` from [Releases](https://github.com/zen-dix/mono-ascii/releases) (`Android 8.0+`, `API 26–35`).
 - **Build:**
   ```bash
   bash build.sh

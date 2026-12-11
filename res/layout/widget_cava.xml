@@ -19,7 +19,7 @@
         android:scaleType="fitXY"
         android:visibility="visible" />
 
-    <!-- High-FPS live FFT layer driven by CavaService -->
+    <!-- High-DPI ~22 FPS live FFT layer driven by CavaService -->
     <ImageView
         android:id="@+id/cava_live"
         android:layout_width="match_parent"
@@ -27,13 +27,13 @@
         android:scaleType="fitXY"
         android:visibility="gone" />
 
-    <!-- 20-FPS fallback ViewFlipper when Visualizer permission is not granted yet -->
+    <!-- 16-FPS crisp 10-frame ViewFlipper fallback when FFT permission is not granted yet -->
     <ViewFlipper
         android:id="@+id/cava_flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:autoStart="true"
-        android:flipInterval="50"
+        android:flipInterval="60"
         android:visibility="gone">
 
         <ImageView android:id="@+id/cava_f0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
@@ -46,12 +46,6 @@
         <ImageView android:id="@+id/cava_f7" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
         <ImageView android:id="@+id/cava_f8" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
         <ImageView android:id="@+id/cava_f9" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/cava_f10" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/cava_f11" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/cava_f12" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/cava_f13" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/cava_f14" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
-        <ImageView android:id="@+id/cava_f15" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
     </ViewFlipper>
 
 </FrameLayout>

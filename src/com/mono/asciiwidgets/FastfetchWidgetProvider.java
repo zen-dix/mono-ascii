@@ -35,48 +35,47 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         "ANDROID", "ARCH", "NIX", "VOID", "GENTOO"
     };
 
-    private static String[] getMiniLogoFor(int idx) {
+    public static String[] getMiniLogoFor(int idx) {
         switch (Math.abs(idx) % DISTRO_NAMES.length) {
-            case 1: // ARCH
+            case 1: // ARCH (exact 10 cols x 5 rows, clean symmetric A)
                 return new String[] {
-                    "   /\\   ",
-                    "  /  \\  ",
-                    " /\\   \\ ",
-                    "/  ,,  \\",
-                    "/_'  '_\\"
+                    "    /\\    ",
+                    "   /  \\   ",
+                    "  / /\\ \\  ",
+                    " / /  \\ \\ ",
+                    "/_/    \\_\\"
                 };
-            case 2: // NIX
+            case 2: // NIX (exact 9 cols x 5 rows)
                 return new String[] {
-                    " \\\\ // ",
-                    "==\\\\/==",
-                    " //\\\\  ",
-                    "==/\\\\==",
-                    " // \\\\ "
+                    " \\\\   // ",
+                    "==\\\\ //==",
+                    "  // \\\\  ",
+                    "==// \\\\==",
+                    " //   \\\\ "
                 };
-            case 3: // VOID
+            case 3: // VOID (exact 9 cols x 5 rows)
                 return new String[] {
-                    " _____ ",
-                    "/ ___ \\",
-                    "||/ \\||",
-                    "| \\__/|",
-                    " \\___/ "
+                    "  _____  ",
+                    " / ___ \\ ",
+                    "| | O | |",
+                    " \\ \\___/ ",
+                    "  \\____/ "
                 };
-            case 4: // GENTOO
+            case 4: // GENTOO (exact 9 cols x 5 rows)
                 return new String[] {
-                    " .vir. ",
-                    "d$$$b  ",
-                    "$$ `$$ ",
-                    "`$$,P  ",
-                    " `\"\"'  "
+                    "  .vir.  ",
+                    " d$$$$$b ",
+                    "d$$` `*$$",
+                    "`$$b,d$$P",
+                    " `Y$$$P' "
                 };
-            default: // ANDROID
+            default: // ANDROID (exact 8 cols x 5 rows)
                 return new String[] {
-                    " \\  / ",
-                    ".----.",
-                    "|o  o|",
-                    "|====|",
-                    "|____|",
-                    " |  | "
+                    " \\    / ",
+                    ".------.",
+                    "| o  o |",
+                    "|======|",
+                    " \\____/ "
                 };
         }
     }
@@ -139,14 +138,14 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         if (wide) {
             String[] logo = getMiniLogoFor(Prefs.getDistroLogo(ctx));
             int logoCols = logo[0].length();
-            float logoFont = 7.4f * s;
-            float logoLine = 9.5f * s;
-            float logoCell = 4.9f * s;
+            float logoFont = (dpW < 250 ? 6.4f : 7.2f) * s;
+            float logoCell = logoFont * 0.62f;
+            float logoLine = logoFont * 1.25f;
             float logoH = logo.length * logoLine;
-            float logoTop = (sf.h - logoH) * 0.5f + 5f * s;
+            float logoTop = (sf.h - logoH) * 0.5f + logoLine * 0.65f;
             AsciiDraw.drawAsciiBlock(c, logo, padX, logoTop, logoFont, logoLine, logoCell, pal.inkPrimary, true);
 
-            float specX = padX + logoCols * logoCell + 18f * s;
+            float specX = padX + logoCols * logoCell + 16f * s;
             float topY = 21f * s;
             Paint hostP = AsciiDraw.monoPaint(9.0f * s, pal.inkPrimary, true);
             c.drawText(userHost, specX, topY, hostP);
@@ -154,11 +153,11 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
             float rowTop = 36f * s;
             float rowAvail = Math.max(46f * s, sf.h - rowTop - 20f * s);
             float step = rowAvail / rows.length;
-            float fSize = 7.9f * s;
+            float fSize = (dpW < 250 ? 7.4f : 7.9f) * s;
             Paint kP = AsciiDraw.monoPaint(fSize, pal.inkMuted, true);
             Paint vP = AsciiDraw.monoPaint(fSize, pal.inkSecondary, false);
-            float valX = specX + 26f * s;
-            int maxChars = Math.max(12, (int) ((sf.w - padX - valX) / (fSize * 0.6f)));
+            float valX = specX + 25f * s;
+            int maxChars = Math.max(10, (int) ((sf.w - padX - valX) / (fSize * 0.6f)));
 
             for (int i = 0; i < rows.length; i++) {
                 float y = rowTop + i * step;
@@ -166,15 +165,13 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
                 c.drawText(AsciiDraw.ellipsize(rows[i][1], maxChars), valX, y, vP);
             }
 
-            // Minimalist palette dots
             float dotY = sf.h - 11f * s;
             Paint swP = new Paint(Paint.ANTI_ALIAS_FLAG);
             for (int i = 0; i < 5; i++) {
                 swP.setColor(pal.levelColors[i]);
-                c.drawCircle(specX + 3f * s + i * 11f * s, dotY, 2.8f * s, swP);
+                c.drawCircle(specX + 3f * s + i * 11f * s, dotY, 2.6f * s, swP);
             }
         } else {
-            // Ultra-minimalist 2x2 fastfetch
             Paint hostP = AsciiDraw.monoPaint(8.6f * s, pal.inkPrimary, true);
             c.drawText(userHost, padX, 20f * s, hostP);
 

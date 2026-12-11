@@ -17,6 +17,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -46,6 +47,8 @@ public class MainActivity extends Activity {
     private TextView btnCavaFft;
     private TextView btnCheckUpdate;
     private UpdateManager.ReleaseInfo pendingRelease;
+    private boolean waitingInstallPerm = false;
+    private boolean downloadingUpdate = false;
 
     private static final String[] TZ_CYCLE = {
         "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
@@ -118,6 +121,11 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateToggleLabels();
+        if (waitingInstallPerm && UpdateManager.canInstallPackages(this)
+                && pendingRelease != null && pendingRelease.hasUpdate && !downloadingUpdate) {
+            waitingInstallPerm = false;
+            startUpdateDownload();
+        }
     }
 
     @Override
@@ -348,11 +356,15 @@ public class MainActivity extends Activity {
         });
 
         btnCheckUpdate.setOnClickListener(v -> {
+            if (downloadingUpdate) return;
             if (pendingRelease != null && pendingRelease.hasUpdate) {
-                boolean started = UpdateManager.enqueueDownload(this, pendingRelease);
-                Toast.makeText(this, started
-                        ? "Downloading " + pendingRelease.apkName + " to Downloads..."
-                        : "Could not start download", Toast.LENGTH_LONG).show();
+                if (!UpdateManager.canInstallPackages(this)) {
+                    waitingInstallPerm = true;
+                    Toast.makeText(this, "Allow 'Install unknown apps' to auto-install updates", Toast.LENGTH_LONG).show();
+                    UpdateManager.openInstallSettings(this);
+                } else {
+                    startUpdateDownload();
+                }
             } else {
                 checkForUpdates(false);
             }
@@ -389,12 +401,61 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void startUpdateDownload() {
+        if (downloadingUpdate || pendingRelease == null || !pendingRelease.hasUpdate) return;
+        downloadingUpdate = true;
+        final UpdateManager.ReleaseInfo rel = pendingRelease;
+        btnCheckUpdate.setEnabled(false);
+        btnCheckUpdate.setText("[DOWNLOADING 0%]");
+        tvStatus.setText("DOWNLOADING " + rel.apkName + "...");
+        exec.execute(() -> UpdateManager.downloadApk(MainActivity.this, rel, new UpdateManager.DownloadCallback() {
+            @Override
+            public void onProgress(int pct) {
+                ui.post(() -> {
+                    String p = pct >= 0 ? (pct + "%") : "...";
+                    btnCheckUpdate.setText("[DOWNLOADING " + p + "]");
+                    tvStatus.setText("DOWNLOADING " + rel.latestTag + " (" + p + ")");
+                });
+            }
+
+            @Override
+            public void onComplete(File apkFile) {
+                ui.post(() -> {
+                    downloadingUpdate = false;
+                    btnCheckUpdate.setEnabled(true);
+                    updateToggleLabels();
+                    tvStatus.setText("READY TO INSTALL: " + rel.latestTag);
+                    UpdateManager.promptInstall(MainActivity.this, apkFile);
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                ui.post(() -> {
+                    downloadingUpdate = false;
+                    btnCheckUpdate.setEnabled(true);
+                    updateToggleLabels();
+                    tvStatus.setText("UPDATE ERROR: " + message);
+                    Toast.makeText(MainActivity.this, "Download failed: " + message, Toast.LENGTH_LONG).show();
+                });
+            }
+        }));
+    }
+
     private void renderGallery() {
         galleryContainer.removeAllViews();
+        addPreviewCard("MEME CATS [2×2 · ANIMATED]", "OIIA · MAXWELL · POP CAT · BONGO (TAP)", MemeCatWidgetProvider.class,
+                MemeCatWidgetProvider.render(this, 165, 155), 165, 155);
         addPreviewCard("BTOP // HTOP MONITOR [4×2 / 2×2]", "PER-CORE CPU · RAM · TEMP · RX/TX KB/S", BtopWidgetProvider.class,
                 BtopWidgetProvider.render(this, 320, 148, false), 320, 148);
         addPreviewCard("MINI FASTFETCH [4×2 / 2×2]", "ANDROID · ARCH · NIX · VOID · GENTOO", FastfetchWidgetProvider.class,
                 FastfetchWidgetProvider.render(this, 320, 152), 320, 152);
+        addPreviewCard("DISTRO LOGO [2×2]", "TAP WIDGET FOR FASTFETCH COLOR / MONO", DistroLogoWidgetProvider.class,
+                DistroLogoWidgetProvider.render(this, 165, 155), 165, 155);
+        addPreviewCard("ASCII BONSAI [2×2 · ANIMATED]", "SWAYING LEAVES & FALLING BLOSSOMS", BonsaiWidgetProvider.class,
+                BonsaiWidgetProvider.render(this, 165, 165), 165, 165);
+        addPreviewCard("ANIME DANCE [2×2 · ANIMATED]", "DANCING GIRL / NEKO CAT (TAP TO SWAP)", AnimeDanceWidgetProvider.class,
+                AnimeDanceWidgetProvider.render(this, 165, 155), 165, 155);
         addPreviewCard("CAVA VISUALIZER [4×2 / 2×1]", "PURE LINUX CAVA BARS · REACTS TO SOUND", NowPlayingWidgetProvider.class,
                 NowPlayingWidgetProvider.render(this, 320, 120), 320, 120);
         addPreviewCard("NETSTAT & PING [4×2 / 2×2]", "LOCAL IP · VPN/PROXY · TAP PING 1.1.1.1", NetstatWidgetProvider.class,

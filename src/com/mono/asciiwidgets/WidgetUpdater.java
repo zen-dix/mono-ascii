@@ -29,7 +29,11 @@ public final class WidgetUpdater {
         NetstatWidgetProvider.class,
         ToggleWidgetProvider.class,
         LifeWidgetProvider.class,
-        RngWidgetProvider.class
+        RngWidgetProvider.class,
+        DistroLogoWidgetProvider.class,
+        BonsaiWidgetProvider.class,
+        AnimeDanceWidgetProvider.class,
+        MemeCatWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

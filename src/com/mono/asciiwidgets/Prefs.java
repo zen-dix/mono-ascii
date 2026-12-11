@@ -394,4 +394,12 @@ public final class Prefs {
     public static void setRngResult(Context ctx, String mode, String out) {
         sp(ctx).edit().putString("rng_mode", mode).putString("rng_out", out).apply();
     }
+
+    // --- Distro Logo Widget Color Mode ---
+    public static boolean isDistroColor(Context ctx) { return sp(ctx).getBoolean("distro_color", true); }
+    public static void setDistroColor(Context ctx, boolean color) { sp(ctx).edit().putBoolean("distro_color", color).apply(); }
+
+    // --- Animated Dance Style ---
+    public static int getDanceStyle(Context ctx) { return sp(ctx).getInt("dance_style", 0); }
+    public static void setDanceStyle(Context ctx, int st) { sp(ctx).edit().putInt("dance_style", st % 2).apply(); }
 }

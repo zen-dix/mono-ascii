@@ -70,4 +70,16 @@
 
     <string name="widget_rng_name">Entropy &amp; Dice [ASCII]</string>
     <string name="widget_rng_desc">Interactive D20, Coin flip &amp; 32-bit Hex entropy generator</string>
+
+    <string name="widget_distro_logo_name">Distro Logo [ASCII]</string>
+    <string name="widget_distro_logo_desc">Standalone fastfetch Linux/OS ASCII logo (tap to toggle color/mono)</string>
+
+    <string name="widget_bonsai_name">ASCII Bonsai [Anim]</string>
+    <string name="widget_bonsai_desc">Animated cbonsai-style ASCII bonsai tree with swaying leaves</string>
+
+    <string name="widget_dance_name">Anime Dance [Anim]</string>
+    <string name="widget_dance_desc">Animated dancing ASCII anime girl &amp; neko cat (tap to swap)</string>
+
+    <string name="widget_memecat_name">Meme Cats [Anim]</string>
+    <string name="widget_memecat_desc">Spinning &amp; vibing ASCII meme cats: OIIA, Maxwell, PopCat, Bongo</string>
 </resources>
