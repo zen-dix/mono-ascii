@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
 import java.text.SimpleDateFormat;
@@ -39,12 +40,12 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
         rv.setCharSequence(R.id.clock_time, "setFormat24Hour", fmt);
         rv.setCharSequence(R.id.clock_time, "setFormat12Hour", fmt);
 
-        float timeSize = (dpW < 200 || dpH < 90) ? 26f : 40f;
+        float timeSize = (dpW < 200 || dpH < 90) ? 23f : 31f;
         rv.setTextViewTextSize(R.id.clock_time, TypedValue.COMPLEX_UNIT_SP, timeSize);
         rv.setViewVisibility(R.id.clock_date, dpH < 85 ? android.view.View.GONE : android.view.View.VISIBLE);
         float d = ctx.getResources().getDisplayMetrics().density;
-        rv.setViewPadding(R.id.clock_live_overlay, Math.round(18 * d), Math.round((dpH < 85 ? 24 : 30) * d),
-                Math.round(18 * d), Math.round(10 * d));
+        rv.setViewPadding(R.id.clock_live_overlay, Math.round(20 * d), Math.round((dpH < 85 ? 24 : 30) * d),
+                Math.round(20 * d), Math.round(14 * d));
     }
 
     @Override
@@ -62,15 +63,23 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH, false);
+        return render(ctx, dpW, dpH, false, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, false, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH, boolean drawPreviewClockText) {
+        return render(ctx, dpW, dpH, drawPreviewClockText, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, boolean drawPreviewClockText, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
-        float padX = 16f * s;
 
         Calendar now = Calendar.getInstance();
         String tz2Id = Prefs.getClockTz2(ctx);
@@ -79,17 +88,45 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
         String tz2Label = tz2Id.contains("/") ? tz2Id.substring(tz2Id.indexOf('/') + 1).toUpperCase(Locale.US) : tz2Id;
         if (tz2Label.length() > 4) tz2Label = tz2Label.substring(0, 4);
 
-        String rightTag = tz2Label + " " + tzFmt.format(now.getTime()) + "  ↻";
-        AsciiDraw.drawHeader(sf, "CHRONOS // W" + now.get(Calendar.WEEK_OF_YEAR), rightTag);
+        boolean use24 = Prefs.isClock24h(ctx);
+        boolean blinkOn = frameIdx < 0 || (frameIdx & 1) == 0;
+        String tzFormatted = tzFmt.format(now.getTime());
+        if (!blinkOn) tzFormatted = tzFormatted.replace(':', ' ');
+        String[] liveTags = { ">..", ".>.", "..>", ":::", "<..", ".<." };
+        String animMark = frameIdx >= 0 ? (" " + liveTags[frameIdx % 6]) : "";
+        String rightTag = tz2Label + " " + tzFormatted + " · " + (use24 ? "24H" : "12H");
+        AsciiDraw.drawTuiFrame(sf, "TTY-CLOCK // W" + now.get(Calendar.WEEK_OF_YEAR) + animMark, rightTag);
+
+        boolean wide = (dpW >= 215 && dpH >= 96);
+        float leftBoxL = 13f * s;
+        float leftBoxT = 24f * s;
+        float leftBoxR = wide ? Math.max(146f * s, sf.w * 0.49f) : (sf.w - 13f * s);
+        float leftBoxB = wide ? (sf.h - 13f * s) : (dpH >= 95 ? sf.h - 26f * s : sf.h - 13f * s);
+
+        // Clean outlined tty-clock surface pane (no opaque grey block obscuring live TextClock)
+        c.drawRoundRect(new RectF(leftBoxL, leftBoxT, leftBoxR, leftBoxB), 6f * s, 6f * s,
+                AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.85f * s)));
+        if (frameIdx >= 0) {
+            float span = (leftBoxR - leftBoxL) - 16f * s;
+            float segW = span / 6f;
+            float sx = leftBoxL + 8f * s + segW * (frameIdx % 6);
+            c.drawRoundRect(new RectF(sx, leftBoxB - 2.6f * s, sx + segW, leftBoxB - 1.0f * s),
+                    1f * s, 1f * s, AsciiDraw.fillPaint(pal.hasAccent ? pal.accent : pal.inkSecondary));
+        }
 
         if (drawPreviewClockText) {
-            Paint tp = AsciiDraw.monoPaint((dpW < 200 ? 26f : 38f) * s, pal.inkPrimary, true);
-            String tStr = new SimpleDateFormat(Prefs.isClock24h(ctx) ? "HH:mm" : "hh:mm", Locale.US).format(now.getTime());
-            c.drawText(tStr, padX, 72f * s, tp);
+            String tStr = new SimpleDateFormat(use24 ? "HH:mm" : "hh:mm", Locale.US).format(now.getTime());
+            float clockCenterX = (leftBoxL + leftBoxR) * 0.5f;
+            float clockAreaH = Math.max(24f * s, (leftBoxB - leftBoxT) * 0.52f);
+            float clockCenterY = leftBoxT + (leftBoxB - leftBoxT) * 0.40f;
+            AsciiDraw.drawBlockTime(c, tStr, clockCenterX, clockCenterY,
+                    (leftBoxR - leftBoxL) - 18f * s, clockAreaH,
+                    pal.inkPrimary, pal.hasAccent ? pal.accent : pal.inkSecondary, pal.levelColors[0]);
 
-            Paint dp = AsciiDraw.monoPaint(9.5f * s, pal.inkSecondary, false);
-            String dStr = new SimpleDateFormat("EEE · dd MMM yyyy", Locale.US).format(now.getTime()).toUpperCase(Locale.US);
-            c.drawText(dStr, padX, 86f * s, dp);
+            Paint dp = AsciiDraw.pooledMonoPaint(1, 8.2f * s, pal.hasAccent ? pal.accent : pal.inkSecondary, true, Paint.Align.CENTER);
+            dp.setLetterSpacing(0.04f);
+            String dStr = "> " + new SimpleDateFormat("EEE dd MMM yyyy", Locale.US).format(now.getTime()).toUpperCase(Locale.US);
+            c.drawText(dStr, clockCenterX, leftBoxB - 8.5f * s, dp);
         }
 
         // Compute Day & Year progress
@@ -109,32 +146,43 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
             }
         } catch (Throwable ignored) {}
 
-        if (dpW >= 215 && dpH >= 96) {
-            // Right-side telemetry panel
-            float colX = Math.max(152f * s, sf.w * 0.50f);
-            float colW = sf.w - padX - colX;
-            Paint lbl = AsciiDraw.monoPaint(8.2f * s, pal.inkSecondary, false);
-            Paint val = AsciiDraw.monoPaint(8.2f * s, pal.inkPrimary, true);
-            val.setTextAlign(Paint.Align.RIGHT);
+        if (wide) {
+            float colX = leftBoxR + 10f * s;
+            float rightEdge = sf.w - 13f * s;
+            float colW = rightEdge - colX;
 
-            float y1 = 44f * s;
+            Paint lbl = AsciiDraw.pooledMonoPaint(0, 7.8f * s, pal.inkSecondary, true, Paint.Align.LEFT);
+            Paint val = AsciiDraw.pooledMonoPaint(1, 7.8f * s, pal.inkPrimary, true, Paint.Align.RIGHT);
+
+            float y1 = 35f * s;
             c.drawText("DAY", colX, y1, lbl);
-            c.drawText(Math.round(dayFrac * 100f) + "%", sf.w - padX, y1, val);
-            AsciiDraw.drawSegmentedBar(c, colX, y1 + 4f * s, colW, 5.5f * s, dayFrac, 14, pal);
+            c.drawText(Math.round(dayFrac * 100f) + "%", rightEdge, y1, val);
+            float pulseDay = frameIdx >= 0 ? Math.min(1f, dayFrac + ((frameIdx % 6 <= 1) ? 0.05f : 0f)) : dayFrac;
+            AsciiDraw.drawSegmentedBar(c, colX, y1 + 4f * s, colW, 5.0f * s, pulseDay, 14, pal);
 
-            float y2 = 68f * s;
+            float y2 = 60f * s;
             c.drawText("YEAR", colX, y2, lbl);
-            c.drawText(Math.round(yearFrac * 100f) + "%", sf.w - padX, y2, val);
-            AsciiDraw.drawSegmentedBar(c, colX, y2 + 4f * s, colW, 5.5f * s, yearFrac, 14, pal);
+            c.drawText(Math.round(yearFrac * 100f) + "%", rightEdge, y2, val);
+            float pulseYear = frameIdx >= 0 ? Math.min(1f, yearFrac + ((frameIdx % 6 == 3 || frameIdx % 6 == 4) ? 0.05f : 0f)) : yearFrac;
+            AsciiDraw.drawSegmentedBar(c, colX, y2 + 4f * s, colW, 5.0f * s, pulseYear, 14, pal);
 
-            float y3 = sf.h - 14f * s;
-            c.drawText("ALM", colX, y3, lbl);
-            c.drawText(alarmStr, sf.w - padX, y3, val);
+            c.drawLine(colX, 82f * s, rightEdge, 82f * s,
+                    AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.7f * s)));
+
+            float y3 = 96f * s;
+            c.drawText("TZ2", colX, y3, lbl);
+            c.drawText(tz2Label + " " + tzFormatted, rightEdge, y3, val);
+
+            float y4 = sf.h - 14f * s;
+            c.drawText("ALM", colX, y4, lbl);
+            val.setColor(pal.hasAccent && !"NONE".equals(alarmStr) ? pal.accent : pal.inkPrimary);
+            c.drawText((frameIdx >= 0 && !"NONE".equals(alarmStr) && !blinkOn ? "* " : "") + alarmStr, rightEdge, y4, val);
         } else if (dpH >= 95) {
-            // 2x2 bottom telemetry bar
-            Paint bp = AsciiDraw.monoPaint(8f * s, pal.inkSecondary, false);
-            String bar = "DAY " + AsciiDraw.makeAsciiBar(dayFrac, 8, pal) + " " + Math.round(dayFrac * 100f) + "%";
-            c.drawText(bar, padX, sf.h - 14f * s, bp);
+            Paint bp = AsciiDraw.pooledMonoPaint(2, 7.5f * s,
+                    (frameIdx >= 0 && (frameIdx & 1) == 0 && pal.hasAccent) ? pal.accent : pal.inkSecondary, true, Paint.Align.LEFT);
+            String cur = frameIdx >= 0 ? (" " + liveTags[frameIdx % 6]) : "";
+            String bar = "DAY " + AsciiDraw.makeAsciiBar(dayFrac, 8, pal) + " " + Math.round(dayFrac * 100f) + "%" + cur;
+            c.drawText(bar, 14f * s, sf.h - 12.5f * s, bp);
         }
 
         return sf.bitmap;

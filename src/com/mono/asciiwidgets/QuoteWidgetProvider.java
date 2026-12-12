@@ -35,32 +35,47 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultHeightDp() { return 126; }
     @Override protected int getLayoutId() { return R.layout.widget_quote; }
 
+    private static final int[] QUOTE_FRAMES = {
+        R.id.quote_f0, R.id.quote_f1, R.id.quote_f2, R.id.quote_f3, R.id.quote_f4, R.id.quote_f5
+    };
+
     /**
-     * Pure TextView RemoteViews — zero Bitmap overhead over Binder.
+     * Pure TextView ViewFlipper RemoteViews — 0-blur vector typography over Binder.
      */
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
+        boolean animOn = Prefs.isMicroAnimEnabled(ctx) && ScreenStateMonitor.isAwakeAndUnlocked(ctx);
         int idx = Math.abs(Prefs.getQuoteIndex(ctx)) % QUOTES.length;
-        String quote = "\"" + QUOTES[idx][0] + "\"";
-        String author = "— " + QUOTES[idx][1];
+        String baseQuote = QUOTES[idx][0];
+        String quoteStatic = "> \"" + baseQuote + "\"";
+        String author = "-- " + QUOTES[idx][1];
+        String[] cursors = { "_", " ", "_", " ", "*", " " };
+        String[] prompts = { "> ", ": ", "* ", "| ", "> ", ". " };
 
         for (int id : ids) {
             int[] dp = resolveDpSize(mgr, id);
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_quote);
-            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
-            rv.setTextViewText(R.id.quote_title, "QUOTE // #" + (idx + 1));
+            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgTuiDrawableRes);
+            rv.setTextViewText(R.id.quote_title, "[ QUOTE // #" + (idx + 1) + " ]");
             rv.setTextColor(R.id.quote_title, pal.hasAccent ? pal.accent : pal.inkSecondary);
             rv.setTextViewText(R.id.quote_refresh, "");
             rv.setViewVisibility(R.id.quote_refresh, android.view.View.GONE);
             rv.setInt(R.id.quote_divider, "setBackgroundColor", pal.border);
-            rv.setTextViewText(R.id.quote_body, quote);
+            rv.setTextViewText(R.id.quote_body, quoteStatic);
             rv.setTextColor(R.id.quote_body, pal.inkPrimary);
+            if (animOn) {
+                for (int f = 0; f < QUOTE_FRAMES.length; f++) {
+                    rv.setTextViewText(QUOTE_FRAMES[f], prompts[f] + "\"" + baseQuote + "\"" + cursors[f]);
+                    rv.setTextColor(QUOTE_FRAMES[f], pal.inkPrimary);
+                }
+            }
+            rv.setViewVisibility(R.id.tui_flipper, animOn ? android.view.View.VISIBLE : android.view.View.GONE);
+            rv.setViewVisibility(R.id.quote_body, animOn ? android.view.View.GONE : android.view.View.VISIBLE);
             rv.setTextViewText(R.id.quote_author, author);
             rv.setTextColor(R.id.quote_author, pal.inkSecondary);
-            rv.setTextViewText(R.id.quote_next, "[NEXT →]");
+            rv.setTextViewText(R.id.quote_next, "[NEXT >]");
             rv.setTextColor(R.id.quote_next, pal.hasAccent ? pal.accent : pal.inkMuted);
-            MicroAnim.bind(ctx, rv, QuoteWidgetProvider.class, pal);
             bindCustomViews(ctx, rv, id, dp[0], dp[1]);
             mgr.updateAppWidget(id, rv);
         }
@@ -100,20 +115,20 @@ public class QuoteWidgetProvider extends BaseAsciiWidgetProvider {
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
-        float padX = 16f * s;
+        float padX = 14f * s;
 
         int idx = Math.abs(Prefs.getQuoteIndex(ctx)) % QUOTES.length;
         String quote = QUOTES[idx][0];
         String author = QUOTES[idx][1];
 
-        AsciiDraw.drawHeader(sf, "QUOTE // #" + (idx + 1), "↻");
+        AsciiDraw.drawTuiFrame(sf, "QUOTE // #" + (idx + 1), "STDIO");
 
-        float fontSize = dpW < 200 ? 8.6f * s : 9.6f * s;
+        float fontSize = dpW < 200 ? 8.4f * s : 9.2f * s;
         Paint qp = AsciiDraw.pooledMonoPaint(0, fontSize, pal.inkPrimary, false, Paint.Align.LEFT);
         float maxW = sf.w - padX * 2f;
         List<String> wrapped = wrapText("\"" + quote + "\"", qp, maxW);
 
-        float topY = 46f * s;
+        float topY = 34f * s;
         float lineH = fontSize * 1.45f;
         int maxLines = Math.max(2, (int) ((sf.h - topY - 26f * s) / lineH));
         for (int i = 0; i < Math.min(maxLines, wrapped.size()); i++) {

@@ -11,6 +11,8 @@
         android:scaleType="fitXY"
         android:contentDescription="@string/widget_focus_name" />
 
+    <include layout="@layout/include_tui_flipper" />
+
     <!-- Bottom interactive button zones aligned with ASCII [PLAY/PAUSE] [RESET] [MODE] -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -42,7 +44,4 @@
             android:layout_weight="1.0"
             android:background="@android:color/transparent" />
     </LinearLayout>
-
-    <include layout="@layout/include_micro_anim" />
-
 </FrameLayout>

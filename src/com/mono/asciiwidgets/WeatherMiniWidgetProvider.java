@@ -49,10 +49,19 @@ public class WeatherMiniWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -61,47 +70,87 @@ public class WeatherMiniWidgetProvider extends BaseAsciiWidgetProvider {
 
         NetClient.WeatherData w = NetClient.loadWeather(ctx);
         boolean useF = Prefs.isFahrenheit(ctx);
+        String city = AsciiDraw.ellipsize(w.city.toUpperCase(Locale.US), 9);
+        String[] miniSpin = { "* ", "+ ", ". ", ": ", ". ", "+ " };
+        String unitTag = (frameIdx >= 0 ? miniSpin[frameIdx % 6] : "") + (useF ? "°F" : "°C");
+        AsciiDraw.drawTuiFrame(sf, "WTTR // " + city, unitTag);
+
         double temp = useF ? (w.tempC * 9.0 / 5.0 + 32.0) : w.tempC;
         double minT = useF ? (w.minC * 9.0 / 5.0 + 32.0) : w.minC;
         double maxT = useF ? (w.maxC * 9.0 / 5.0 + 32.0) : w.maxC;
 
-        String[] miniArt = miniIcon(w.code, w.isDay);
-        float artTop = sf.h * 0.5f - 10f * s;
-        AsciiDraw.drawAsciiBlock(c, miniArt, padX, artTop, 8.2f * s, 9.5f * s, 5.2f * s, pal.accent, true);
+        String[] miniArt = miniIcon(w.code, w.isDay, frameIdx < 0 ? 0 : frameIdx);
+        float artTop = 28f * s;
+        int artColor = (frameIdx >= 0 && (frameIdx % 3 == 1)) ? pal.inkPrimary : pal.accent;
+        AsciiDraw.drawAsciiBlock(c, miniArt, padX, artTop, 7.6f * s, 8.6f * s, 4.8f * s, artColor, true);
 
-        Paint tempP = AsciiDraw.monoPaint(24f * s, pal.inkPrimary, true);
-        float tempX = padX + 38f * s;
-        c.drawText(Math.round(temp) + "°", tempX, sf.h * 0.5f + 8f * s, tempP);
+        long tRnd = Math.round(temp);
+        Paint tempP = AsciiDraw.pooledMonoPaint(0, 20f * s, pal.inkPrimary, true, Paint.Align.LEFT);
+        c.drawText((tRnd > 0 ? "+" : "") + tRnd + "°", padX + 36f * s, 48f * s, tempP);
 
         float rightX = sf.w - padX;
-        Paint cityP = AsciiDraw.monoPaint(8.5f * s, pal.hasAccent ? pal.accent : pal.inkPrimary, true);
-        cityP.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(AsciiDraw.ellipsize(w.city.toUpperCase(Locale.US), 10) + " ↻", rightX, sf.h * 0.5f - 4f * s, cityP);
-
-        Paint metaP = AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, false);
-        metaP.setTextAlign(Paint.Align.RIGHT);
-        String meta = dpW >= 210
-                ? String.format(Locale.US, "H%d%% · %d/%d° · W%d", w.humidity, Math.round(minT), Math.round(maxT), Math.round(w.windKmh))
-                : String.format(Locale.US, "%d/%d° · H%d%%", Math.round(minT), Math.round(maxT), w.humidity);
-        c.drawText(meta, rightX, sf.h * 0.5f + 10f * s, metaP);
+        Paint metaP = AsciiDraw.pooledMonoPaint(1, 7.4f * s, pal.inkSecondary, true, Paint.Align.RIGHT);
+        String topMeta = String.format(Locale.US, "H:%d%% W:%d", w.humidity, Math.round(w.windKmh));
+        String botMeta = String.format(Locale.US, "%d/%d°", Math.round(minT), Math.round(maxT));
+        c.drawText(topMeta, rightX, 37f * s, metaP);
+        metaP.setColor((frameIdx >= 0 && (frameIdx & 1) == 0) ? pal.inkSecondary : pal.inkMuted);
+        c.drawText(botMeta, rightX, 49f * s, metaP);
 
         return sf.bitmap;
     }
 
-    private static String[] miniIcon(int code, boolean isDay) {
+    private static String[] miniIcon(int code, boolean isDay, int phase) {
+        int p = phase % 6;
         if (code == 0 || code == 1) {
-            return isDay
-                    ? new String[] { " \\|/ ", " -(O)-", " /|\\ " }
-                    : new String[] { "  _..", ".'  *", " '._ " };
+            if (isDay) {
+                switch (p) {
+                    case 1: return new String[] { " -|- ", "-(*)-", " -|- " };
+                    case 2: return new String[] { " /|\\ ", " -(O)-", " \\|/ " };
+                    case 3: return new String[] { "  |  ", "=(*)= ", "  |  " };
+                    case 4: return new String[] { ".\\|/.", "-(O)-", "'/|\\'" };
+                    case 5: return new String[] { " \\|/ ", "=(@)=", " /|\\ " };
+                    default: return new String[] { " \\|/ ", " -(O)-", " /|\\ " };
+                }
+            } else {
+                switch (p) {
+                    case 1: return new String[] { "  _..", ".'  +", " '._*" };
+                    case 2: return new String[] { "* _..", ".'  .", " '._ " };
+                    case 3: return new String[] { "  _..", ".'  *", " '._." };
+                    case 4: return new String[] { "+ _..", ".'  o", " '._*" };
+                    case 5: return new String[] { " . _..", ".'  *", " '._+" };
+                    default: return new String[] { "  _..", ".'  *", " '._ " };
+                }
+            }
         } else if (code == 2 || code == 3) {
-            return new String[] { "  .--.", ".(   )", "(___)" };
+            return (p % 3 == 0)
+                    ? new String[] { "  .--.", ".(   )", "(___)" }
+                    : (p % 3 == 1 ? new String[] { " .--. ", ".(  ).", "(___)" }
+                                  : new String[] { ".--.  ", ".(   )", "(___)" });
         } else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-            return new String[] { " .--.", "(___)", " / / " };
+            switch (p) {
+                case 1: return new String[] { " .--.", "(___)", " , , " };
+                case 2: return new String[] { " .--.", "(___)", "' . '" };
+                case 3: return new String[] { " .--.", "(___)", " / / " };
+                case 4: return new String[] { " .--.", "(___)", " , ' " };
+                case 5: return new String[] { " .--.", "(___)", ". ' ." };
+                default: return new String[] { " .--.", "(___)", " ' ' " };
+            }
         } else if ((code >= 71 && code <= 77) || code == 85 || code == 86) {
-            return new String[] { " .--.", "(___)", " * * " };
+            switch (p) {
+                case 1: return new String[] { " .--.", "(___)", "  *  " };
+                case 2: return new String[] { " .--.", "(___)", "*   *" };
+                case 3: return new String[] { " .--.", "(___)", " . * " };
+                case 4: return new String[] { " .--.", "(___)", "* . *" };
+                case 5: return new String[] { " .--.", "(___)", " + * " };
+                default: return new String[] { " .--.", "(___)", " * * " };
+            }
         } else if (code >= 95) {
-            return new String[] { " .--.", "(___)", " /_/ " };
+            return (p % 2 == 0)
+                    ? new String[] { " .--.", "(___)", " /_/ " }
+                    : new String[] { " .--.", "(___*)", "  // " };
         }
-        return new String[] { " ~~~ ", "~~~~ ", " ~~~ " };
+        return (p & 1) == 0
+                ? new String[] { " _-_ ", "- _ -", " _-_ " }
+                : new String[] { "- _ -", " _-_ ", "- _ -" };
     }
 }

@@ -63,10 +63,19 @@ public class CounterWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -75,46 +84,59 @@ public class CounterWidgetProvider extends BaseAsciiWidgetProvider {
 
         String label = AsciiDraw.ellipsize(Prefs.getCounterLabel(ctx), 10);
         int val = Prefs.getCounterValue(ctx);
-        AsciiDraw.drawHeader(sf, "CNT // " + label, "±1");
+        String rightTag = (frameIdx >= 0 && (frameIdx & 1) == 0 ? "* " : "") + "±1";
+        AsciiDraw.drawTuiFrame(sf, "CNT // " + label, rightTag);
 
-        float bodyTop = 34f * s;
-        float btnTop = sf.h - 34f * s;
-        float bodyH = Math.max(34f * s, btnTop - bodyTop);
+        float bodyTop = 26f * s;
+        float btnTop = sf.h - 33f * s;
+        float bodyH = Math.max(36f * s, btnTop - bodyTop);
 
-        float numSize = Math.min(dpW < 200 ? 32f : 40f, bodyH / s * 0.52f) * s;
-        Paint numP = AsciiDraw.monoPaint(numSize, pal.inkPrimary, true);
-        numP.setTextAlign(Paint.Align.CENTER);
-        c.drawText(String.format(Locale.US, "%04d", val), sf.w * 0.5f, bodyTop + bodyH * 0.54f, numP);
+        String numStr = String.format(Locale.US, "%04d", val);
+        int accentCol = (frameIdx >= 0 && frameIdx == 2) ? pal.inkPrimary : pal.accent;
+        AsciiDraw.drawBlockTime(c, numStr, sf.w * 0.5f, bodyTop + bodyH * 0.36f,
+                sf.w - padX * 2.2f, bodyH * 0.46f,
+                pal.inkPrimary, accentCol, pal.levelColors[0]);
 
         float modFrac = (val % 10) / 10f;
         if (val > 0 && val % 10 == 0) modFrac = 1f;
-        AsciiDraw.drawSegmentedBar(c, padX, bodyTop + bodyH * 0.72f, sf.w - padX * 2f, 5.5f * s, modFrac, 10, pal);
+        float barY = bodyTop + bodyH * 0.74f;
+        float barW = sf.w - padX * 2f;
+        float pulseFrac = frameIdx >= 0 ? Math.min(1f, modFrac + (frameIdx == 1 ? 0.08f : 0f)) : modFrac;
+        AsciiDraw.drawSegmentedBar(c, padX, barY, barW, 4.8f * s, pulseFrac, 10, pal);
+        if (frameIdx >= 0) {
+            float scanSegW = barW / 10f;
+            float scanX = padX + (((frameIdx * 3) % 10)) * scanSegW;
+            c.drawRoundRect(new RectF(scanX, barY, scanX + scanSegW - 1.5f * s, barY + 4.8f * s),
+                    1.2f * s, 1.2f * s, AsciiDraw.fillPaint(pal.inkPrimary));
+        }
 
-        // Control pills matching widget_counter.xml weights (1.0, 0.7, 1.3)
-        float btnBot = sf.h - 8f * s;
-        float innerW = sf.w - 20f * s;
+        // Sharp TUI controls matching widget_counter.xml weights (1.0, 0.7, 1.3)
+        float btnBot = sf.h - 11f * s;
+        float innerW = sf.w - 22f * s;
         float w1 = innerW * (1.0f / 3.0f);
         float w2 = innerW * (0.7f / 3.0f);
         float w3 = innerW * (1.3f / 3.0f);
-        float x1 = 10f * s;
+        float x1 = 11f * s;
         float x2 = x1 + w1;
         float x3 = x2 + w2;
 
-        drawPill(c, x1 + 2f * s, btnTop, x1 + w1 - 2f * s, btnBot, "−", false, s, pal);
-        drawPill(c, x2 + 2f * s, btnTop, x2 + w2 - 2f * s, btnBot, "0", false, s, pal);
-        drawPill(c, x3 + 2f * s, btnTop, x3 + w3 - 2f * s, btnBot, "+1", true, s, pal);
+        drawPill(c, x1 + 1.5f * s, btnTop, x1 + w1 - 1.5f * s, btnBot, "-", false, s, pal);
+        drawPill(c, x2 + 1.5f * s, btnTop, x2 + w2 - 1.5f * s, btnBot, "0", false, s, pal);
+        drawPill(c, x3 + 1.5f * s, btnTop, x3 + w3 - 1.5f * s, btnBot,
+                frameIdx >= 0 && (frameIdx & 1) == 0 ? "[+1]" : "+1", true, s, pal);
 
         return sf.bitmap;
     }
 
     private static void drawPill(Canvas c, float l, float t, float r, float b,
                                  String txt, boolean filled, float s, ThemePalette pal) {
-        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(filled ? pal.inkPrimary : pal.bgElevated);
-        c.drawRoundRect(new RectF(l, t, r, b), 8f * s, 8f * s, bg);
+        Paint bg = AsciiDraw.fillPaint(filled ? pal.accent : pal.bgElevated);
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bg);
 
-        Paint tp = AsciiDraw.monoPaint(9.5f * s, filled ? pal.bg : pal.inkPrimary, true);
-        tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(txt, (l + r) * 0.5f, (t + b) * 0.5f + 3.5f * s, tp);
+        Paint bd = AsciiDraw.strokePaint(filled ? pal.accent : pal.border, Math.max(1f, 0.8f * s));
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bd);
+
+        Paint tp = AsciiDraw.pooledMonoPaint(0, 9.0f * s, filled ? pal.accentTextOn : pal.inkPrimary, true, Paint.Align.CENTER);
+        c.drawText(txt, (l + r) * 0.5f, (t + b) * 0.5f + 3.0f * s, tp);
     }
 }

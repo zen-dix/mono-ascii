@@ -111,10 +111,19 @@ public class FocusWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -131,71 +140,80 @@ public class FocusWidgetProvider extends BaseAsciiWidgetProvider {
         }
         int sessions = Prefs.getFocusSessions(ctx);
 
-        String stateTag = running ? "RUN ●" : "IDLE ○";
-        AsciiDraw.drawHeader(sf, "FOCUS", stateTag);
+        String modeLbl = Prefs.getFocusModeLabel(mode);
+        boolean blinkOn = frameIdx < 0 || (frameIdx & 1) == 0;
+        String stateTag = running ? (blinkOn ? "> RUN" : "* RUN") : (blinkOn ? "IDLE _" : "IDLE");
+        AsciiDraw.drawTuiFrame(sf, "POMO // " + modeLbl, stateTag);
 
         long totalSec = (remMs + 999L) / 1000L;
         long mm = totalSec / 60L;
         long ss = totalSec % 60L;
         String timeStr = String.format(Locale.US, "%02d:%02d", mm, ss);
-
-        float bodyTop = 34f * s;
-        float btnTop = sf.h - 34f * s;
-        float bodyH = Math.max(36f * s, btnTop - bodyTop);
-
-        float tSize = Math.min(dpW < 200 ? 27f : 34f, bodyH / s * 0.42f) * s;
-        Paint timeP = AsciiDraw.monoPaint(tSize, pal.inkPrimary, true);
-        timeP.setTextAlign(Paint.Align.CENTER);
-        c.drawText(timeStr, sf.w * 0.5f, bodyTop + bodyH * 0.44f, timeP);
-
-        // Progress bar
-        float elapsedFrac = 1f - (remMs / (float) Math.max(1L, totalMs));
-        AsciiDraw.drawSegmentedBar(c, padX, bodyTop + bodyH * 0.56f, sf.w - padX * 2f, 5.5f * s, elapsedFrac, 16, pal);
-
-        // Session dots
-        StringBuilder sessSb = new StringBuilder("SESS ");
-        for (int i = 0; i < 4; i++) {
-            sessSb.append(i < (sessions % 4) || (sessions > 0 && sessions % 4 == 0) ? "● " : "○ ");
+        if (running && !blinkOn) {
+            timeStr = timeStr.replace(':', ' ');
         }
-        if (sessions >= 4) sessSb.append("×").append(sessions);
-        Paint sp = AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, false);
-        sp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(sessSb.toString().trim(), sf.w * 0.5f, bodyTop + bodyH * 0.86f, sp);
 
-        // Bottom control pills matching widget_focus.xml weights (1.4, 0.8, 1.0)
-        float btnBot = sf.h - 8f * s;
-        float innerW = sf.w - 20f * s;
+        float bodyTop = 26f * s;
+        float btnTop = sf.h - 33f * s;
+        float bodyH = Math.max(40f * s, btnTop - bodyTop);
+
+        // Large tty-clock 3x5 block-matrix timer readout
+        int digitColor = (frameIdx >= 0 && running && !blinkOn) ? pal.accent : pal.inkPrimary;
+        AsciiDraw.drawBlockTime(c, timeStr, sf.w * 0.5f, bodyTop + bodyH * 0.34f,
+                sf.w - padX * 2.2f, bodyH * 0.44f,
+                digitColor, pal.hasAccent ? pal.accent : pal.inkSecondary, pal.levelColors[0]);
+
+        // Console progress bar with 4-phase sweep pulse
+        float elapsedFrac = 1f - (remMs / (float) Math.max(1L, totalMs));
+        float animFrac = frameIdx >= 0 ? Math.min(1f, elapsedFrac + (frameIdx % 4 == 1 ? 0.06f : 0f)) : elapsedFrac;
+        AsciiDraw.drawSegmentedBar(c, padX, bodyTop + bodyH * 0.65f, sf.w - padX * 2f, 4.8f * s, animFrac, 16, pal);
+
+        // Taskwarrior/session markers
+        StringBuilder sessSb = new StringBuilder("SESS ");
+        int litCount = (sessions > 0 && sessions % 4 == 0) ? 4 : (sessions % 4);
+        int activeSlot = frameIdx >= 0 ? (frameIdx % 4) : -1;
+        for (int i = 0; i < 4; i++) {
+            boolean lit = i < litCount;
+            if (i == activeSlot) {
+                sessSb.append(lit ? "[*]" : "[>]");
+            } else {
+                sessSb.append(lit ? "[x]" : "[ ]");
+            }
+            if (i < 3) sessSb.append(' ');
+        }
+        if (sessions >= 4) sessSb.append(" x").append(sessions);
+        Paint sp = AsciiDraw.pooledMonoPaint(1, 7.1f * s, (litCount > 0 || !blinkOn) ? pal.accent : pal.inkMuted, true, Paint.Align.CENTER);
+        c.drawText(sessSb.toString(), sf.w * 0.5f, bodyTop + bodyH * 0.90f, sp);
+
+        // Sharp TUI control buttons matching widget_focus.xml weights (1.4, 0.8, 1.0)
+        float btnBot = sf.h - 11f * s;
+        float innerW = sf.w - 22f * s;
         float w1 = innerW * (1.4f / 3.2f);
         float w2 = innerW * (0.8f / 3.2f);
         float w3 = innerW * (1.0f / 3.2f);
-        float x1 = 10f * s;
+        float x1 = 11f * s;
         float x2 = x1 + w1;
         float x3 = x2 + w2;
 
-        drawPillBtn(c, x1 + 2f * s, btnTop, x1 + w1 - 2f * s, btnBot,
-                running ? "❚❚ PAUSE" : "▶ START", running, s, pal);
-        drawPillBtn(c, x2 + 2f * s, btnTop, x2 + w2 - 2f * s, btnBot,
-                "↺", false, s, pal);
-        drawPillBtn(c, x3 + 2f * s, btnTop, x3 + w3 - 2f * s, btnBot,
-                Prefs.getFocusModeLabel(mode), false, s, pal);
+        drawPillBtn(c, x1 + 1.5f * s, btnTop, x1 + w1 - 1.5f * s, btnBot,
+                running ? (blinkOn ? "|| PAUSE" : ":: PAUSE") : (blinkOn ? "> START" : "* START"), true, s, pal);
+        drawPillBtn(c, x2 + 1.5f * s, btnTop, x2 + w2 - 1.5f * s, btnBot,
+                "RST", false, s, pal);
+        drawPillBtn(c, x3 + 1.5f * s, btnTop, x3 + w3 - 1.5f * s, btnBot,
+                modeLbl, false, s, pal);
 
         return sf.bitmap;
     }
 
     private static void drawPillBtn(Canvas c, float l, float t, float r, float b,
-                                    String label, boolean inverted, float s, ThemePalette pal) {
-        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(inverted ? pal.inkPrimary : pal.bgElevated);
-        c.drawRoundRect(new RectF(l, t, r, b), 8f * s, 8f * s, bg);
+                                    String label, boolean accentFill, float s, ThemePalette pal) {
+        Paint bg = AsciiDraw.fillPaint(accentFill ? pal.accent : pal.bgElevated);
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bg);
 
-        Paint bd = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bd.setStyle(Paint.Style.STROKE);
-        bd.setStrokeWidth(Math.max(1f, 0.8f * s));
-        bd.setColor(pal.border);
-        c.drawRoundRect(new RectF(l, t, r, b), 8f * s, 8f * s, bd);
+        Paint bd = AsciiDraw.strokePaint(accentFill ? pal.accent : pal.border, Math.max(1f, 0.8f * s));
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bd);
 
-        Paint tp = AsciiDraw.monoPaint(8.2f * s, inverted ? pal.bg : pal.inkPrimary, true);
-        tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(label, (l + r) * 0.5f, (t + b) * 0.5f + 3f * s, tp);
+        Paint tp = AsciiDraw.pooledMonoPaint(2, 7.6f * s, accentFill ? pal.accentTextOn : pal.inkPrimary, true, Paint.Align.CENTER);
+        c.drawText(label, (l + r) * 0.5f, (t + b) * 0.5f + 2.6f * s, tp);
     }
 }

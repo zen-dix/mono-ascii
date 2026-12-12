@@ -11,6 +11,8 @@
         android:scaleType="fitXY"
         android:contentDescription="@string/widget_habit_name" />
 
+    <include layout="@layout/include_tui_flipper" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -49,7 +51,4 @@
         android:layout_height="34dp"
         android:layout_gravity="top|end"
         android:background="@android:color/transparent" />
-
-    <include layout="@layout/include_micro_anim" />
-
 </FrameLayout>

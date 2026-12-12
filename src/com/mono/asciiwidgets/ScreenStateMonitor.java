@@ -75,7 +75,7 @@ public final class ScreenStateMonitor {
     };
 
     private static final int[] MICRO_LAYOUTS = {
-        R.layout.widget_canvas, R.layout.widget_canvas, R.layout.widget_canvas,
+        R.layout.widget_github, R.layout.widget_github, R.layout.widget_github,
         R.layout.widget_canvas, R.layout.widget_canvas,
         R.layout.widget_clock, R.layout.widget_canvas,
         R.layout.widget_canvas, R.layout.widget_canvas,
@@ -173,23 +173,29 @@ public final class ScreenStateMonitor {
             }
         } catch (Throwable ignored) {}
 
-        // Universal whole-widget animations across remaining widgets
-        boolean microOn = active && Prefs.isMicroAnimEnabled(ctx);
+        // Universal whole-widget TUI animations across info & utility widgets
+        boolean animOn = active && Prefs.isMicroAnimEnabled(ctx);
         for (int i = 0; i < MICRO_PROVIDERS.length; i++) {
             try {
                 int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, MICRO_PROVIDERS[i]));
                 if (ids == null || ids.length == 0) continue;
                 int layoutId = MICRO_LAYOUTS[i];
-                if (MICRO_PROVIDERS[i] == GithubCompactWidgetProvider.class
-                        || MICRO_PROVIDERS[i] == GithubMediumWidgetProvider.class
-                        || MICRO_PROVIDERS[i] == GithubLargeWidgetProvider.class) {
-                    layoutId = R.layout.widget_github;
-                }
                 RemoteViews rv = new RemoteViews(ctx.getPackageName(), layoutId);
-                rv.setViewVisibility(R.id.micro_flipper, microOn ? View.VISIBLE : View.GONE);
-                rv.setViewVisibility(R.id.micro_idle, microOn ? View.GONE : View.VISIBLE);
                 if (layoutId == R.layout.widget_github) {
-                    rv.setViewVisibility(R.id.gh_flipper, microOn ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.gh_flipper, animOn ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.widget_canvas, animOn ? View.GONE : View.VISIBLE);
+                } else if (layoutId == R.layout.widget_note) {
+                    rv.setViewVisibility(R.id.tui_flipper, animOn ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.note_body, animOn ? View.GONE : View.VISIBLE);
+                } else if (layoutId == R.layout.widget_quote) {
+                    rv.setViewVisibility(R.id.tui_flipper, animOn ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.quote_body, animOn ? View.GONE : View.VISIBLE);
+                } else if (layoutId == R.layout.widget_chrono) {
+                    rv.setViewVisibility(R.id.tui_flipper, animOn ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.chrono_state, animOn ? View.GONE : View.VISIBLE);
+                } else {
+                    rv.setViewVisibility(R.id.tui_flipper, animOn ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.widget_canvas, animOn ? View.GONE : View.VISIBLE);
                 }
                 for (int id : ids) {
                     mgr.partiallyUpdateAppWidget(id, rv);

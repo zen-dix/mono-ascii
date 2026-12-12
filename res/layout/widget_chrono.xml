@@ -16,13 +16,13 @@
 
         <TextView
             android:id="@+id/chrono_title"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:includeFontPadding="false"
-            android:letterSpacing="0.08"
+            android:letterSpacing="0.06"
             android:singleLine="true"
-            android:text="CHRONO // STOPWATCH"
+            android:text="[ CHRONO // LIVE ]"
             android:textSize="8.8sp"
             android:textStyle="bold" />
 
@@ -48,21 +48,97 @@
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.02"
                 android:textColor="#FAFAFA"
-                android:textSize="32sp"
+                android:textSize="31sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/chrono_state"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
                 android:fontFamily="monospace"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:letterSpacing="0.08"
-                android:text="● PAUSED"
+                android:text="* READY"
                 android:textSize="8.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <ViewFlipper
+                android:id="@+id/tui_flipper"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:autoStart="true"
+                android:flipInterval="330">
+
+                <TextView
+                    android:id="@+id/chrono_f0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chrono_f1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chrono_f2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chrono_f3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chrono_f4"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chrono_f5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+            </ViewFlipper>
         </LinearLayout>
 
         <LinearLayout
@@ -78,7 +154,7 @@
                 android:fontFamily="monospace"
                 android:gravity="center"
                 android:includeFontPadding="false"
-                android:text="[▶ START]"
+                android:text="[> START]"
                 android:textSize="9.2sp"
                 android:textStyle="bold" />
 
@@ -90,12 +166,10 @@
                 android:fontFamily="monospace"
                 android:gravity="center"
                 android:includeFontPadding="false"
-                android:text="[↺ RST]"
+                android:text="[RST]"
                 android:textSize="9.2sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-
-    <include layout="@layout/include_micro_anim" />
 
 </FrameLayout>

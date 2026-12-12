@@ -11,18 +11,20 @@
         android:scaleType="fitXY"
         android:contentDescription="@string/app_name" />
 
-    <!-- Subtle commit-twinkle overlay cycling across active commit squares -->
+    <!-- Full-widget crisp commit-twinkle animation cycling across 6 sharp frames -->
     <ViewFlipper
         android:id="@+id/gh_flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:autoStart="true"
-        android:flipInterval="620">
+        android:flipInterval="380">
 
         <ImageView android:id="@+id/gh_f0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
         <ImageView android:id="@+id/gh_f1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
         <ImageView android:id="@+id/gh_f2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
         <ImageView android:id="@+id/gh_f3" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+        <ImageView android:id="@+id/gh_f4" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+        <ImageView android:id="@+id/gh_f5" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
     </ViewFlipper>
 
     <FrameLayout
@@ -32,6 +34,5 @@
         android:layout_gravity="top|end"
         android:background="@android:color/transparent" />
 
-    <include layout="@layout/include_micro_anim" />
 
 </FrameLayout>

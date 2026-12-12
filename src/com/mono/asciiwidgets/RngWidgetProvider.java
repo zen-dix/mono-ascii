@@ -64,10 +64,19 @@ public class RngWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -75,39 +84,48 @@ public class RngWidgetProvider extends BaseAsciiWidgetProvider {
 
         String mode = Prefs.getRngModeLabel(ctx);
         String out = Prefs.getRngOutput(ctx);
-        AsciiDraw.drawHeader(sf, "RNG // " + mode, "ENTROPY");
+        String[] noiseTags = { "0x9F", "0x3A", "0xE7", "0x5C" };
+        String rightTag = frameIdx >= 0 ? ("ENT//" + noiseTags[frameIdx & 3]) : "ENTROPY";
+        AsciiDraw.drawTuiFrame(sf, "RNG // " + mode, rightTag);
 
-        float bodyTop = 34f * s;
-        float btnTop = sf.h - 34f * s;
+        float bodyTop = 26f * s;
+        float btnTop = sf.h - 33f * s;
         float bodyH = Math.max(34f * s, btnTop - bodyTop);
 
-        float baseSize = out.length() > 5 ? 18f : (out.length() > 3 ? 23f : 34f);
-        float fontSize = Math.min(baseSize, bodyH / s * 0.52f) * s;
-        Paint op = AsciiDraw.monoPaint(fontSize, pal.inkPrimary, true);
+        String dispOut = out;
+        if (frameIdx >= 0) {
+            dispOut = (frameIdx & 1) == 0 ? ("[ " + out + " ]") : ("< " + out + " >");
+        }
+        float baseSize = out.length() > 5 ? 16f : (out.length() > 3 ? 21f : 31f);
+        float fontSize = Math.min(baseSize, bodyH / s * 0.48f) * s;
+        Paint op = AsciiDraw.monoPaint(fontSize,
+                (frameIdx == 0 && pal.hasAccent) ? pal.accent : pal.inkPrimary, true);
         op.setTextAlign(Paint.Align.CENTER);
-        c.drawText(out, sf.w * 0.5f, bodyTop + bodyH * 0.54f, op);
+        c.drawText(dispOut, sf.w * 0.5f, bodyTop + bodyH * 0.54f, op);
 
+        String[] subSpin = { "[|] TAP TO ROLL", "[/] TAP TO ROLL", "[-] TAP TO ROLL", "[\\] TAP TO ROLL" };
         Paint sub = AsciiDraw.monoPaint(7.4f * s, pal.inkMuted, false);
         sub.setTextAlign(Paint.Align.CENTER);
-        c.drawText("TAP BELOW TO ROLL", sf.w * 0.5f, bodyTop + bodyH * 0.84f, sub);
+        c.drawText(frameIdx >= 0 ? subSpin[frameIdx & 3] : "TAP BELOW TO ROLL",
+                sf.w * 0.5f, bodyTop + bodyH * 0.84f, sub);
 
-        float btnBot = sf.h - 8f * s;
-        float bw = (sf.w - 20f * s) / 3f;
-        float x1 = 10f * s;
-        drawBtn(c, x1 + 2f * s, btnTop, x1 + bw - 2f * s, btnBot, "D20", "D20".equals(mode), s, pal);
-        drawBtn(c, x1 + bw + 2f * s, btnTop, x1 + bw * 2f - 2f * s, btnBot, "COIN", "COIN".equals(mode), s, pal);
-        drawBtn(c, x1 + bw * 2f + 2f * s, btnTop, x1 + bw * 3f - 2f * s, btnBot, "HEX", "HEX32".equals(mode), s, pal);
+        float btnBot = sf.h - 10f * s;
+        float bw = (sf.w - 22f * s) / 3f;
+        float x1 = 11f * s;
+        drawBtn(c, x1 + 1.5f * s, btnTop, x1 + bw - 1.5f * s, btnBot, "D20", "D20".equals(mode), s, pal);
+        drawBtn(c, x1 + bw + 1.5f * s, btnTop, x1 + bw * 2f - 1.5f * s, btnBot, "COIN", "COIN".equals(mode), s, pal);
+        drawBtn(c, x1 + bw * 2f + 1.5f * s, btnTop, x1 + bw * 3f - 1.5f * s, btnBot, "HEX", "HEX32".equals(mode), s, pal);
 
         return sf.bitmap;
     }
 
     private static void drawBtn(Canvas c, float l, float t, float r, float b,
                                 String lbl, boolean active, float s, ThemePalette pal) {
-        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(active ? pal.inkPrimary : pal.bgElevated);
-        c.drawRoundRect(new RectF(l, t, r, b), 7f * s, 7f * s, bg);
-        Paint tp = AsciiDraw.monoPaint(8.2f * s, active ? pal.bg : pal.inkPrimary, true);
-        tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(lbl, (l + r) * 0.5f, (t + b) * 0.5f + 3f * s, tp);
+        Paint bg = AsciiDraw.fillPaint(active ? (pal.hasAccent ? pal.accent : pal.inkPrimary) : pal.bgElevated);
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bg);
+        Paint bd = AsciiDraw.strokePaint(active ? (pal.hasAccent ? pal.accent : pal.inkPrimary) : pal.border, Math.max(1f, 0.8f * s));
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bd);
+        Paint tp = AsciiDraw.pooledMonoPaint(0, 8.2f * s, active ? pal.accentTextOn : pal.inkPrimary, true, Paint.Align.CENTER);
+        c.drawText(lbl, (l + r) * 0.5f, (t + b) * 0.5f + 2.8f * s, tp);
     }
 }

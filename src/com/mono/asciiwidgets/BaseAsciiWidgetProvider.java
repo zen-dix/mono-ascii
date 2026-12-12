@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Process;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,6 +38,9 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
     protected boolean needsNetworkRefresh(Context ctx, boolean explicitRefresh) { return false; }
     protected void performNetworkFetch(Context ctx) {}
     protected abstract Bitmap renderWidget(Context ctx, int dpW, int dpH);
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return renderWidget(ctx, dpW, dpH);
+    }
 
     protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
         Intent refIntent = new Intent(ctx, getClass());
@@ -123,15 +127,47 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
         });
     }
 
+    private static final int[] TUI_FRAME_IDS = {
+        R.id.tui_f0, R.id.tui_f1, R.id.tui_f2, R.id.tui_f3, R.id.tui_f4, R.id.tui_f5
+    };
+    private static final int[] GH_FRAME_IDS = {
+        R.id.gh_f0, R.id.gh_f1, R.id.gh_f2, R.id.gh_f3, R.id.gh_f4, R.id.gh_f5
+    };
+
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
-        ThemePalette pal = ThemePalette.resolve(ctx);
+        boolean animActive = Prefs.isMicroAnimEnabled(ctx) && ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        boolean isGithub = getLayoutId() == R.layout.widget_github;
+        int flipperId = isGithub ? R.id.gh_flipper : R.id.tui_flipper;
+        int[] frameIds = isGithub ? GH_FRAME_IDS : TUI_FRAME_IDS;
+
         for (int id : ids) {
             int[] dp = resolveDpSize(mgr, id);
-            Bitmap bmp = renderWidget(ctx, dp[0], dp[1]);
-            AsciiDraw.applyScanlines(ctx, bmp);
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), getLayoutId());
-            rv.setImageViewBitmap(R.id.widget_canvas, bmp);
-            MicroAnim.bind(ctx, rv, getClass(), pal);
+            if (animActive) {
+                try {
+                    AsciiDraw.setFrameCap(120_000L);
+                    Bitmap idleBmp = renderWidget(ctx, dp[0], dp[1]);
+                    AsciiDraw.applyScanlines(ctx, idleBmp);
+                    rv.setImageViewBitmap(R.id.widget_canvas, idleBmp);
+
+                    AsciiDraw.setFrameCap(220_000L);
+                    for (int f = 0; f < frameIds.length; f++) {
+                        Bitmap fBmp = renderAnimFrame(ctx, dp[0], dp[1], f);
+                        AsciiDraw.applyScanlines(ctx, fBmp);
+                        rv.setImageViewBitmap(frameIds[f], fBmp);
+                    }
+                } finally {
+                    AsciiDraw.clearFrameCap();
+                }
+                rv.setViewVisibility(R.id.widget_canvas, View.GONE);
+                rv.setViewVisibility(flipperId, View.VISIBLE);
+            } else {
+                Bitmap bmp = renderWidget(ctx, dp[0], dp[1]);
+                AsciiDraw.applyScanlines(ctx, bmp);
+                rv.setImageViewBitmap(R.id.widget_canvas, bmp);
+                rv.setViewVisibility(R.id.widget_canvas, View.VISIBLE);
+                rv.setViewVisibility(flipperId, View.GONE);
+            }
             bindCustomViews(ctx, rv, id, dp[0], dp[1]);
             mgr.updateAppWidget(id, rv);
         }

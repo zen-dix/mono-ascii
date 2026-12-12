@@ -52,4 +52,9 @@ public class CryptoWidgetProvider extends BaseAsciiWidgetProvider {
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
         return CryptoRenderer.render(ctx, dpW, dpH, false);
     }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return CryptoRenderer.render(ctx, dpW, dpH, false, frameIdx);
+    }
 }

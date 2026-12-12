@@ -20,7 +20,8 @@ public final class AsciiDraw {
         protected Paint[] initialValue() {
             Paint[] arr = new Paint[4];
             for (int i = 0; i < arr.length; i++) {
-                arr[i] = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+                arr[i] = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+                arr[i].setHinting(Paint.HINTING_ON);
             }
             return arr;
         }
@@ -106,15 +107,31 @@ public final class AsciiDraw {
         }
     }
 
+    private static final ThreadLocal<Long> FRAME_CAP = new ThreadLocal<>();
+
+    public static void setFrameCap(long maxPixels) {
+        FRAME_CAP.set(maxPixels);
+    }
+
+    public static void clearFrameCap() {
+        FRAME_CAP.remove();
+    }
+
+    public static long getFrameCap(long defaultCap) {
+        Long cap = FRAME_CAP.get();
+        return cap != null ? cap : defaultCap;
+    }
+
     public static Surface create(Context ctx, int dpWidth, int dpHeight) {
-        return createCapped(ctx, dpWidth, dpHeight, 400_000L);
+        Long cap = FRAME_CAP.get();
+        return createCapped(ctx, dpWidth, dpHeight, cap != null ? cap : 520_000L);
     }
 
     public static Surface createCapped(Context ctx, int dpWidth, int dpHeight, long maxPixels) {
         float density = ctx.getResources().getDisplayMetrics().density;
-        float s = Math.max(1.25f, Math.min(density, 2.25f));
-        int pxW = Math.max(120, Math.round(dpWidth * s));
-        int pxH = Math.max(64, Math.round(dpHeight * s));
+        float s = Math.max(1.6f, Math.min(density, 2.75f));
+        int pxW = Math.max(160, Math.round(dpWidth * s));
+        int pxH = Math.max(84, Math.round(dpHeight * s));
 
         // Safe Binder IPC pixel cap across OneUI / HyperOS / ColorOS / Pixel
         long pixels = (long) pxW * pxH;
@@ -167,7 +184,8 @@ public final class AsciiDraw {
     }
 
     public static Paint monoPaint(float textSizePx, int color, boolean bold) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+        p.setHinting(Paint.HINTING_ON);
         p.setTypeface(bold ? MONO_BOLD : MONO_NORMAL);
         p.setTextSize(textSizePx);
         p.setColor(color);
@@ -201,6 +219,157 @@ public final class AsciiDraw {
         sf.canvas.drawLine(padX, lineY, padX + divW, lineY, accLine);
         Paint lineP = strokePaint(sf.pal.border, Math.max(1f, 0.8f * s));
         sf.canvas.drawLine(padX + divW, lineY, sf.w - padX, lineY, lineP);
+    }
+
+    /**
+     * Unified borderless-edge TUI title rail:
+     * ▍ [ TITLE ] ─────────────────── [ TAG ]
+     * Safely inset from launcher rounded corners so lines are never clipped.
+     */
+    public static void drawTuiFrame(Surface sf, String titleLeft, String tagRight) {
+        float s = sf.s;
+        Canvas c = sf.canvas;
+        ThemePalette pal = sf.pal;
+
+        float padX = 14f * s;
+        float topY = 19.5f * s;
+        float rightEdge = sf.w - padX;
+
+        // Crisp accent bar before [ TITLE ]
+        RectF barR = TL_RECT.get();
+        barR.set(padX, topY - 7.5f * s, padX + 2.4f * s, topY + 0.5f * s);
+        c.drawRoundRect(barR, 1.2f * s, 1.2f * s, fillPaint(pal.hasAccent ? pal.accent : pal.inkPrimary));
+
+        Paint brkP = pooledMonoPaint(0, 8.2f * s, pal.inkMuted, true, Paint.Align.LEFT);
+        Paint ttlP = pooledMonoPaint(1, 8.2f * s, pal.hasAccent ? pal.accent : pal.inkPrimary, true, Paint.Align.LEFT);
+        ttlP.setLetterSpacing(0.05f);
+
+        String leftText = (titleLeft == null) ? "" : titleLeft;
+        float lx = padX + 5.5f * s;
+        float lbW = brkP.measureText("[");
+        float ltW = ttlP.measureText(leftText);
+        float rbW = brkP.measureText("]");
+        float leftEnd = lx + lbW + 1.5f * s + ltW + 1.5f * s + rbW;
+
+        c.drawText("[", lx, topY, brkP);
+        c.drawText(leftText, lx + lbW + 1.5f * s, topY, ttlP);
+        c.drawText("]", lx + lbW + 1.5f * s + ltW + 1.5f * s, topY, brkP);
+
+        float rxStart = rightEdge;
+        if (tagRight != null && !tagRight.isEmpty()) {
+            Paint tagP = pooledMonoPaint(2, 7.6f * s, pal.inkSecondary, true, Paint.Align.LEFT);
+            tagP.setLetterSpacing(0.03f);
+            float tgW = tagP.measureText(tagRight);
+            float totalRW = lbW + 1.5f * s + tgW + 1.5f * s + rbW;
+            float rx = rightEdge - totalRW;
+            if (rx > leftEnd + 8f * s) {
+                c.drawText("[", rx, topY, brkP);
+                c.drawText(tagRight, rx + lbW + 1.5f * s, topY, tagP);
+                c.drawText("]", rx + lbW + 1.5f * s + tgW + 1.5f * s, topY, brkP);
+                rxStart = rx;
+            }
+        }
+
+        // Subtle connecting TUI rail between [ TITLE ] and [ TAG ] (never touches outer corners)
+        float railL = leftEnd + 5f * s;
+        float railR = rxStart - 5f * s;
+        float railY = topY - 3.0f * s;
+        if (railR - railL >= 8f * s) {
+            float segAcc = Math.min(18f * s, (railR - railL) * 0.25f);
+            if (pal.hasAccent) {
+                c.drawLine(railL, railY, railL + segAcc, railY, strokePaint(pal.accentSoft, Math.max(1f, 0.8f * s)));
+                c.drawLine(railL + segAcc, railY, railR, railY, strokePaint(pal.border, Math.max(1f, 0.7f * s)));
+            } else {
+                c.drawLine(railL, railY, railR, railY, strokePaint(pal.border, Math.max(1f, 0.7f * s)));
+            }
+        }
+    }
+
+    // 3x5 bitmask patterns (row 0 = top 3 bits) for tty-clock block digits
+    private static final int[] BLOCK_DIGITS = {
+        0b111_101_101_101_111, // 0
+        0b010_110_010_010_111, // 1
+        0b111_001_111_100_111, // 2
+        0b111_001_111_001_111, // 3
+        0b101_101_111_001_001, // 4
+        0b111_100_111_001_111, // 5
+        0b111_100_111_101_111, // 6
+        0b111_001_001_010_010, // 7
+        0b111_101_111_101_111, // 8
+        0b111_101_111_001_111  // 9
+    };
+
+    /**
+     * Draws tty-clock style 3x5 block-matrix digits centered at (centerX, centerY) scaled cleanly inside maxW x maxH.
+     */
+    public static void drawBlockTime(Canvas c, String text, float centerX, float centerY,
+                                     float maxW, float maxH, int onColor, int colonColor, int offColor) {
+        if (text == null || text.isEmpty()) return;
+        int totalCols = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            totalCols += (ch == ':') ? 1 : 3;
+            if (i < text.length() - 1) totalCols += 1; // 1-unit char spacing
+        }
+        if (totalCols <= 0) return;
+
+        float unitW = maxW / totalCols;
+        float unitH = maxH / 5f;
+        float cell = Math.max(2f, Math.min(unitW, unitH));
+        float gap = Math.max(0.8f, cell * 0.16f);
+        float block = cell - gap;
+        float corner = Math.max(0.6f, block * 0.14f);
+
+        float drawW = totalCols * cell - gap;
+        float drawH = 5f * cell - gap;
+        float startX = centerX - drawW * 0.5f;
+        float startY = centerY - drawH * 0.5f;
+
+        Paint p = TL_FILL.get();
+        RectF br = TL_RECT.get();
+        int colCursor = 0;
+
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == ':') {
+                for (int r = 0; r < 5; r++) {
+                    boolean lit = (r == 1 || r == 3);
+                    if (!lit && offColor == 0) continue;
+                    p.setColor(lit ? colonColor : offColor);
+                    float bx = startX + colCursor * cell;
+                    float by = startY + r * cell;
+                    br.set(bx, by, bx + block, by + block);
+                    c.drawRoundRect(br, corner, corner, p);
+                }
+                colCursor += 2;
+            } else if (ch >= '0' && ch <= '9') {
+                int mask = BLOCK_DIGITS[ch - '0'];
+                for (int r = 0; r < 5; r++) {
+                    for (int col = 0; col < 3; col++) {
+                        int bit = (4 - r) * 3 + (2 - col);
+                        boolean lit = ((mask >> bit) & 1) == 1;
+                        if (!lit && offColor == 0) continue;
+                        p.setColor(lit ? onColor : offColor);
+                        float bx = startX + (colCursor + col) * cell;
+                        float by = startY + r * cell;
+                        br.set(bx, by, bx + block, by + block);
+                        c.drawRoundRect(br, corner, corner, p);
+                    }
+                }
+                colCursor += 4;
+            } else {
+                if (ch == '-' && onColor != 0) {
+                    for (int col = 0; col < 3; col++) {
+                        p.setColor(onColor);
+                        float bx = startX + (colCursor + col) * cell;
+                        float by = startY + 2 * cell;
+                        br.set(bx, by, bx + block, by + block);
+                        c.drawRoundRect(br, corner, corner, p);
+                    }
+                }
+                colCursor += 4;
+            }
+        }
     }
 
     /**

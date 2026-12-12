@@ -20,7 +20,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:fontFamily="monospace"
-        android:text="LOC ☀  UTC ☀  NYC ☾  TYO ☾\n10:27  07:27  02:27  16:27"
+        android:text="LOC DAY UTC DAY NYC NGT TYO NGT\n10:27   07:27   02:27   16:27"
         android:textColor="#FAFAFA"
         android:textSize="13sp"
         android:textStyle="bold" />

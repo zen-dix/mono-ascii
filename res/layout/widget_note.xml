@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:includeFontPadding="false"
-            android:letterSpacing="0.08"
+            android:letterSpacing="0.06"
             android:singleLine="true"
             android:textSize="9.5sp"
             android:textStyle="bold"
@@ -36,9 +36,8 @@
             android:letterSpacing="0.04"
             android:singleLine="true"
             android:textSize="9sp"
+            android:textStyle="bold"
             android:typeface="monospace" />
-
-        <include layout="@layout/include_micro_anim_inline" />
     </LinearLayout>
 
     <TextView
@@ -55,8 +54,78 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:includeFontPadding="false"
-        android:lineSpacingMultiplier="1.15"
+        android:lineSpacingMultiplier="1.18"
         android:textSize="10.5sp"
-        android:typeface="monospace" />
+        android:typeface="monospace"
+        android:visibility="gone" />
+
+    <ViewFlipper
+        android:id="@+id/tui_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:autoStart="true"
+        android:flipInterval="360">
+
+        <TextView
+            android:id="@+id/note_f0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.18"
+            android:textSize="10.5sp"
+            android:typeface="monospace" />
+
+        <TextView
+            android:id="@+id/note_f1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.18"
+            android:textSize="10.5sp"
+            android:typeface="monospace" />
+
+        <TextView
+            android:id="@+id/note_f2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.18"
+            android:textSize="10.5sp"
+            android:typeface="monospace" />
+
+        <TextView
+            android:id="@+id/note_f3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.18"
+            android:textSize="10.5sp"
+            android:typeface="monospace" />
+
+        <TextView
+            android:id="@+id/note_f4"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.18"
+            android:textSize="10.5sp"
+            android:typeface="monospace" />
+
+        <TextView
+            android:id="@+id/note_f5"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.18"
+            android:textSize="10.5sp"
+            android:typeface="monospace" />
+    </ViewFlipper>
 
 </LinearLayout>

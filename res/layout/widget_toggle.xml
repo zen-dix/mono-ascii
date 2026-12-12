@@ -11,12 +11,11 @@
         android:scaleType="fitXY"
         android:contentDescription="@string/widget_toggle_name" />
 
+    <include layout="@layout/include_tui_flipper" />
+
     <FrameLayout
         android:id="@+id/toggle_mode_zone"
         android:layout_width="68dp"
         android:layout_height="36dp"
         android:layout_gravity="top|end" />
-
-    <include layout="@layout/include_micro_anim" />
-
 </FrameLayout>

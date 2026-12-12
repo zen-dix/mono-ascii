@@ -114,10 +114,19 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -128,32 +137,58 @@ public class ToggleWidgetProvider extends BaseAsciiWidgetProvider {
         String title;
         String statusStr;
         String[] art;
+        int p = frameIdx < 0 ? 0 : (frameIdx % 6);
+        boolean blink = frameIdx < 0 || (p & 1) == 0;
 
         if (mode == Prefs.TOGGLE_TORCH) {
             active = Prefs.isTorchOn(ctx);
             title = "TORCH";
-            statusStr = active ? "[ ON  ■ ]" : "[ ■ OFF ]";
-            art = active
-                    ? new String[] { "  \\ | /  ", " --(█)-- ", "  / | \\  " }
-                    : new String[] { "   ...   ", "  ( o )  ", "   '''   " };
+            statusStr = active
+                    ? (blink ? "[ ON  ■ ]" : "[ ON  * ]")
+                    : (blink ? "[ ■ OFF ]" : "[ . OFF ]");
+            if (active) {
+                switch (p) {
+                    case 1: art = new String[] { " - | | - ", " =(█)= ", " - | | - " }; break;
+                    case 2: art = new String[] { " * \\|/ * ", " -(█)- ", " * /|\\ * " }; break;
+                    case 3: art = new String[] { "  \\   /  ", " ==(■)== ", "  /   \\  " }; break;
+                    case 4: art = new String[] { ". \\ | / .", " =(█)= ", "' / | \\ '" }; break;
+                    case 5: art = new String[] { " + \\|/ + ", " --(■)-- ", " + /|\\ + " }; break;
+                    default: art = new String[] { "  \\ | /  ", " --(█)-- ", "  / | \\  " }; break;
+                }
+            } else {
+                art = blink
+                        ? new String[] { "   ...   ", "  ( o )  ", "   '''   " }
+                        : new String[] { "   . .   ", "  ( . )  ", "   . .   " };
+            }
         } else if (mode == Prefs.TOGGLE_WIFI) {
             title = "NET";
-            statusStr = "[ WI-FI ]";
-            art = new String[] { "  .---.  ", " / .-. \\ ", "  /   \\  " };
+            statusStr = blink ? "[ WI-FI ]" : "[*WI-FI*]";
+            switch (p) {
+                case 1: art = new String[] { "  .---.  ", " /  .  \\ ", "   (o)   " }; break;
+                case 2: art = new String[] { " .-----. ", "/ .---. \\", "   (*)   " }; break;
+                case 3: art = new String[] { "         ", "   .-.   ", "  / o \\  " }; break;
+                case 4: art = new String[] { "  .---.  ", " /  o  \\ ", "   (*)   " }; break;
+                case 5: art = new String[] { " .-----. ", "/  .-.  \\", "   (o)   " }; break;
+                default: art = new String[] { "  .---.  ", " / .-. \\ ", "  /   \\  " }; break;
+            }
         } else {
             title = "TERMUX";
-            statusStr = "[ >_ SH ]";
-            art = new String[] { " ┌─────┐ ", " │ >_  │ ", " └─────┘ " };
+            statusStr = p % 3 == 0 ? "[ >_ SH ]" : (p % 3 == 1 ? "[ >  SH ]" : "[ >* SH ]");
+            art = blink
+                    ? new String[] { " +-----+ ", " | >_  | ", " +-----+ " }
+                    : new String[] { " +-----+ ", " | >   | ", " +-----+ " };
         }
 
-        AsciiDraw.drawHeader(sf, "ACT // " + title, "[MODE]");
+        AsciiDraw.drawTuiFrame(sf, "ACT // " + title, blink ? "MODE *" : "MODE :");
 
         float artW = 9f * 5.8f * s;
         float artTop = Math.max(36f * s, sf.h * 0.38f);
-        AsciiDraw.drawAsciiBlock(c, art, (sf.w - artW) * 0.5f, artTop, 9f * s, 10.5f * s, 5.8f * s,
-                active ? pal.inkPrimary : pal.inkSecondary, true);
+        int artColor = (active && frameIdx >= 0 && (p & 1) == 0 && pal.hasAccent)
+                ? pal.accent
+                : (active ? pal.inkPrimary : (frameIdx >= 0 && p == 2 ? pal.inkPrimary : pal.inkSecondary));
+        AsciiDraw.drawAsciiBlock(c, art, (sf.w - artW) * 0.5f, artTop, 9f * s, 10.5f * s, 5.8f * s, artColor, true);
 
-        Paint swP = AsciiDraw.monoPaint(12.5f * s, active ? pal.inkPrimary : pal.inkSecondary, true);
+        Paint swP = AsciiDraw.monoPaint(12.5f * s, (active || (frameIdx >= 0 && p == 0)) && pal.hasAccent ? pal.accent : (active ? pal.inkPrimary : pal.inkSecondary), true);
         swP.setTextAlign(Paint.Align.CENTER);
         c.drawText(statusStr, sf.w * 0.5f, sf.h - 12f * s, swP);
 

@@ -81,7 +81,12 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH, true);
+        return render(ctx, dpW, dpH, true, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx == 0, frameIdx);
     }
 
     private static long readLong(String path) {
@@ -127,19 +132,23 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH, boolean recordSample) {
+        return render(ctx, dpW, dpH, recordSample, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, boolean recordSample, int frameIdx) {
         int mode = Prefs.getBtopMode(ctx);
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         if (mode == MODE_PROCS) {
-            renderProcsMode(ctx, sf, dpW);
+            renderProcsMode(ctx, sf, dpW, frameIdx);
         } else if (mode == MODE_POWER) {
-            renderPowerMode(ctx, sf, dpW, recordSample);
+            renderPowerMode(ctx, sf, dpW, recordSample, frameIdx);
         } else {
-            renderCoresMode(ctx, sf, dpW, recordSample);
+            renderCoresMode(ctx, sf, dpW, recordSample, frameIdx);
         }
         return sf.bitmap;
     }
 
-    private static void renderCoresMode(Context ctx, AsciiDraw.Surface sf, int dpW, boolean recordSample) {
+    private static void renderCoresMode(Context ctx, AsciiDraw.Surface sf, int dpW, boolean recordSample, int frameIdx) {
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
@@ -205,7 +214,8 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         float[] cpuHist = Prefs.getBtopCpuHist(ctx);
         float[] rxHist = Prefs.getBtopRxHist(ctx);
 
-        AsciiDraw.drawHeader(sf, "BTOP // CORES", String.format(Locale.US, "%.1f°C · %d%%  ↻", tempC, batPct));
+        String pulse = (frameIdx >= 0 && (frameIdx & 1) == 0) ? " *" : "";
+        AsciiDraw.drawTuiFrame(sf, "BTOP // CORES", String.format(Locale.US, "%.1f°C · %d%%%s", tempC, batPct, pulse));
 
         boolean wide = dpW >= 210;
         if (wide) {
@@ -213,42 +223,53 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
             Paint lblP = AsciiDraw.pooledMonoPaint(0, 8.2f * s, pal.inkSecondary, true, Paint.Align.LEFT);
             Paint valP = AsciiDraw.pooledMonoPaint(1, 8.2f * s, pal.inkPrimary, true, Paint.Align.RIGHT);
 
-            c.drawText("CPU", padX, 42f * s, lblP);
-            c.drawText(Math.round(avgCpuPct) + "%", padX + leftW, 42f * s, valP);
+            c.drawText("CPU", padX, 40f * s, lblP);
+            c.drawText(Math.round(avgCpuPct) + "%", padX + leftW, 40f * s, valP);
             float sparkH = Math.max(18f * s, (sf.h - 46f * s) * 0.42f);
-            AsciiDraw.drawSparkline(c, cpuHist, padX, 47f * s, leftW, sparkH, pal, false);
+            AsciiDraw.drawSparkline(c, cpuHist, padX, 45f * s, leftW, sparkH, pal, false);
+            if (frameIdx >= 0) {
+                float sx = padX + (leftW * ((frameIdx % 6) + 0.5f) / 6f);
+                c.drawLine(sx, 45f * s, sx, 45f * s + sparkH, AsciiDraw.strokePaint(pal.accentSoft, Math.max(1f, 1.2f * s)));
+            }
 
-            float coreTop = 47f * s + sparkH + 7f * s;
+            float coreTop = 45f * s + sparkH + 7f * s;
             float coreBot = sf.h - 10f * s;
-            drawCoreBars(c, coreLoads, padX, coreTop, leftW, Math.max(14f * s, coreBot - coreTop), s, pal);
+            drawCoreBars(c, coreLoads, padX, coreTop, leftW, Math.max(14f * s, coreBot - coreTop), s, pal, frameIdx);
 
             float rxX = padX + leftW + 14f * s;
             float rxW = sf.w - padX - rxX;
 
-            c.drawText("MEM", rxX, 42f * s, lblP);
-            c.drawText(memStr, sf.w - padX, 42f * s, valP);
-            AsciiDraw.drawSegmentedBar(c, rxX, 47f * s, rxW, 6.5f * s, memFrac, 14, pal);
+            c.drawText("MEM", rxX, 40f * s, lblP);
+            c.drawText(memStr, sf.w - padX, 40f * s, valP);
+            AsciiDraw.drawSegmentedBar(c, rxX, 45f * s, rxW, 6.5f * s,
+                    frameIdx == 1 ? Math.min(1f, memFrac + 0.05f) : memFrac, 14, pal);
 
-            c.drawText("NET", rxX, 69f * s, lblP);
-            c.drawText("↓" + formatRate(rxKbps) + " ↑" + formatRate(txKbps), sf.w - padX, 69f * s, valP);
-            AsciiDraw.drawSparkline(c, rxHist, rxX, 74f * s, rxW, Math.max(16f * s, sf.h - 86f * s), pal, false);
+            c.drawText("NET", rxX, 67f * s, lblP);
+            c.drawText("↓" + formatRate(rxKbps) + " ↑" + formatRate(txKbps), sf.w - padX, 67f * s, valP);
+            float netSpH = Math.max(16f * s, sf.h - 86f * s);
+            AsciiDraw.drawSparkline(c, rxHist, rxX, 72f * s, rxW, netSpH, pal, false);
+            if (frameIdx >= 0) {
+                float sx = rxX + (rxW * ((frameIdx % 6) + 0.5f) / 6f);
+                c.drawLine(sx, 72f * s, sx, 72f * s + netSpH, AsciiDraw.strokePaint(pal.accentSoft, Math.max(1f, 1.2f * s)));
+            }
         } else {
             Paint lblP = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkSecondary, true, Paint.Align.LEFT);
             Paint valP = AsciiDraw.pooledMonoPaint(1, 7.6f * s, pal.inkPrimary, true, Paint.Align.RIGHT);
 
-            float yTop = 39f * s;
+            float yTop = 37f * s;
             float avail = Math.max(55f * s, sf.h - yTop - 9f * s);
             c.drawText("CPU", padX, yTop, lblP);
             c.drawText(Math.round(avgCpuPct) + "%", sf.w - padX, yTop, valP);
             AsciiDraw.drawSparkline(c, cpuHist, padX, yTop + 3f * s, sf.w - padX * 2f, avail * 0.25f, pal, false);
 
             float coreY = yTop + avail * 0.34f;
-            drawCoreBars(c, coreLoads, padX, coreY, sf.w - padX * 2f, avail * 0.26f, s, pal);
+            drawCoreBars(c, coreLoads, padX, coreY, sf.w - padX * 2f, avail * 0.26f, s, pal, frameIdx);
 
             float memY = yTop + avail * 0.72f;
             c.drawText("MEM", padX, memY, lblP);
             c.drawText(memStr, sf.w - padX, memY, valP);
-            AsciiDraw.drawSegmentedBar(c, padX, memY + 3f * s, sf.w - padX * 2f, 4.5f * s, memFrac, 12, pal);
+            AsciiDraw.drawSegmentedBar(c, padX, memY + 3f * s, sf.w - padX * 2f, 4.5f * s,
+                    frameIdx == 1 ? Math.min(1f, memFrac + 0.05f) : memFrac, 12, pal);
 
             c.drawText("NET", padX, sf.h - 9f * s, lblP);
             c.drawText("↓" + formatRate(rxKbps) + " ↑" + formatRate(txKbps), sf.w - padX, sf.h - 9f * s, valP);
@@ -268,7 +289,7 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         }
     }
 
-    private static void renderProcsMode(Context ctx, AsciiDraw.Surface sf, int dpW) {
+    private static void renderProcsMode(Context ctx, AsciiDraw.Surface sf, int dpW, int frameIdx) {
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
@@ -282,13 +303,13 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         }
 
         List<ProcRow> rows = collectProcesses(ctx);
-        AsciiDraw.drawHeader(sf, "HTOP // PROCS", loadStr + "  ↻");
+        AsciiDraw.drawTuiFrame(sf, "HTOP // PROCS", loadStr + (frameIdx >= 0 && (frameIdx & 1) == 0 ? " *" : ""));
 
         Paint hdrP = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkMuted, true, Paint.Align.LEFT);
         Paint nameP = AsciiDraw.pooledMonoPaint(1, 8.2f * s, pal.inkPrimary, false, Paint.Align.LEFT);
         Paint memP = AsciiDraw.pooledMonoPaint(2, 8.2f * s, pal.inkSecondary, true, Paint.Align.RIGHT);
 
-        float startY = 41f * s;
+        float startY = 39f * s;
         boolean wide = dpW >= 210;
         c.drawText(wide ? "PID    PROCESS                 RSS / ST" : "PID   TASK          RSS", padX, startY, hdrP);
 
@@ -297,12 +318,16 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         int maxRows = wide ? 5 : 4;
         float step = avail / maxRows;
         int limit = Math.min(maxRows, rows.size());
+        int activeIdx = (frameIdx >= 0 && limit > 0) ? (frameIdx % limit) : -1;
 
         for (int i = 0; i < limit; i++) {
             ProcRow pr = rows.get(i);
             float y = rowTop + i * step;
-            String pidTxt = String.format(Locale.US, "%-5d ", pr.pid);
-            int maxCmd = wide ? 20 : 11;
+            boolean hi = (i == activeIdx);
+            nameP.setColor(hi ? (pal.hasAccent ? pal.accent : pal.inkPrimary) : pal.inkPrimary);
+            memP.setColor(hi ? pal.inkPrimary : pal.inkSecondary);
+            String pidTxt = (hi ? ">" : " ") + String.format(Locale.US, "%-5d ", pr.pid);
+            int maxCmd = wide ? 19 : 10;
             c.drawText(pidTxt + AsciiDraw.ellipsize(pr.name, maxCmd), padX, y, nameP);
             String rightVal = pr.rssMb > 0f
                     ? String.format(Locale.US, "%.0fM %s", pr.rssMb, pr.state)
@@ -392,7 +417,7 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         return digits.isEmpty() ? 0L : Long.parseLong(digits);
     }
 
-    private static void renderPowerMode(Context ctx, AsciiDraw.Surface sf, int dpW, boolean recordSample) {
+    private static void renderPowerMode(Context ctx, AsciiDraw.Surface sf, int dpW, boolean recordSample, int frameIdx) {
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
@@ -434,32 +459,38 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
         }
         float[] maHist = Prefs.getBtopMaHist(ctx);
 
-        AsciiDraw.drawHeader(sf, "BTOP // POWER", String.format(Locale.US, "%s · %d%%  ↻", charging ? "CHG" : "BAT", pct));
+        String pTag = frameIdx >= 0 && (frameIdx & 1) == 0 ? " *" : "";
+        AsciiDraw.drawTuiFrame(sf, "BTOP // POWER", String.format(Locale.US, "%s · %d%%%s", charging ? "CHG" : "BAT", pct, pTag));
 
         boolean wide = dpW >= 210;
         String maBig = (signedMa > 0 ? "+" : "") + signedMa + " mA";
 
-        Paint bigP = AsciiDraw.pooledMonoPaint(0, (wide ? 21f : 17f) * s, pal.inkPrimary, true, Paint.Align.LEFT);
-        c.drawText(maBig, padX, (wide ? 58f : 54f) * s, bigP);
+        Paint bigP = AsciiDraw.pooledMonoPaint(0, (wide ? 21f : 17f) * s,
+                (frameIdx == 0 && pal.hasAccent) ? pal.accent : pal.inkPrimary, true, Paint.Align.LEFT);
+        c.drawText(maBig, padX, (wide ? 56f : 52f) * s, bigP);
 
         Paint subP = AsciiDraw.pooledMonoPaint(1, 8.2f * s, pal.inkSecondary, false, Paint.Align.LEFT);
         String pwrLine = String.format(Locale.US, "%.2fW · %.2fV · %.1f°C", watts, voltV, tempC);
-        c.drawText(pwrLine, padX, (wide ? 73f : 68f) * s, subP);
+        c.drawText(pwrLine, padX, (wide ? 71f : 66f) * s, subP);
 
         String capLine = capUah > 0
                 ? String.format(Locale.US, "CAP %d mAh · AVG %d mA", capUah / 1000, Math.abs(maAvg))
                 : String.format(Locale.US, "AVG %d mA · %s", Math.abs(maAvg), charging ? "AC/USB" : "DRAIN");
-        c.drawText(capLine, padX, (wide ? 86f : 80f) * s, subP);
+        c.drawText(capLine, padX, (wide ? 84f : 78f) * s, subP);
 
         float spX = wide ? Math.max(padX + 135f * s, sf.w * 0.54f) : padX;
-        float spY = wide ? 40f * s : 88f * s;
+        float spY = wide ? 38f * s : 86f * s;
         float spW = sf.w - padX - spX;
         float spH = Math.max(16f * s, sf.h - spY - 12f * s);
         AsciiDraw.drawSparkline(c, maHist, spX, spY, spW, spH, pal, false);
+        if (frameIdx >= 0) {
+            float sx = spX + (spW * (frameIdx + 0.5f) / 4f);
+            c.drawLine(sx, spY, sx, spY + spH, AsciiDraw.strokePaint(pal.accentSoft, Math.max(1f, 1.2f * s)));
+        }
     }
 
     private static void drawCoreBars(Canvas c, float[] loads, float x, float y, float w, float h,
-                                     float s, ThemePalette pal) {
+                                     float s, ThemePalette pal, int frameIdx) {
         int n = loads.length;
         float gap = Math.max(2f * s, w * 0.025f);
         float colW = (w - gap * (n - 1)) / n;
@@ -473,11 +504,14 @@ public class BtopWidgetProvider extends BaseAsciiWidgetProvider {
             bp.setColor(pal.levelColors[0]);
             c.drawRoundRect(bx, y, bx + colW, y + barAreaH, 1.5f * s, 1.5f * s, bp);
 
-            float bh = Math.max(2f * s, loads[i] * barAreaH);
-            int lvl = loads[i] > 0.75f ? 4 : (loads[i] > 0.45f ? 3 : 2);
-            bp.setColor(pal.levelColors[lvl]);
+            boolean wave = frameIdx >= 0 && ((i & 3) == frameIdx);
+            float load = wave ? Math.min(1f, loads[i] + 0.14f) : loads[i];
+            float bh = Math.max(2f * s, load * barAreaH);
+            int lvl = load > 0.75f ? 4 : (load > 0.45f ? 3 : 2);
+            bp.setColor(wave && pal.hasAccent ? pal.accent : pal.levelColors[lvl]);
             c.drawRoundRect(bx, y + barAreaH - bh, bx + colW, y + barAreaH, 1.5f * s, 1.5f * s, bp);
 
+            lp.setColor(wave ? pal.inkPrimary : pal.inkMuted);
             c.drawText(String.valueOf(i), bx + colW * 0.5f, y + barAreaH + lblH * 0.85f, lp);
         }
     }

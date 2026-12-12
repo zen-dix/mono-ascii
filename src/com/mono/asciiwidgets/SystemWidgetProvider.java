@@ -54,7 +54,12 @@ public class SystemWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     private static long readSysLong(String path) {
@@ -66,6 +71,10 @@ public class SystemWidgetProvider extends BaseAsciiWidgetProvider {
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -169,7 +178,8 @@ public class SystemWidgetProvider extends BaseAsciiWidgetProvider {
 
         long upMin = SystemClock.elapsedRealtime() / 60000L;
         String upStr = String.format(Locale.US, "%dh%02dm", upMin / 60L, upMin % 60L);
-        AsciiDraw.drawHeader(sf, "SYS // TELEMETRY", netLabel + " · UP " + upStr + "  ↻");
+        String hdrRight = (frameIdx >= 0 && (frameIdx & 1) == 0 ? "* " : "") + netLabel + " · " + upStr;
+        AsciiDraw.drawTuiFrame(sf, "SYS // TELEMETRY", hdrRight);
 
         String[] labels = { charging ? "CHG" : "BAT", "RAM", "DSK", "CPU", "VOL" };
         String[] values = {
@@ -189,8 +199,8 @@ public class SystemWidgetProvider extends BaseAsciiWidgetProvider {
         Paint valP = AsciiDraw.monoPaint(fontSize, pal.inkPrimary, false);
         valP.setTextAlign(Paint.Align.RIGHT);
 
-        float startY = tightH ? 38f * s : 43f * s;
-        float bottomPad = tightH ? 7f * s : 10f * s;
+        float startY = tightH ? 25f * s : 28f * s;
+        float bottomPad = tightH ? 10f * s : 12f * s;
         float availH = Math.max(55f * s, sf.h - startY - bottomPad);
         float step = availH / 5f;
 
@@ -203,12 +213,15 @@ public class SystemWidgetProvider extends BaseAsciiWidgetProvider {
             int asciiCols = Math.max(8, Math.min(18, Math.round(barW / (fontSize * 0.62f)) - 2));
             for (int i = 0; i < 5; i++) {
                 float y = startY + i * step + step * 0.45f;
+                boolean waveRow = frameIdx >= 0 && (i % 4 == frameIdx);
+                lblP.setColor(waveRow ? (pal.hasAccent ? pal.accent : pal.inkPrimary) : pal.inkSecondary);
+                float drawFrac = waveRow ? Math.min(1f, fracs[i] + 0.06f) : fracs[i];
                 c.drawText(labels[i], padX, y, lblP);
                 c.drawText(values[i], sf.w - padX, y, valP);
                 if (asciiBars) {
-                    c.drawText(AsciiDraw.makeAsciiBar(fracs[i], asciiCols, pal), barX, y, lblP);
+                    c.drawText(AsciiDraw.makeAsciiBar(drawFrac, asciiCols, pal), barX, y, lblP);
                 } else {
-                    AsciiDraw.drawSegmentedBar(c, barX, y - barH * 0.85f, barW, barH, fracs[i], 16, pal);
+                    AsciiDraw.drawSegmentedBar(c, barX, y - barH * 0.85f, barW, barH, drawFrac, 16, pal);
                 }
             }
         } else {
@@ -216,12 +229,15 @@ public class SystemWidgetProvider extends BaseAsciiWidgetProvider {
             for (int i = 0; i < 5; i++) {
                 float rowTop = startY + i * step;
                 float textY = rowTop + step * 0.42f;
+                boolean waveRow = frameIdx >= 0 && (i % 4 == frameIdx);
+                lblP.setColor(waveRow ? (pal.hasAccent ? pal.accent : pal.inkPrimary) : pal.inkSecondary);
+                float drawFrac = waveRow ? Math.min(1f, fracs[i] + 0.06f) : fracs[i];
                 c.drawText(labels[i], padX, textY, lblP);
                 c.drawText(values[i], sf.w - padX, textY, valP);
                 if (asciiBars) {
-                    c.drawText(AsciiDraw.makeAsciiBar(fracs[i], 10, pal), padX, textY + 8f * s, lblP);
+                    c.drawText(AsciiDraw.makeAsciiBar(drawFrac, 10, pal), padX, textY + 8f * s, lblP);
                 } else {
-                    AsciiDraw.drawSegmentedBar(c, padX, textY + 3f * s, sf.w - padX * 2f, barH, fracs[i], 12, pal);
+                    AsciiDraw.drawSegmentedBar(c, padX, textY + 3f * s, sf.w - padX * 2f, barH, drawFrac, 12, pal);
                 }
             }
         }

@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="monospace"
-        android:text="FOCUS       IDLE ○"
+        android:text="FOCUS // 25M        [IDLE]"
         android:textColor="#A1A1AA"
         android:textSize="9.5sp"
         android:textStyle="bold" />
@@ -40,7 +40,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:fontFamily="monospace"
-        android:text="[▶ START] [↺] [25M]"
+        android:text="[> START] [RST] [25M]"
         android:textColor="#FAFAFA"
         android:textSize="9.5sp"
         android:textStyle="bold" />

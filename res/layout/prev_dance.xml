@@ -11,7 +11,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="monospace"
-        android:text="♪  .---.   \n  /(^◡^)\\  \n ~( /|\\ )  \n   /_|_\\   \n    d b  ♫ "
+        android:text="*  .---.   \n  /(^u^)\\  \n ~( /|\\ )  \n   /_|_\\   \n    d b  + "
         android:textColor="#FAFAFA"
         android:textSize="10sp"
         android:textStyle="bold" />

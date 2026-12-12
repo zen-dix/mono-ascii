@@ -69,7 +69,12 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     private static String getOemTag() {
@@ -181,7 +186,11 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
-        AsciiDraw.Surface sf = AsciiDraw.createCapped(ctx, dpW, dpH, 460_000L);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
+        AsciiDraw.Surface sf = AsciiDraw.createCapped(ctx, dpW, dpH, AsciiDraw.getFrameCap(520_000L));
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
@@ -190,6 +199,9 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
         String handle = Prefs.getFastfetchHost(ctx);
         String model = Build.MODEL != null ? Build.MODEL.replace(" ", "") : "android";
         String userHost = handle + "@" + AsciiDraw.ellipsize(model.toLowerCase(Locale.US), 11);
+        if (frameIdx >= 0 && (frameIdx & 1) == 0) {
+            userHost += "_";
+        }
 
         String oem = getOemTag();
         String osStr = "Android " + Build.VERSION.RELEASE + (oem != null ? " (" + oem + ")" : "");
@@ -273,13 +285,15 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
             float logoTop = (sf.h - logoBlockH) * 0.5f + logoLine * 0.72f;
 
             for (int r = 0; r < logo.length; r++) {
-                int col = (r >= logo.length / 2) ? logoBotCol : logoTopCol;
+                boolean wave = frameIdx >= 0 && ((r + frameIdx) % 6 == 0);
+                int col = wave ? pal.inkPrimary : ((r >= logo.length / 2) ? logoBotCol : logoTopCol);
                 AsciiDraw.drawAsciiBlock(c, new String[] { logo[r] }, logoX, logoTop + r * logoLine,
                         logoFont, logoLine, logoCell, col, true);
             }
 
             // Distro label subtle badge centered under logo
-            Paint dLbl = AsciiDraw.pooledMonoPaint(2, 7.2f * s, pal.inkMuted, true, Paint.Align.CENTER);
+            Paint dLbl = AsciiDraw.pooledMonoPaint(2, 7.2f * s, (frameIdx >= 0 && (frameIdx & 1) == 0) ? keyTint : pal.inkMuted,
+                    true, Paint.Align.CENTER);
             c.drawText(DISTRO_NAMES[distro], logoX + logoBlockW * 0.5f, Math.min(sf.h - 10f * s, logoTop + logoBlockH + 2f * s), dLbl);
 
             // Subtle vertical separator
@@ -308,11 +322,13 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
 
             for (int i = 0; i < rows.length; i++) {
                 float y = rowTop + i * step;
+                boolean hi = frameIdx >= 0 && (i == (frameIdx % 6));
+                kP.setColor(hi ? pal.inkPrimary : keyTint);
                 c.drawText(rows[i][0], specX, y, kP);
                 c.drawText(AsciiDraw.ellipsize(rows[i][1], maxChars), valX, y, vP);
             }
 
-            // Crisp classic Fastfetch color swatch strip in strict ThemePalette
+            // Crisp classic Fastfetch color swatch strip with moving pulse
             float swY = sf.h - 14f * s;
             float swW = 13f * s;
             float swH = 5.5f * s;
@@ -320,15 +336,17 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
             Paint swP = AsciiDraw.fillPaint(pal.inkPrimary);
             RectF swR = new RectF();
             for (int i = 0; i < pal.levelColors.length; i++) {
-                swP.setColor(pal.levelColors[i]);
+                boolean swHi = frameIdx >= 0 && (i % 6 == (frameIdx % 6));
+                swP.setColor(swHi && pal.hasAccent ? pal.accent : pal.levelColors[i]);
                 float bx = specX + i * (swW + swGap);
-                swR.set(bx, swY, bx + swW, swY + swH);
+                float lift = swHi ? -1.4f * s : 0f;
+                swR.set(bx, swY + lift, bx + swW, swY + swH + lift);
                 c.drawRoundRect(swR, 2f * s, 2f * s, swP);
             }
         } else {
             // 2x2 generous layout
             Paint hostP = AsciiDraw.pooledMonoPaint(0, 9.6f * s, keyTint, true, Paint.Align.LEFT);
-            c.drawText(AsciiDraw.ellipsize(userHost, 16), padX, 21f * s, hostP);
+            c.drawText(AsciiDraw.ellipsize(userHost, 17), padX, 21f * s, hostP);
             c.drawLine(padX, 26.5f * s, sf.w - padX, 26.5f * s, AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.8f * s)));
 
             float rowTop = 41f * s;
@@ -342,6 +360,8 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
 
             for (int i = 0; i < rows.length; i++) {
                 float y = rowTop + i * step;
+                boolean hi = frameIdx >= 0 && (i == (frameIdx % 6));
+                kP.setColor(hi ? pal.inkPrimary : keyTint);
                 c.drawText(rows[i][0], padX, y, kP);
                 c.drawText(AsciiDraw.ellipsize(rows[i][1], maxChars), valX, y, vP);
             }
@@ -352,9 +372,11 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
             Paint swP = AsciiDraw.fillPaint(pal.inkPrimary);
             RectF swR = new RectF();
             for (int i = 0; i < 5; i++) {
-                swP.setColor(pal.levelColors[i]);
+                boolean swHi = frameIdx >= 0 && (i == (frameIdx % 5));
+                swP.setColor(swHi && pal.hasAccent ? pal.accent : pal.levelColors[i]);
                 float bx = padX + i * (swW + 3f * s);
-                swR.set(bx, swY, bx + swW, swY + swH);
+                float lift = swHi ? -1.2f * s : 0f;
+                swR.set(bx, swY + lift, bx + swW, swY + swH + lift);
                 c.drawRoundRect(swR, 2f * s, 2f * s, swP);
             }
         }

@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.widget.RemoteViews;
 
 public class HabitWidgetProvider extends BaseAsciiWidgetProvider {
@@ -51,10 +52,19 @@ public class HabitWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -65,25 +75,33 @@ public class HabitWidgetProvider extends BaseAsciiWidgetProvider {
         int todayMask = Prefs.getHabitMaskForDay(ctx, Prefs.dateKey(0));
         int doneToday = Integer.bitCount(todayMask & 0xF);
 
-        AsciiDraw.drawHeader(sf, "HABITS // 14D", doneToday + "/4 TODAY  ↻");
+        int donePct = Math.round(doneToday * 100f / 4f);
+        String rightTag = donePct + "% · " + doneToday + "/4" + (frameIdx >= 0 && (frameIdx & 1) == 0 ? " *" : "");
+        AsciiDraw.drawTuiFrame(sf, "HABITS // 14D", rightTag);
 
         int daysToShow = dpW < 210 ? 7 : 14;
-        float topY = 36f * s;
-        float availH = sf.h - topY - 10f * s;
+        float topY = 26f * s;
+        float availH = sf.h - topY - 12f * s;
         float rowH = availH / 4f;
 
-        Paint nameP = AsciiDraw.monoPaint(9f * s, pal.inkPrimary, true);
-        Paint strkP = AsciiDraw.monoPaint(8f * s, pal.inkMuted, false);
-        strkP.setTextAlign(Paint.Align.RIGHT);
-        Paint cellP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint nameP = AsciiDraw.pooledMonoPaint(0, 8.6f * s, pal.inkPrimary, true, Paint.Align.LEFT);
+        Paint strkP = AsciiDraw.pooledMonoPaint(1, 7.8f * s, pal.inkMuted, false, Paint.Align.RIGHT);
+        Paint cellP = AsciiDraw.fillPaint(pal.accent);
+        RectF cellR = new RectF();
+
+        int focusRow = frameIdx >= 0 ? (frameIdx % 4) : -1;
 
         for (int row = 0; row < 4; row++) {
             float cy = topY + row * rowH;
-            float baseline = cy + rowH * 0.64f;
+            float baseline = cy + rowH * 0.65f;
             boolean checkedToday = (todayMask & (1 << row)) != 0;
+            boolean isFocus = (row == focusRow);
 
-            String box = checkedToday ? "[■] " : "[ ] ";
-            nameP.setColor(checkedToday ? pal.inkPrimary : pal.inkSecondary);
+            String box = checkedToday
+                    ? (isFocus ? "[*] " : "[x] ")
+                    : (isFocus ? "[_] " : "[ ] ");
+            nameP.setColor(checkedToday ? (pal.hasAccent ? pal.accent : pal.inkPrimary)
+                    : (isFocus ? pal.inkPrimary : pal.inkSecondary));
             c.drawText(box + AsciiDraw.ellipsize(names[row], 7), padX, baseline, nameP);
 
             // Compute current streak
@@ -93,23 +111,32 @@ public class HabitWidgetProvider extends BaseAsciiWidgetProvider {
                 if ((m & (1 << row)) != 0) streak++;
                 else if (d > 0) break;
             }
+            strkP.setColor(isFocus && streak > 0 ? (pal.hasAccent ? pal.accent : pal.inkPrimary) : pal.inkMuted);
             c.drawText(streak + "d", sf.w - padX, baseline, strkP);
 
-            // Draw 14-day (or 7-day) monochrome ASCII matrix
+            // Draw 14-day (or 7-day) dense monospace ASCII matrix with wave shimmer
             float gridRight = sf.w - padX - 28f * s;
             float gridLeft = padX + 74f * s;
             float gridW = gridRight - gridLeft;
             if (gridW > 20f * s) {
                 float pitch = gridW / daysToShow;
-                float sz = Math.min(pitch * 0.72f, rowH * 0.56f);
+                float sz = Math.min(pitch * 0.76f, rowH * 0.56f);
                 float cellY = cy + (rowH - sz) * 0.5f;
                 for (int d = 0; d < daysToShow; d++) {
                     int daysAgo = daysToShow - 1 - d;
                     int m = Prefs.getHabitMaskForDay(ctx, Prefs.dateKey(daysAgo));
                     boolean done = (m & (1 << row)) != 0;
-                    cellP.setColor(done ? (daysAgo == 0 ? pal.inkPrimary : pal.levelColors[3]) : pal.levelColors[0]);
-                    float cx = gridLeft + d * pitch + (pitch - sz) * 0.5f;
-                    c.drawRoundRect(cx, cellY, cx + sz, cellY + sz, sz * 0.22f, sz * 0.22f, cellP);
+                    boolean wave = frameIdx >= 0 && ((d + row) % 4 == frameIdx);
+                    if (done) {
+                        cellP.setColor((daysAgo == 0 || wave) ? pal.accent : pal.levelColors[3]);
+                    } else {
+                        cellP.setColor(wave ? pal.levelColors[1] : pal.levelColors[0]);
+                    }
+                    float drawSz = (done && wave) ? sz * 1.08f : sz;
+                    float cx = gridLeft + d * pitch + (pitch - drawSz) * 0.5f;
+                    float cyBox = cy + (rowH - drawSz) * 0.5f;
+                    cellR.set(cx, cyBox, cx + drawSz, cyBox + drawSz);
+                    c.drawRoundRect(cellR, drawSz * 0.14f, drawSz * 0.14f, cellP);
                 }
             }
         }

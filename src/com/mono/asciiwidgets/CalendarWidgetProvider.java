@@ -17,15 +17,23 @@ public class CalendarWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
-        float padX = 14f * s;
 
         Calendar now = Calendar.getInstance();
         int today = now.get(Calendar.DAY_OF_MONTH);
@@ -33,33 +41,39 @@ public class CalendarWidgetProvider extends BaseAsciiWidgetProvider {
         String monthTitle = new SimpleDateFormat("MMM yyyy", Locale.US).format(now.getTime()).toUpperCase(Locale.US);
         int weekNum = now.get(Calendar.WEEK_OF_YEAR);
 
-        AsciiDraw.drawHeader(sf, monthTitle, "W" + weekNum + "  ↻");
+        String tagRight = (frameIdx >= 0 && (frameIdx & 1) == 0 ? "* " : "") + "W" + weekNum;
+        AsciiDraw.drawTuiFrame(sf, "CAL // " + monthTitle, tagRight);
 
         Calendar first = (Calendar) now.clone();
         first.set(Calendar.DAY_OF_MONTH, 1);
         int firstDow = first.get(Calendar.DAY_OF_WEEK); // Sun=1, Mon=2..Sat=7
-        int offset = (firstDow == Calendar.SUNDAY) ? 6 : (firstDow - Calendar.MONDAY); // Monday-first 0..6
+        int offset = (firstDow == Calendar.SUNDAY) ? 6 : (firstDow - Calendar.MONDAY); // Mon-first 0..6
 
         boolean wide = dpW >= 225;
+        float padX = 13f * s;
         float calW = wide ? (sf.w * 0.56f - padX) : (sf.w - padX * 2f);
 
-        String[] dowLabels = { "M", "T", "W", "T", "F", "S", "S" };
+        String[] dowLabels = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
         float colW = calW / 7f;
-        float dowY = 41f * s;
-        Paint dowP = AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, true);
-        dowP.setTextAlign(Paint.Align.CENTER);
+        float dowY = 31f * s;
+        Paint dowP = AsciiDraw.pooledMonoPaint(0, (wide ? 7.4f : 6.9f) * s, pal.inkMuted, true, Paint.Align.CENTER);
         for (int i = 0; i < 7; i++) {
+            boolean dowHi = frameIdx >= 0 && ((i & 3) == frameIdx);
+            dowP.setColor(dowHi ? pal.inkPrimary : (i >= 5 ? pal.inkMuted : pal.inkSecondary));
             c.drawText(dowLabels[i], padX + (i + 0.5f) * colW, dowY, dowP);
         }
 
-        float gridTop = 46f * s;
-        float gridBottom = wide ? (sf.h - 12f * s) : (sf.h - 32f * s);
+        Paint ruleP = AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.7f * s));
+        c.drawLine(padX, 34.5f * s, padX + calW, 34.5f * s, ruleP);
+
+        float gridTop = 37f * s;
+        float gridBottom = wide ? (sf.h - 12f * s) : (sf.h - 29f * s);
         float rowH = (gridBottom - gridTop) / 6f;
 
-        Paint dayP = AsciiDraw.monoPaint(8.4f * s, pal.inkSecondary, false);
-        dayP.setTextAlign(Paint.Align.CENTER);
-        Paint pillP = new Paint(Paint.ANTI_ALIAS_FLAG);
-        pillP.setColor(pal.accent);
+        Paint dayP = AsciiDraw.pooledMonoPaint(1, (wide ? 8.0f : 7.6f) * s, pal.inkPrimary, false, Paint.Align.CENTER);
+        Paint invBg = AsciiDraw.fillPaint(pal.hasAccent ? pal.accent : pal.inkPrimary);
+        Paint haloStroke = AsciiDraw.strokePaint(pal.inkPrimary, Math.max(1f, 0.9f * s));
+        RectF invR = new RectF();
 
         int day = 1;
         for (int row = 0; row < 6 && day <= maxDays; row++) {
@@ -69,25 +83,37 @@ public class CalendarWidgetProvider extends BaseAsciiWidgetProvider {
                 float cy = gridTop + (row + 0.5f) * rowH;
 
                 if (day == today) {
-                    float boxW = Math.min(colW * 0.88f, rowH * 0.88f);
-                    c.drawRoundRect(new RectF(cx - boxW * 0.5f, cy - boxW * 0.5f, cx + boxW * 0.5f, cy + boxW * 0.5f),
-                            4f * s, 4f * s, pillP);
+                    float boxW = Math.min(colW * 0.92f, rowH * 0.90f);
+                    boolean pulseBig = frameIdx >= 0 && (frameIdx & 1) == 0;
+                    if (pulseBig) boxW *= 1.06f;
+                    invR.set(cx - boxW * 0.5f, cy - boxW * 0.5f, cx + boxW * 0.5f, cy + boxW * 0.5f);
+                    c.drawRoundRect(invR, 1.8f * s, 1.8f * s, invBg);
+                    if (frameIdx >= 0 && !pulseBig) {
+                        invR.inset(-1.2f * s, -1.2f * s);
+                        c.drawRoundRect(invR, 2.2f * s, 2.2f * s, haloStroke);
+                    }
                     dayP.setColor(pal.accentTextOn);
                     dayP.setFakeBoldText(true);
+                } else if (day < today) {
+                    boolean wave = frameIdx >= 0 && ((row + col) % 4 == frameIdx);
+                    dayP.setColor(wave ? pal.inkSecondary : pal.inkMuted);
+                    dayP.setFakeBoldText(false);
                 } else if (col >= 5) {
-                    dayP.setColor(pal.inkMuted);
+                    boolean wave = frameIdx >= 0 && ((row + col) % 4 == frameIdx);
+                    dayP.setColor(wave ? pal.inkSecondary : pal.inkMuted);
                     dayP.setFakeBoldText(false);
                 } else {
-                    dayP.setColor(pal.inkSecondary);
-                    dayP.setFakeBoldText(false);
+                    boolean wave = frameIdx >= 0 && ((row + col) % 4 == frameIdx);
+                    dayP.setColor(wave && pal.hasAccent ? pal.accent : pal.inkPrimary);
+                    dayP.setFakeBoldText(wave);
                 }
-                c.drawText(String.valueOf(day), cx, cy + 3f * s, dayP);
+                c.drawText(String.format(Locale.US, "%2d", day), cx, cy + 2.7f * s, dayP);
                 day++;
             }
         }
 
         // Countdown computation
-        String cdTitle = AsciiDraw.ellipsize(Prefs.getCountdownTitle(ctx), 14);
+        String cdTitle = AsciiDraw.ellipsize(Prefs.getCountdownTitle(ctx), 13);
         String cdDate = Prefs.getCountdownDate(ctx);
         long diffDays = 0;
         try {
@@ -103,37 +129,40 @@ public class CalendarWidgetProvider extends BaseAsciiWidgetProvider {
         } catch (Exception ignored) {}
 
         String tMinus = diffDays >= 0 ? ("T-" + diffDays + "D") : ("T+" + Math.abs(diffDays) + "D");
+        float monthFrac = today / (float) Math.max(1, maxDays);
 
         if (wide) {
             float rx = sf.w * 0.60f;
-            Paint divP = new Paint(Paint.ANTI_ALIAS_FLAG);
-            divP.setColor(pal.border);
-            divP.setStrokeWidth(Math.max(1f, 0.8f * s));
-            c.drawLine(rx - 10f * s, 36f * s, rx - 10f * s, sf.h - 12f * s, divP);
+            float rightEdge = sf.w - padX;
+            c.drawLine(rx - 8f * s, 22f * s, rx - 8f * s, sf.h - 11f * s, ruleP);
 
-            Paint lbl = AsciiDraw.monoPaint(8f * s, pal.inkMuted, true);
-            c.drawText("COUNTDOWN", rx, 46f * s, lbl);
+            Paint lbl = AsciiDraw.pooledMonoPaint(0, 7.6f * s, pal.inkMuted, true, Paint.Align.LEFT);
+            lbl.setLetterSpacing(0.04f);
+            c.drawText("COUNTDOWN", rx, 31f * s, lbl);
 
-            Paint bigT = AsciiDraw.monoPaint(24f * s, pal.inkPrimary, true);
-            c.drawText(tMinus, rx, 76f * s, bigT);
+            Paint bigT = AsciiDraw.pooledMonoPaint(1, 19.5f * s, pal.hasAccent ? pal.accent : pal.inkPrimary, true, Paint.Align.LEFT);
+            c.drawText((frameIdx >= 0 && (frameIdx & 1) == 0 ? "[" : "{") + tMinus + (frameIdx >= 0 && (frameIdx & 1) == 0 ? "]" : "}"),
+                    rx, 56f * s, bigT);
 
-            Paint ttlP = AsciiDraw.monoPaint(8.8f * s, pal.inkSecondary, true);
-            c.drawText(cdTitle, rx, 94f * s, ttlP);
+            Paint ttlP = AsciiDraw.pooledMonoPaint(2, 8.0f * s, pal.inkPrimary, true, Paint.Align.LEFT);
+            c.drawText("> " + cdTitle + (frameIdx >= 0 && (frameIdx & 1) == 0 ? "_" : ""), rx, 73f * s, ttlP);
 
-            Paint dtP = AsciiDraw.monoPaint(7.8f * s, pal.inkMuted, false);
-            c.drawText(cdDate, rx, sf.h - 14f * s, dtP);
+            Paint barP = AsciiDraw.pooledMonoPaint(3, 7.2f * s, pal.hasAccent ? pal.accent : pal.inkSecondary, true, Paint.Align.LEFT);
+            int barCells = Math.max(6, Math.min(10, (int) ((rightEdge - rx) / (7.8f * s)) - 4));
+            float barPulse = frameIdx >= 0 ? Math.min(1f, monthFrac + (frameIdx == 1 ? 0.08f : 0f)) : monthFrac;
+            c.drawText(AsciiDraw.makeAsciiBar(barPulse, barCells, pal) + " " + Math.round(monthFrac * 100f) + "%",
+                    rx, sf.h - 24f * s, barP);
+
+            Paint dtP = AsciiDraw.pooledMonoPaint(0, 7.2f * s, pal.inkMuted, false, Paint.Align.LEFT);
+            c.drawText("DUE " + cdDate, rx, sf.h - 12f * s, dtP);
         } else {
-            Paint divP = new Paint(Paint.ANTI_ALIAS_FLAG);
-            divP.setColor(pal.border);
-            divP.setStrokeWidth(Math.max(1f, 0.8f * s));
-            c.drawLine(padX, sf.h - 26f * s, sf.w - padX, sf.h - 26f * s, divP);
+            c.drawLine(padX, sf.h - 25f * s, sf.w - padX, sf.h - 25f * s, ruleP);
 
-            Paint fp = AsciiDraw.monoPaint(8f * s, pal.inkSecondary, true);
-            c.drawText(AsciiDraw.ellipsize(cdTitle, 11), padX, sf.h - 11f * s, fp);
+            Paint fp = AsciiDraw.pooledMonoPaint(0, 7.4f * s, pal.inkSecondary, true, Paint.Align.LEFT);
+            c.drawText("> " + AsciiDraw.ellipsize(cdTitle, 9), padX, sf.h - 12.5f * s, fp);
 
-            Paint tp = AsciiDraw.monoPaint(8.5f * s, pal.inkPrimary, true);
-            tp.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(tMinus, sf.w - padX, sf.h - 11f * s, tp);
+            Paint tp = AsciiDraw.pooledMonoPaint(1, 7.6f * s, pal.hasAccent ? pal.accent : pal.inkPrimary, true, Paint.Align.RIGHT);
+            c.drawText("[" + tMinus + "]" + (frameIdx >= 0 && (frameIdx & 1) == 0 ? "*" : ""), sf.w - padX, sf.h - 12.5f * s, tp);
         }
         return sf.bitmap;
     }

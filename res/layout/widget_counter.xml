@@ -11,6 +11,8 @@
         android:scaleType="fitXY"
         android:contentDescription="@string/widget_counter_name" />
 
+    <include layout="@layout/include_tui_flipper" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="44dp"
@@ -38,7 +40,4 @@
             android:layout_height="match_parent"
             android:layout_weight="1.3" />
     </LinearLayout>
-
-    <include layout="@layout/include_micro_anim" />
-
 </FrameLayout>

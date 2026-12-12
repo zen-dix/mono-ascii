@@ -119,10 +119,19 @@ public class LifeWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -130,14 +139,21 @@ public class LifeWidgetProvider extends BaseAsciiWidgetProvider {
         float padX = 12f * s;
 
         boolean[][] g = loadOrSeed(ctx);
-        int gen = Prefs.getLifeGen(ctx);
+        int baseGen = Prefs.getLifeGen(ctx);
+        int displayGen = baseGen;
+        if (frameIdx > 0) {
+            for (int k = 0; k < frameIdx; k++) {
+                g = step(g);
+            }
+            displayGen = baseGen + frameIdx;
+        }
         int pop = 0;
         for (int r = 0; r < ROWS; r++) for (int col = 0; col < COLS; col++) if (g[r][col]) pop++;
 
-        AsciiDraw.drawHeader(sf, "LIFE // G" + gen, "POP " + pop);
+        AsciiDraw.drawTuiFrame(sf, "LIFE // G" + displayGen, "POP " + pop);
 
-        float top = 34f * s;
-        float bot = sf.h - 40f * s;
+        float top = 28f * s;
+        float bot = sf.h - 38f * s;
         float availW = sf.w - padX * 2f;
         float availH = Math.max(30f * s, bot - top);
         float colW = availW / COLS;
@@ -147,7 +163,10 @@ public class LifeWidgetProvider extends BaseAsciiWidgetProvider {
 
         for (int r = 0; r < ROWS; r++) {
             for (int col = 0; col < COLS; col++) {
-                p.setColor(g[r][col] ? pal.inkPrimary : pal.levelColors[0]);
+                boolean alive = g[r][col];
+                boolean shimmer = alive && frameIdx >= 0 && ((r + col + frameIdx) % 3 == 0);
+                p.setColor(alive ? (shimmer ? pal.inkPrimary : (pal.hasAccent ? pal.accent : pal.inkPrimary))
+                        : pal.levelColors[0]);
                 float cx = padX + col * colW + (colW - sz) * 0.5f;
                 float cy = top + r * rowH + (rowH - sz) * 0.5f;
                 c.drawRoundRect(cx, cy, cx + sz, cy + sz, sz * 0.22f, sz * 0.22f, p);
@@ -156,21 +175,22 @@ public class LifeWidgetProvider extends BaseAsciiWidgetProvider {
 
         // Bottom pills [STEP] [SEED]
         float btnTop = sf.h - 34f * s;
-        float btnBot = sf.h - 8f * s;
-        float hw = (sf.w - 20f * s) / 2f;
-        drawBtn(c, 10f * s + 2f * s, btnTop, 10f * s + hw - 2f * s, btnBot, "STEP ▶", true, s, pal);
-        drawBtn(c, 10f * s + hw + 2f * s, btnTop, sf.w - 10f * s - 2f * s, btnBot, "SEED ↻", false, s, pal);
+        float btnBot = sf.h - 10f * s;
+        float hw = (sf.w - 22f * s) / 2f;
+        drawBtn(c, 11f * s + 1.5f * s, btnTop, 11f * s + hw - 1.5f * s, btnBot,
+                frameIdx >= 0 && (frameIdx & 1) == 0 ? "STEP >>" : "STEP >", true, s, pal);
+        drawBtn(c, 11f * s + hw + 1.5f * s, btnTop, sf.w - 11f * s - 1.5f * s, btnBot, "SEED", false, s, pal);
 
         return sf.bitmap;
     }
 
     private static void drawBtn(Canvas c, float l, float t, float r, float b,
                                 String lbl, boolean filled, float s, ThemePalette pal) {
-        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(filled ? pal.inkPrimary : pal.bgElevated);
-        c.drawRoundRect(new RectF(l, t, r, b), 7f * s, 7f * s, bg);
-        Paint tp = AsciiDraw.monoPaint(8.2f * s, filled ? pal.bg : pal.inkPrimary, true);
-        tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(lbl, (l + r) * 0.5f, (t + b) * 0.5f + 3f * s, tp);
+        Paint bg = AsciiDraw.fillPaint(filled ? pal.accent : pal.bgElevated);
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bg);
+        Paint bd = AsciiDraw.strokePaint(filled ? pal.accent : pal.border, Math.max(1f, 0.8f * s));
+        c.drawRoundRect(new RectF(l, t, r, b), 2.5f * s, 2.5f * s, bd);
+        Paint tp = AsciiDraw.pooledMonoPaint(0, 8.2f * s, filled ? pal.accentTextOn : pal.inkPrimary, true, Paint.Align.CENTER);
+        c.drawText(lbl, (l + r) * 0.5f, (t + b) * 0.5f + 2.8f * s, tp);
     }
 }

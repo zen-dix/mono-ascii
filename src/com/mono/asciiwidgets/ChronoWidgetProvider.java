@@ -27,34 +27,72 @@ public class ChronoWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultHeightDp() { return 165; }
     @Override protected int getLayoutId() { return R.layout.widget_chrono; }
 
+    private static final int[] CHRONO_FRAMES = {
+        R.id.chrono_f0, R.id.chrono_f1, R.id.chrono_f2, R.id.chrono_f3, R.id.chrono_f4, R.id.chrono_f5
+    };
+
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
+        boolean animOn = Prefs.isMicroAnimEnabled(ctx) && ScreenStateMonitor.isAwakeAndUnlocked(ctx);
         boolean running = Prefs.isChronoRunning(ctx);
         long totalMs = Prefs.getChronoTotalMs(ctx);
         long base = SystemClock.elapsedRealtime() - totalMs;
 
+        String[] runFrames = {
+            "[|] RUNNING >>>...",
+            "[/] RUNNING .>>>..",
+            "[-] RUNNING ..>>>.",
+            "[\\] RUNNING ...>>>",
+            "[|] RUNNING ....>>",
+            "[/] RUNNING >....>"
+        };
+        String[] pauseFrames = {
+            "[||] PAUSED :: READY",
+            "[::] PAUSED -- READY",
+            "[||] PAUSED .. READY",
+            "[--] PAUSED :: READY",
+            "[||] PAUSED -- READY",
+            "[::] PAUSED .. READY"
+        };
+        String[] readyFrames = {
+            "[*] READY [>.......]",
+            "[+] READY [.>......]",
+            "[*] READY [..>.....]",
+            "[.] READY [...>....]",
+            "[+] READY [....>...]",
+            "[*] READY [.....>..]"
+        };
+        String[] frames = running ? runFrames : (totalMs > 0L ? pauseFrames : readyFrames);
+
         for (int id : ids) {
             int[] dp = resolveDpSize(mgr, id);
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_chrono);
-            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
-            rv.setTextViewText(R.id.chrono_title, "CHRONO // LIVE");
+            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgTuiDrawableRes);
+            rv.setTextViewText(R.id.chrono_title, "[ CHRONO // LIVE ]");
             rv.setTextColor(R.id.chrono_title, pal.hasAccent ? pal.accent : pal.inkSecondary);
             rv.setInt(R.id.chrono_divider, "setBackgroundColor", pal.border);
 
-            float sizeSp = (dp[0] < 150 || dp[1] < 130) ? 24f : 32f;
+            float sizeSp = (dp[0] < 150 || dp[1] < 130) ? 24f : 31f;
             rv.setTextViewTextSize(R.id.chrono_clock, TypedValue.COMPLEX_UNIT_SP, sizeSp);
             rv.setTextColor(R.id.chrono_clock, pal.inkPrimary);
             rv.setChronometer(R.id.chrono_clock, base, null, running);
 
-            rv.setTextViewText(R.id.chrono_state, running ? "▶ RUNNING" : (totalMs > 0L ? "❚❚ PAUSED" : "● READY"));
+            rv.setTextViewText(R.id.chrono_state, running ? "> RUNNING" : (totalMs > 0L ? "|| PAUSED" : "* READY"));
             rv.setTextColor(R.id.chrono_state, running ? pal.accent : pal.inkMuted);
+            if (animOn) {
+                for (int f = 0; f < CHRONO_FRAMES.length; f++) {
+                    rv.setTextViewText(CHRONO_FRAMES[f], frames[f]);
+                    rv.setTextColor(CHRONO_FRAMES[f], running ? pal.accent : ((f & 1) == 0 ? pal.inkSecondary : pal.inkMuted));
+                }
+            }
+            rv.setViewVisibility(R.id.tui_flipper, animOn ? android.view.View.VISIBLE : android.view.View.GONE);
+            rv.setViewVisibility(R.id.chrono_state, animOn ? android.view.View.GONE : android.view.View.VISIBLE);
 
-            rv.setTextViewText(R.id.chrono_btn_toggle, running ? "[❚❚ PAUSE]" : "[▶ START]");
+            rv.setTextViewText(R.id.chrono_btn_toggle, running ? "[|| PAUSE]" : "[> START]");
             rv.setTextColor(R.id.chrono_btn_toggle, running ? pal.accent : pal.inkPrimary);
             rv.setTextColor(R.id.chrono_btn_reset, pal.inkSecondary);
 
-            MicroAnim.bind(ctx, rv, ChronoWidgetProvider.class, pal);
             bindCustomViews(ctx, rv, id, dp[0], dp[1]);
             mgr.updateAppWidget(id, rv);
         }
@@ -110,16 +148,17 @@ public class ChronoWidgetProvider extends BaseAsciiWidgetProvider {
         if (totalSec == 0L) totalSec = 259; // pleasant sample 04:19 when fresh
         String fmt = String.format(Locale.US, "%02d:%02d", (totalSec / 60L) % 100L, totalSec % 60L);
 
-        AsciiDraw.drawHeader(sf, "CHRONO // LIVE", "↻");
+        AsciiDraw.drawTuiFrame(sf, "CHRONO // LIVE", running ? "RUN" : "SEC");
 
-        Paint clockP = AsciiDraw.pooledMonoPaint(0, 28f * s, pal.inkPrimary, true, Paint.Align.CENTER);
-        c.drawText(fmt, sf.w * 0.5f, sf.h * 0.56f, clockP);
+        AsciiDraw.drawBlockTime(c, fmt, sf.w * 0.5f, sf.h * 0.44f,
+                sf.w - 30f * s, sf.h * 0.34f,
+                pal.inkPrimary, pal.hasAccent ? pal.accent : pal.inkSecondary, pal.levelColors[0]);
 
-        Paint stP = AsciiDraw.pooledMonoPaint(1, 8.2f * s, running ? pal.accent : pal.inkMuted, true, Paint.Align.CENTER);
-        c.drawText(running ? "▶ RUNNING" : "● READY", sf.w * 0.5f, sf.h * 0.56f + 16f * s, stP);
+        Paint stP = AsciiDraw.pooledMonoPaint(1, 8.0f * s, running ? pal.accent : pal.inkMuted, true, Paint.Align.CENTER);
+        c.drawText(running ? "> RUNNING" : "* READY", sf.w * 0.5f, sf.h - 32f * s, stP);
 
-        Paint btnP = AsciiDraw.pooledMonoPaint(2, 8.2f * s, pal.inkSecondary, true, Paint.Align.CENTER);
-        c.drawText((running ? "[❚❚ PAUSE]" : "[▶ START]") + "  [↺ RST]", sf.w * 0.5f, sf.h - 12f * s, btnP);
+        Paint btnP = AsciiDraw.pooledMonoPaint(2, 8.0f * s, pal.inkSecondary, true, Paint.Align.CENTER);
+        c.drawText((running ? "[|| PAUSE]" : "[> START]") + "  [RST]", sf.w * 0.5f, sf.h - 15f * s, btnP);
         return sf.bitmap;
     }
 }

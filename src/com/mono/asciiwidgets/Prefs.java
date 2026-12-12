@@ -251,7 +251,7 @@ public final class Prefs {
     // --- Terminal Notes ---
     public static String getNotesText(Context ctx) {
         return sp(ctx).getString("notes_text",
-                "ship monochrome v2\npolish oneui widgets\ncheck github streak\nstay focused");
+                "x ship tui v2.4\npolish oneui widgets\ncheck github streak\nstay focused");
     }
 
     public static void setNotesText(Context ctx, String text) {
@@ -475,14 +475,60 @@ public final class Prefs {
     public static boolean isSysAsciiBars(Context ctx) { return sp(ctx).getBoolean("sys_ascii_bars", false); }
     public static void setSysAsciiBars(Context ctx, boolean ascii) { sp(ctx).edit().putBoolean("sys_ascii_bars", ascii).apply(); }
 
-    // --- Accent Color (0 = Pure Mono, otherwise ARGB 0xFFRRGGBB) ---
+    // --- Accent Color (0 = Pure Mono, otherwise ARGB 0xFFRRGGBB; or Material 3 dynamic source) ---
+    public static final int ACCENT_SRC_CUSTOM = 0;
+    public static final int ACCENT_SRC_M3 = 1;
+
     public static int getAccentColor(Context ctx) {
         return sp(ctx).getInt("accent_color", 0);
     }
 
     public static void setAccentColor(Context ctx, int argb) {
         int clean = (argb == 0) ? 0 : (0xFF000000 | (argb & 0x00FFFFFF));
-        sp(ctx).edit().putInt("accent_color", clean).apply();
+        sp(ctx).edit()
+                .putInt("accent_src", ACCENT_SRC_CUSTOM)
+                .putInt("accent_color", clean)
+                .apply();
+    }
+
+    public static int getAccentSource(Context ctx) {
+        return sp(ctx).getInt("accent_src", ACCENT_SRC_CUSTOM);
+    }
+
+    public static int getAccentM3Slot(Context ctx) {
+        return Math.abs(sp(ctx).getInt("accent_m3_slot", 0)) % 3;
+    }
+
+    public static void setAccentMaterial3(Context ctx, int slot) {
+        sp(ctx).edit()
+                .putInt("accent_src", ACCENT_SRC_M3)
+                .putInt("accent_m3_slot", Math.abs(slot) % 3)
+                .apply();
+    }
+
+    // --- World Clock Selectable Cities (4 slots) ---
+    private static final String[] DEFAULT_WORLD_ZONES = { "LOCAL", "UTC", "NYC", "TYO" };
+
+    public static String[] getWorldZones(Context ctx) {
+        String raw = sp(ctx).getString("world_zones_csv", "LOCAL,UTC,NYC,TYO");
+        String[] parts = (raw == null || raw.trim().isEmpty()) ? new String[0] : raw.split(",");
+        String[] out = new String[4];
+        for (int i = 0; i < 4; i++) {
+            String k = (i < parts.length) ? parts[i].trim().toUpperCase(Locale.US) : "";
+            out[i] = k.isEmpty() ? DEFAULT_WORLD_ZONES[i] : k;
+        }
+        return out;
+    }
+
+    public static void setWorldZones(Context ctx, String[] zones) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) sb.append(',');
+            String z = (zones != null && i < zones.length && zones[i] != null && !zones[i].trim().isEmpty())
+                    ? zones[i].trim().toUpperCase(Locale.US) : DEFAULT_WORLD_ZONES[i];
+            sb.append(z);
+        }
+        sp(ctx).edit().putString("world_zones_csv", sb.toString()).apply();
     }
 
     // --- Universal Micro-Animations (enabled by default, auto-pauses on SCREEN_OFF) ---

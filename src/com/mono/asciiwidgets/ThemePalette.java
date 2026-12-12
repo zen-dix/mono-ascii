@@ -15,6 +15,7 @@ public final class ThemePalette {
     public final String[] asciiLevels; // 5 glyph levels matching style
     public final boolean isLight;
     public final int bgDrawableRes;
+    public final int bgTuiDrawableRes;
     public final int accent;
     public final int accentSoft;
     public final int accentTextOn;
@@ -33,7 +34,7 @@ public final class ThemePalette {
     private ThemePalette(
             int bg, int bgElevated, int border,
             int inkPrimary, int inkSecondary, int inkMuted,
-            int[] levelColors, String[] asciiLevels, boolean isLight, int bgDrawableRes,
+            int[] levelColors, String[] asciiLevels, boolean isLight, int bgDrawableRes, int bgTuiDrawableRes,
             int accent, int accentSoft, int accentTextOn, boolean hasAccent) {
         this.bg = bg;
         this.bgElevated = bgElevated;
@@ -45,6 +46,7 @@ public final class ThemePalette {
         this.asciiLevels = asciiLevels;
         this.isLight = isLight;
         this.bgDrawableRes = bgDrawableRes;
+        this.bgTuiDrawableRes = bgTuiDrawableRes;
         this.accent = accent;
         this.accentSoft = accentSoft;
         this.accentTextOn = accentTextOn;
@@ -64,10 +66,38 @@ public final class ThemePalette {
         return (0.2126f * Color.red(c) + 0.7152f * Color.green(c) + 0.0722f * Color.blue(c)) / 255f;
     }
 
+    public static int getMaterial3Color(Context ctx, int slot, boolean lightTheme) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            int resId;
+            switch (Math.abs(slot) % 3) {
+                case 1:
+                    resId = lightTheme ? android.R.color.system_accent2_600 : android.R.color.system_accent2_300;
+                    break;
+                case 2:
+                    resId = lightTheme ? android.R.color.system_accent3_600 : android.R.color.system_accent3_300;
+                    break;
+                default:
+                    resId = lightTheme ? android.R.color.system_accent1_600 : android.R.color.system_accent1_300;
+                    break;
+            }
+            try {
+                return ctx.getColor(resId);
+            } catch (Throwable ignored) {}
+        }
+        int[] fallback = { 0xFF6750A4, 0xFF625B71, 0xFF7D5260 };
+        return fallback[Math.abs(slot) % 3];
+    }
+
+    public static int getEffectiveAccentRaw(Context ctx, boolean useLight) {
+        if (Prefs.getAccentSource(ctx) == Prefs.ACCENT_SRC_M3) {
+            return getMaterial3Color(ctx, Prefs.getAccentM3Slot(ctx), useLight);
+        }
+        return Prefs.getAccentColor(ctx);
+    }
+
     public static ThemePalette resolve(Context ctx) {
         int theme = Prefs.getTheme(ctx);
         int style = Prefs.getAsciiStyle(ctx);
-        int rawAccent = Prefs.getAccentColor(ctx);
 
         boolean useLight = false;
         boolean glass = false;
@@ -80,6 +110,8 @@ public final class ThemePalette {
             useLight = (uiMode != Configuration.UI_MODE_NIGHT_YES);
         }
 
+        int rawAccent = getEffectiveAccentRaw(ctx, useLight);
+
         int gIdx = (style == Prefs.STYLE_CHARS) ? 1 : (style == Prefs.STYLE_DOTS ? 2 : 0);
         String[] glyphs = GLYPH_BANKS[gIdx];
 
@@ -91,6 +123,7 @@ public final class ThemePalette {
         int inkMuted;
         int[] baseLevels;
         int bgDrawableRes;
+        int bgTuiDrawableRes;
 
         if (useLight) {
             bg = 0xFFF8F8FA;
@@ -101,6 +134,7 @@ public final class ThemePalette {
             inkMuted = 0xFFA1A1AA;
             baseLevels = LIGHT_LEVELS;
             bgDrawableRes = R.drawable.bg_mono_paper;
+            bgTuiDrawableRes = R.drawable.bg_tui_paper;
         } else if (glass) {
             bg = 0xC809090B;
             bgElevated = 0xAA18181B;
@@ -110,6 +144,7 @@ public final class ThemePalette {
             inkMuted = 0xFF8A8A94;
             baseLevels = GLASS_LEVELS;
             bgDrawableRes = R.drawable.bg_mono_glass;
+            bgTuiDrawableRes = R.drawable.bg_tui_glass;
         } else {
             bg = 0xFF09090B;
             bgElevated = 0xFF141417;
@@ -119,6 +154,7 @@ public final class ThemePalette {
             inkMuted = 0xFF787882;
             baseLevels = DARK_LEVELS;
             bgDrawableRes = R.drawable.widget_bg_mask;
+            bgTuiDrawableRes = R.drawable.bg_tui_oled;
         }
 
         boolean hasAccent = (rawAccent != 0);
@@ -154,7 +190,7 @@ public final class ThemePalette {
         return new ThemePalette(
                 bg, bgElevated, border,
                 inkPrimary, inkSecondary, inkMuted,
-                levels, glyphs, useLight, bgDrawableRes,
+                levels, glyphs, useLight, bgDrawableRes, bgTuiDrawableRes,
                 accent, accentSoft, accentTextOn, hasAccent
         );
     }

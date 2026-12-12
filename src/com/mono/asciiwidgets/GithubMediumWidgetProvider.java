@@ -10,12 +10,6 @@ public class GithubMediumWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getLayoutId() { return R.layout.widget_github; }
 
     @Override
-    protected void bindCustomViews(Context ctx, RemoteViews rv, int appWidgetId, int dpW, int dpH) {
-        super.bindCustomViews(ctx, rv, appWidgetId, dpW, dpH);
-        GithubRenderer.bindTwinkle(ctx, rv, dpW, dpH, GithubRenderer.MODE_MEDIUM);
-    }
-
-    @Override
     protected boolean needsNetworkRefresh(Context ctx, boolean explicitRefresh) {
         if (explicitRefresh) return true;
         return System.currentTimeMillis() - Prefs.getGithubLastSync(ctx) > 30 * 60 * 1000L;
@@ -29,5 +23,10 @@ public class GithubMediumWidgetProvider extends BaseAsciiWidgetProvider {
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
         return GithubRenderer.render(ctx, dpW, dpH, GithubRenderer.MODE_MEDIUM);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return GithubRenderer.render(ctx, dpW, dpH, GithubRenderer.MODE_MEDIUM, frameIdx);
     }
 }

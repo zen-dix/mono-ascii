@@ -18,7 +18,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +32,7 @@ public class MainActivity extends Activity {
     private TextView tvStatus;
     private LinearLayout rowThemePills;
     private LinearLayout rowAccentPills;
+    private LinearLayout rowM3Pills;
     private LinearLayout rowStylePills;
     private LinearLayout galleryContainer;
     private LinearLayout wxResultsContainer;
@@ -49,8 +49,6 @@ public class MainActivity extends Activity {
     private EditText etNotes;
     private EditText etFastfetchHost;
     private TextView btnWxUnit;
-    private TextView btnClock24h;
-    private TextView btnClockTz2;
     private LinearLayout rowDistroPills;
     private TextView btnScanlines;
     private TextView btnCleanMode;
@@ -58,10 +56,10 @@ public class MainActivity extends Activity {
     private TextView btnCavaFft;
     private TextView btnCheckUpdate;
     private UpdateManager.ReleaseInfo pendingRelease;
-    private boolean waitingInstallPerm = false;
-    private boolean downloadingUpdate = false;
     private boolean syncingSliders = false;
     private int galleryGeneration = 0;
+    private int activeWorldSlot = 0;
+    private boolean worldPickerOpen = false;
 
     private static final String[] TZ_CYCLE = {
         "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
@@ -79,6 +77,7 @@ public class MainActivity extends Activity {
         tvStatus = findViewById(R.id.tv_status);
         rowThemePills = findViewById(R.id.row_theme_pills);
         rowAccentPills = findViewById(R.id.row_accent_pills);
+        rowM3Pills = findViewById(R.id.row_m3_pills);
         rowStylePills = findViewById(R.id.row_style_pills);
         rowDistroPills = findViewById(R.id.row_distro_pills);
         galleryContainer = findViewById(R.id.gallery_container);
@@ -96,8 +95,6 @@ public class MainActivity extends Activity {
         etNotes = findViewById(R.id.et_notes);
         etFastfetchHost = findViewById(R.id.et_ff_handle);
         btnWxUnit = findViewById(R.id.btn_wx_unit);
-        btnClock24h = findViewById(R.id.btn_clock_24h);
-        btnClockTz2 = findViewById(R.id.btn_clock_tz2);
         btnScanlines = findViewById(R.id.btn_scanlines);
         btnCleanMode = findViewById(R.id.btn_clean_mode);
         btnAliveMode = findViewById(R.id.btn_alive_mode);
@@ -151,11 +148,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateToggleLabels();
-        if (waitingInstallPerm && UpdateManager.canInstallPackages(this)
-                && pendingRelease != null && pendingRelease.hasUpdate && !downloadingUpdate) {
-            waitingInstallPerm = false;
-            startUpdateDownload();
-        }
     }
 
     @Override
@@ -182,9 +174,13 @@ public class MainActivity extends Activity {
     }
 
     private void updateAccentControls() {
-        int acc = Prefs.getAccentColor(this);
+        ThemePalette pal = ThemePalette.resolve(this);
+        int acc = ThemePalette.getEffectiveAccentRaw(this, pal.isLight);
+        boolean isM3 = (Prefs.getAccentSource(this) == Prefs.ACCENT_SRC_M3);
         viewAccentSwatch.setBackgroundColor(acc == 0 ? 0xFFFAFAFA : acc);
-        etAccentHex.setText(acc == 0 ? "MONO" : String.format(Locale.US, "#%06X", acc & 0x00FFFFFF));
+        etAccentHex.setText(acc == 0 ? "MONO"
+                : (isM3 ? String.format(Locale.US, "M3 #%06X", acc & 0x00FFFFFF)
+                        : String.format(Locale.US, "#%06X", acc & 0x00FFFFFF)));
         if (acc != 0) {
             float[] hsv = new float[3];
             Color.colorToHSV(acc, hsv);
@@ -218,10 +214,6 @@ public class MainActivity extends Activity {
         int onFg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
 
         btnWxUnit.setText(Prefs.isFahrenheit(this) ? "°F" : "°C");
-        btnClock24h.setText("FORMAT: " + (Prefs.isClock24h(this) ? "24H" : "12H"));
-        String tz = Prefs.getClockTz2(this);
-        String shortTz = tz.contains("/") ? tz.substring(tz.indexOf('/') + 1).toUpperCase() : tz;
-        btnClockTz2.setText("TZ2: " + shortTz);
         boolean crt = Prefs.isScanlines(this);
         btnScanlines.setText("CRT: " + (crt ? "ON" : "OFF"));
         btnScanlines.setBackgroundColor(crt ? onBg : 0xFF1A1A1E);
@@ -262,6 +254,7 @@ public class MainActivity extends Activity {
             final int idx = i;
             rowThemePills.addView(makePill(themes[i], i == curTheme, v -> {
                 Prefs.setTheme(this, idx);
+                updateAccentControls();
                 buildOptionPills();
                 renderGallery();
                 WidgetUpdater.refreshAll(this, false);
@@ -269,10 +262,11 @@ public class MainActivity extends Activity {
         }
 
         rowAccentPills.removeAllViews();
+        boolean isM3 = (Prefs.getAccentSource(this) == Prefs.ACCENT_SRC_M3);
         int curAcc = Prefs.getAccentColor(this);
         for (int i = 0; i < ACCENT_PRESETS.length; i++) {
             final int preset = ACCENT_PRESETS[i];
-            boolean sel = (preset == curAcc);
+            boolean sel = (!isM3 && preset == curAcc);
             TextView sw = new TextView(this);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(30), 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
@@ -297,6 +291,38 @@ public class MainActivity extends Activity {
                 WidgetUpdater.refreshAll(this, false);
             });
             rowAccentPills.addView(sw);
+        }
+
+        rowM3Pills.removeAllViews();
+        ThemePalette palNow = ThemePalette.resolve(this);
+        int m3Slot = Prefs.getAccentM3Slot(this);
+        boolean a12 = (android.os.Build.VERSION.SDK_INT >= 31);
+        final String[] m3Labels = a12
+                ? new String[] { "M3 A1", "M3 A2", "M3 A3" }
+                : new String[] { "M3 A1*", "M3 A2*", "M3 A3*" };
+        for (int i = 0; i < 3; i++) {
+            final int slot = i;
+            int dynCol = ThemePalette.getMaterial3Color(this, slot, palNow.isLight);
+            boolean sel = (isM3 && m3Slot == slot);
+            TextView pill = new TextView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(30), 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            pill.setLayoutParams(lp);
+            pill.setGravity(Gravity.CENTER);
+            pill.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            pill.setTextSize(9f);
+            pill.setText((sel ? "* " : "") + m3Labels[slot]);
+            pill.setBackgroundColor(sel ? dynCol : 0xFF1A1A1E);
+            pill.setTextColor(sel ? 0xFF09090B : dynCol);
+            pill.setOnClickListener(v -> {
+                Prefs.setAccentMaterial3(this, slot);
+                updateAccentControls();
+                buildOptionPills();
+                renderGallery();
+                WidgetUpdater.refreshAll(this, false);
+                tvStatus.setText("ACCENT // MATERIAL 3 (" + m3Labels[slot] + ")");
+            });
+            rowM3Pills.addView(pill);
         }
 
         rowStylePills.removeAllViews();
@@ -432,25 +458,6 @@ public class MainActivity extends Activity {
             WidgetUpdater.refreshAll(this, false);
         });
 
-        btnClock24h.setOnClickListener(v -> {
-            Prefs.setClock24h(this, !Prefs.isClock24h(this));
-            updateToggleLabels();
-            renderGallery();
-            WidgetUpdater.refreshAll(this, false);
-        });
-
-        btnClockTz2.setOnClickListener(v -> {
-            String cur = Prefs.getClockTz2(this);
-            int idx = 0;
-            for (int i = 0; i < TZ_CYCLE.length; i++) {
-                if (TZ_CYCLE[i].equals(cur)) { idx = i; break; }
-            }
-            Prefs.setClockTz2(this, TZ_CYCLE[(idx + 1) % TZ_CYCLE.length]);
-            updateToggleLabels();
-            renderGallery();
-            WidgetUpdater.refreshAll(this, false);
-        });
-
         btnScanlines.setOnClickListener(v -> {
             Prefs.setScanlines(this, !Prefs.isScanlines(this));
             updateToggleLabels();
@@ -512,6 +519,8 @@ public class MainActivity extends Activity {
 
             @Override
             public void onStopTrackingTouch(SeekBar bar) {
+                applyAccentChrome();
+                updateToggleLabels();
                 buildOptionPills();
                 renderGallery();
                 WidgetUpdater.refreshAll(MainActivity.this, false);
@@ -534,15 +543,8 @@ public class MainActivity extends Activity {
         });
 
         btnCheckUpdate.setOnClickListener(v -> {
-            if (downloadingUpdate) return;
             if (pendingRelease != null && pendingRelease.hasUpdate) {
-                if (!UpdateManager.canInstallPackages(this)) {
-                    waitingInstallPerm = true;
-                    Toast.makeText(this, "Allow 'Install unknown apps' to auto-install updates", Toast.LENGTH_LONG).show();
-                    UpdateManager.openInstallSettings(this);
-                } else {
-                    startUpdateDownload();
-                }
+                UpdateManager.openReleaseInBrowser(this, pendingRelease);
             } else {
                 checkForUpdates(false);
             }
@@ -578,47 +580,6 @@ public class MainActivity extends Activity {
                 }
             });
         });
-    }
-
-    private void startUpdateDownload() {
-        if (downloadingUpdate || pendingRelease == null || !pendingRelease.hasUpdate) return;
-        downloadingUpdate = true;
-        final UpdateManager.ReleaseInfo rel = pendingRelease;
-        btnCheckUpdate.setEnabled(false);
-        btnCheckUpdate.setText("[DOWNLOADING 0%]");
-        tvStatus.setText("DOWNLOADING " + rel.apkName + "...");
-        exec.execute(() -> UpdateManager.downloadApk(MainActivity.this, rel, new UpdateManager.DownloadCallback() {
-            @Override
-            public void onProgress(int pct) {
-                ui.post(() -> {
-                    String p = pct >= 0 ? (pct + "%") : "...";
-                    btnCheckUpdate.setText("[DOWNLOADING " + p + "]");
-                    tvStatus.setText("DOWNLOADING " + rel.latestTag + " (" + p + ")");
-                });
-            }
-
-            @Override
-            public void onComplete(File apkFile) {
-                ui.post(() -> {
-                    downloadingUpdate = false;
-                    btnCheckUpdate.setEnabled(true);
-                    updateToggleLabels();
-                    tvStatus.setText("READY TO INSTALL: " + rel.latestTag);
-                    UpdateManager.promptInstall(MainActivity.this, apkFile);
-                });
-            }
-
-            @Override
-            public void onError(String message) {
-                ui.post(() -> {
-                    downloadingUpdate = false;
-                    btnCheckUpdate.setEnabled(true);
-                    updateToggleLabels();
-                    tvStatus.setText("UPDATE ERROR: " + message);
-                    Toast.makeText(MainActivity.this, "Download failed: " + message, Toast.LENGTH_LONG).show();
-                });
-            }
-        }));
     }
 
     private static final class PreviewItem {
@@ -702,15 +663,15 @@ public class MainActivity extends Activity {
                     GithubRenderer.render(this, 320, 212, GithubRenderer.MODE_LARGE), 320, 212));
             items.add(new PreviewItem("CHRONOS CLOCK [4×2]", "LIVE MONO TIME + DAY/YEAR/ALARM", ClockWidgetProvider.class,
                     ClockWidgetProvider.render(this, 320, 128, true), 320, 128));
-            items.add(new PreviewItem("WORLD ZONES [4×2 / 2×2]", "LOCAL · UTC · NYC · TYO", WorldClockWidgetProvider.class,
+            items.add(new PreviewItem("WORLD ZONES [4×2 / 2×2]", formatZonesSubtitle(), WorldClockWidgetProvider.class,
                     WorldClockWidgetProvider.render(this, 320, 126), 320, 126));
-            items.add(new PreviewItem("YEAR DOT-MATRIX [4×2 / 2×2]", "365-DAY MINIMALIST PROGRESS GRID", YearDotsWidgetProvider.class,
+            items.add(new PreviewItem("YEAR DOT-MATRIX [4×2 / 2×2]", "365-DAY MINIMALIST MATRIX GRID", YearDotsWidgetProvider.class,
                     YearDotsWidgetProvider.render(this, 320, 138), 320, 138));
             items.add(new PreviewItem("MOON & SOLAR [2×2 / 4×2]", "SHADED ASCII LUNAR PHASE + CYCLE", AstroWidgetProvider.class,
                     AstroWidgetProvider.render(this, 175, 162), 175, 162));
             items.add(new PreviewItem("FOCUS POMODORO [2×2]", "INTERACTIVE 25/50/05M TIMER", FocusWidgetProvider.class,
                     FocusWidgetProvider.render(this, 170, 165), 170, 165));
-            items.add(new PreviewItem("TALLY COUNTER [2×2]", "INTERACTIVE − / 0 / +1 COUNTER", CounterWidgetProvider.class,
+            items.add(new PreviewItem("TALLY COUNTER [2×2]", "INTERACTIVE - / 0 / +1 COUNTER", CounterWidgetProvider.class,
                     CounterWidgetProvider.render(this, 170, 162), 170, 162));
             items.add(new PreviewItem("HABIT MATRIX [4×2]", "TAP WIDGET ROWS TO CHECK TODAY", HabitWidgetProvider.class,
                     HabitWidgetProvider.render(this, 320, 148), 320, 148));
@@ -718,7 +679,7 @@ public class MainActivity extends Activity {
                     CalendarWidgetProvider.render(this, 320, 148), 320, 148));
             items.add(new PreviewItem("TERMINAL NOTES [4×2]", "NUMBERED SCRATCHPAD LINES", NoteWidgetProvider.class,
                     NoteWidgetProvider.render(this, 320, 136), 320, 136));
-            items.add(new PreviewItem("DEV & STOIC QUOTES [4×2]", "TAP [NEXT →] TO CYCLE QUOTES", QuoteWidgetProvider.class,
+            items.add(new PreviewItem("DEV & STOIC QUOTES [4×2]", "TAP [NEXT ->] TO CYCLE QUOTES", QuoteWidgetProvider.class,
                     QuoteWidgetProvider.render(this, 320, 126), 320, 126));
 
             for (PreviewItem it : items) {
@@ -733,6 +694,11 @@ public class MainActivity extends Activity {
                 }
             });
         });
+    }
+
+    private String formatZonesSubtitle() {
+        String[] z = Prefs.getWorldZones(this);
+        return z[0] + " · " + z[1] + " · " + z[2] + " · " + z[3];
     }
 
     private void addPreviewCard(String title, String sub, final Class<?> providerCls,
@@ -795,7 +761,202 @@ public class MainActivity extends Activity {
         iv.setLayoutParams(ilp);
         card.addView(iv);
 
+        if (providerCls == ClockWidgetProvider.class) {
+            attachInlineClockControls(card, iv);
+        } else if (providerCls == WorldClockWidgetProvider.class) {
+            attachInlineWorldControls(card, iv, tvS);
+        }
+
         galleryContainer.addView(card);
+    }
+
+    private void attachInlineClockControls(LinearLayout card, ImageView previewIv) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = dp(8);
+        bar.setLayoutParams(blp);
+
+        TextView btnFmt = makeInlineBtn("", false);
+        TextView btnTz2 = makeInlineBtn("", false);
+        Runnable syncLabels = () -> {
+            btnFmt.setText("FORMAT: " + (Prefs.isClock24h(this) ? "24H" : "12H"));
+            String tz = Prefs.getClockTz2(this);
+            String shortTz = tz.contains("/") ? tz.substring(tz.indexOf('/') + 1).toUpperCase(Locale.US) : tz;
+            btnTz2.setText("TZ2: " + shortTz);
+        };
+        syncLabels.run();
+
+        Runnable refreshClock = () -> exec.execute(() -> {
+            Bitmap b = ClockWidgetProvider.render(this, 320, 128, true);
+            AsciiDraw.applyScanlines(this, b);
+            ui.post(() -> previewIv.setImageBitmap(b));
+            WidgetUpdater.refreshAll(this, false);
+        });
+
+        btnFmt.setOnClickListener(v -> {
+            Prefs.setClock24h(this, !Prefs.isClock24h(this));
+            syncLabels.run();
+            refreshClock.run();
+        });
+        btnTz2.setOnClickListener(v -> {
+            String cur = Prefs.getClockTz2(this);
+            int idx = 0;
+            for (int i = 0; i < TZ_CYCLE.length; i++) {
+                if (TZ_CYCLE[i].equals(cur)) { idx = i; break; }
+            }
+            Prefs.setClockTz2(this, TZ_CYCLE[(idx + 1) % TZ_CYCLE.length]);
+            syncLabels.run();
+            refreshClock.run();
+        });
+
+        bar.addView(btnFmt);
+        bar.addView(btnTz2);
+        card.addView(bar);
+    }
+
+    private void attachInlineWorldControls(LinearLayout card, ImageView previewIv, TextView subTv) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = dp(8);
+        wrap.setLayoutParams(wlp);
+
+        LinearLayout slotBar = new LinearLayout(this);
+        slotBar.setOrientation(LinearLayout.HORIZONTAL);
+        wrap.addView(slotBar);
+
+        LinearLayout catalogBox = new LinearLayout(this);
+        catalogBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = dp(6);
+        catalogBox.setLayoutParams(clp);
+        catalogBox.setVisibility(worldPickerOpen ? View.VISIBLE : View.GONE);
+        wrap.addView(catalogBox);
+
+        Runnable refreshWorld = () -> exec.execute(() -> {
+            Bitmap b = WorldClockWidgetProvider.render(this, 320, 126);
+            AsciiDraw.applyScanlines(this, b);
+            ui.post(() -> {
+                previewIv.setImageBitmap(b);
+                subTv.setText(formatZonesSubtitle());
+            });
+            WidgetUpdater.refreshAll(this, false);
+        });
+
+        final Runnable[] rebuild = new Runnable[1];
+        rebuild[0] = () -> {
+            ThemePalette pal = ThemePalette.resolve(this);
+            int onBg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+            int onFg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
+            String[] curZones = Prefs.getWorldZones(this);
+
+            slotBar.removeAllViews();
+            for (int i = 0; i < 4; i++) {
+                final int slot = i;
+                boolean editing = worldPickerOpen && (slot == activeWorldSlot);
+                TextView sb = makeInlineBtn((i + 1) + ":" + curZones[i], editing);
+                sb.setTextSize(8.5f);
+                sb.setOnClickListener(v -> {
+                    activeWorldSlot = slot;
+                    worldPickerOpen = true;
+                    catalogBox.setVisibility(View.VISIBLE);
+                    rebuild[0].run();
+                });
+                slotBar.addView(sb);
+            }
+
+            TextView btnToggleOpen = makeInlineBtn(worldPickerOpen ? "DONE" : "CITIES", worldPickerOpen);
+            btnToggleOpen.setTextSize(8.5f);
+            btnToggleOpen.setOnClickListener(v -> {
+                worldPickerOpen = !worldPickerOpen;
+                catalogBox.setVisibility(worldPickerOpen ? View.VISIBLE : View.GONE);
+                rebuild[0].run();
+            });
+            slotBar.addView(btnToggleOpen);
+
+            catalogBox.removeAllViews();
+            if (worldPickerOpen) {
+                TextView hint = new TextView(this);
+                hint.setTypeface(Typeface.MONOSPACE);
+                hint.setTextSize(8.5f);
+                hint.setTextColor(pal.inkSecondary);
+                hint.setText("TAP CITY FOR SLOT #" + (activeWorldSlot + 1) + " (" + curZones[activeWorldSlot] + "):");
+                hint.setPadding(dp(2), dp(2), dp(2), dp(4));
+                catalogBox.addView(hint);
+
+                String[][] cat = WorldClockWidgetProvider.CITY_CATALOG;
+                int cols = 4;
+                for (int r = 0; r < cat.length; r += cols) {
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    rlp.bottomMargin = dp(4);
+                    row.setLayoutParams(rlp);
+                    for (int col = 0; col < cols; col++) {
+                        int idx = r + col;
+                        if (idx >= cat.length) {
+                            View spacer = new View(this);
+                            spacer.setLayoutParams(new LinearLayout.LayoutParams(0, dp(28), 1f));
+                            row.addView(spacer);
+                            continue;
+                        }
+                        final String code = cat[idx][0];
+                        boolean inUse = false;
+                        for (String z : curZones) {
+                            if (z.equals(code)) { inUse = true; break; }
+                        }
+                        TextView cb = makeInlineBtn(code, inUse);
+                        cb.setTextSize(8.8f);
+                        cb.setBackgroundColor(inUse ? onBg : 0xFF1A1A1E);
+                        cb.setTextColor(inUse ? onFg : 0xFFD4D4D8);
+                        cb.setOnClickListener(v -> {
+                            String[] next = Prefs.getWorldZones(this);
+                            next[activeWorldSlot] = code;
+                            Prefs.setWorldZones(this, next);
+                            activeWorldSlot = (activeWorldSlot + 1) % 4;
+                            rebuild[0].run();
+                            refreshWorld.run();
+                        });
+                        row.addView(cb);
+                    }
+                    catalogBox.addView(row);
+                }
+
+                TextView btn24h = makeInlineBtn("TIME FORMAT: " + (Prefs.isClock24h(this) ? "24H" : "12H"), false);
+                btn24h.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(30)));
+                btn24h.setOnClickListener(v -> {
+                    Prefs.setClock24h(this, !Prefs.isClock24h(this));
+                    rebuild[0].run();
+                    refreshWorld.run();
+                });
+                catalogBox.addView(btn24h);
+            }
+        };
+        rebuild[0].run();
+        card.addView(wrap);
+    }
+
+    private TextView makeInlineBtn(String text, boolean active) {
+        ThemePalette pal = ThemePalette.resolve(this);
+        int onBg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+        int onFg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
+        TextView tv = new TextView(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(30), 1f);
+        lp.setMargins(dp(2), 0, dp(2), 0);
+        tv.setLayoutParams(lp);
+        tv.setGravity(Gravity.CENTER);
+        tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tv.setTextSize(9.2f);
+        tv.setText(text);
+        tv.setBackgroundColor(active ? onBg : 0xFF1A1A1E);
+        tv.setTextColor(active ? onFg : 0xFFD4D4D8);
+        return tv;
     }
 
     private void pinWidget(Class<?> providerCls) {

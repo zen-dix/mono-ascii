@@ -55,7 +55,12 @@ public class StorageWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     private static long[] readSwapKb() {
@@ -84,6 +89,10 @@ public class StorageWidgetProvider extends BaseAsciiWidgetProvider {
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -91,7 +100,9 @@ public class StorageWidgetProvider extends BaseAsciiWidgetProvider {
         float padX = 15f * s;
 
         int mode = Prefs.getStorageMode(ctx);
-        AsciiDraw.drawHeader(sf, mode == 0 ? "DISK // RAM" : "SWAP // SYS", "↻");
+        String[] ioTags = { "I/O*", "I/O+", "I/O.", "I/O:" };
+        AsciiDraw.drawTuiFrame(sf, mode == 0 ? "DISK // RAM" : "SWAP // SYS",
+                frameIdx >= 0 ? ioTags[frameIdx & 3] : (mode == 0 ? "FS" : "MEM"));
 
         double dskTotG = 128.0, dskAvailG = 64.0;
         try {
@@ -128,43 +139,54 @@ public class StorageWidgetProvider extends BaseAsciiWidgetProvider {
         Paint subP = AsciiDraw.pooledMonoPaint(2, 7.6f * s, pal.inkMuted, false, Paint.Align.LEFT);
 
         if (mode == 0) {
-            float y1 = 44f * s;
+            float y1 = 42f * s;
+            boolean w0 = frameIdx == 0;
+            lblP.setColor(w0 && pal.hasAccent ? pal.accent : pal.inkSecondary);
             c.drawText("DSK", padX, y1, lblP);
             c.drawText(String.format(Locale.US, "%.0f/%.0fG · %d%%", dskUsedG, dskTotG, Math.round(dskFrac * 100f)),
                     sf.w - padX, y1, valP);
-            AsciiDraw.drawSegmentedBar(c, padX, y1 + 4.5f * s, availW, 6.5f * s, dskFrac, segs, pal);
+            AsciiDraw.drawSegmentedBar(c, padX, y1 + 4.5f * s, availW, 6.5f * s,
+                    w0 ? Math.min(1f, dskFrac + 0.06f) : dskFrac, segs, pal);
 
-            float y2 = 76f * s;
+            float y2 = 74f * s;
+            boolean w1 = frameIdx == 1;
+            lblP.setColor(w1 && pal.hasAccent ? pal.accent : pal.inkSecondary);
             c.drawText("RAM", padX, y2, lblP);
             c.drawText(String.format(Locale.US, "%.1f/%.0fG · %d%%", ramUsedG, ramTotG, Math.round(ramFrac * 100f)),
                     sf.w - padX, y2, valP);
-            AsciiDraw.drawSegmentedBar(c, padX, y2 + 4.5f * s, availW, 6.5f * s, ramFrac, segs, pal);
+            AsciiDraw.drawSegmentedBar(c, padX, y2 + 4.5f * s, availW, 6.5f * s,
+                    w1 ? Math.min(1f, ramFrac + 0.06f) : ramFrac, segs, pal);
 
-            float y3 = 108f * s;
+            float y3 = 106f * s;
+            boolean w2 = frameIdx >= 2;
+            lblP.setColor(w2 && pal.hasAccent ? pal.accent : pal.inkSecondary);
             c.drawText("ZRM", padX, y3, lblP);
             c.drawText(swTotG > 0.05
                     ? String.format(Locale.US, "%.1f/%.1fG", swUsedG, swTotG)
                     : "OFF", sf.w - padX, y3, valP);
-            AsciiDraw.drawSegmentedBar(c, padX, y3 + 4.5f * s, availW, 6.5f * s, swFrac, segs, pal);
+            AsciiDraw.drawSegmentedBar(c, padX, y3 + 4.5f * s, availW, 6.5f * s,
+                    (w2 && frameIdx == 2) ? Math.min(1f, swFrac + 0.06f) : swFrac, segs, pal);
 
             c.drawText(String.format(Locale.US, "FREE %.1fG DSK · %.1fG RAM", dskAvailG, ramAvailG),
                     padX, sf.h - 11f * s, subP);
         } else {
             long upM = SystemClock.elapsedRealtime() / 60000L;
-            float y = 45f * s;
+            float y = 43f * s;
             float step = Math.max(18f * s, (sf.h - y - 14f * s) / 4f);
-
-            c.drawText("DISK FREE", padX, y, lblP);
-            c.drawText(String.format(Locale.US, "%.1f GB", dskAvailG), sf.w - padX, y, valP);
-
-            c.drawText("RAM AVAIL", padX, y + step, lblP);
-            c.drawText(String.format(Locale.US, "%.2f GB", ramAvailG), sf.w - padX, y + step, valP);
-
-            c.drawText("PAGE CACHE", padX, y + step * 2f, lblP);
-            c.drawText(String.format(Locale.US, "%.2f GB", cachedG), sf.w - padX, y + step * 2f, valP);
-
-            c.drawText("UPTIME", padX, y + step * 3f, lblP);
-            c.drawText(String.format(Locale.US, "%dh %02dm", upM / 60L, upM % 60L), sf.w - padX, y + step * 3f, valP);
+            String[] kList = { "DISK FREE", "RAM AVAIL", "PAGE CACHE", "UPTIME" };
+            String[] vList = {
+                String.format(Locale.US, "%.1f GB", dskAvailG),
+                String.format(Locale.US, "%.2f GB", ramAvailG),
+                String.format(Locale.US, "%.2f GB", cachedG),
+                String.format(Locale.US, "%dh %02dm", upM / 60L, upM % 60L)
+            };
+            for (int i = 0; i < 4; i++) {
+                boolean hi = frameIdx >= 0 && (frameIdx % 4 == i);
+                lblP.setColor(hi && pal.hasAccent ? pal.accent : pal.inkSecondary);
+                valP.setColor(hi ? pal.inkPrimary : pal.inkSecondary);
+                c.drawText((hi ? "> " : "") + kList[i], padX, y + step * i, lblP);
+                c.drawText(vList[i], sf.w - padX, y + step * i, valP);
+            }
         }
         return sf.bitmap;
     }

@@ -8,7 +8,7 @@
 |_|  |_|\___/|_| \_|\___/_/_/    |____/_/   \_\____/ \____|___|___|
 ```
 
-[![Download v2.3.1](https://img.shields.io/badge/Download-v2.3.1%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
+[![Download v2.4](https://img.shields.io/badge/Download-v2.4%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
 [![Releases](https://img.shields.io/badge/GitHub-Releases-18181B?style=for-the-badge&logo=github)](https://github.com/zen-dix/mono-ascii/releases)
 
 ![Widgets](https://img.shields.io/badge/Widgets-39-18181B?style=flat-square)
@@ -16,7 +16,7 @@
 ![Vibecode](https://img.shields.io/badge/100%25-Vibecode-09090B?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-09090B?style=flat-square)
 
-Minimalist monochrome & custom-accent ASCII widgets for Android (`OneUI`, `HyperOS`, `ColorOS`, `Pixel`, `AOSP`).  
+Minimalist monochrome, Material 3 & custom-accent ASCII widgets for Android (`OneUI`, `HyperOS`, `ColorOS`, `Pixel`, `AOSP`) — zero emojis, pure terminal aesthetic.  
 Pure **vibecode** project written in raw Java + XML (`aapt2` + `javac` + `d8` + `apksigner`) with zero external libraries.
 
 ---
@@ -42,13 +42,12 @@ Pure **vibecode** project written in raw Java + XML (`aapt2` + `javac` + `d8` + 
 
 ## In-App Colors & Customization
 
-You don't have to stick to black & white — **all colors can be customized directly inside the app** (`01B // ACCENT COLOR`):
+You don't have to stick to black & white — **all colors can be customized directly inside the app** (`01B // ACCENT`):
 
-- **Pure `MONO` or Any Accent Color:** switch between classic monochrome and custom accent tinting at any time.
-- **Presets, Sliders & Hex:** pick quick swatches (`EMERALD`, `CYAN`, `ORANGE`, `VIOLET`, `AMBER`, `CRIMSON`), fine-tune with **HUE / LUM** sliders, or type any exact **`#RRGGBB` Hex** code.
-- **Global Sync:** your chosen color tints **both the Studio UI and all 39 home-screen widgets** at once.
-- **Surface Themes:** `AUTO`, `OLED` (`#000000`), `PAPER` (`#F4F4F5`), and `GLASS` (translucent blur-ready cards).
-- **Display Modes:** custom ASCII density glyphs, **7 Fastfetch distro logos** (`Android`, `Arch`, `Nix`, `Void`, `Gentoo`, `Ubuntu`, `Debian`), **`CLEAN`** (hides headers on art widgets), **`CRT`** scanlines, and **`ALIVE`** animations (automatically paused on `SCREEN_OFF`).
+- **Material 3 Dynamic (`Android 12+`):** pick `M3 A1`, `M3 A2`, or `M3 A3` directly from your live wallpaper palette, auto-adapting to light/dark themes.
+- **Pure `MONO` or Custom RGB:** pick quick swatches, fine-tune with **HUE / LUM** sliders, or enter any **`#RRGGBB` Hex** code — tinting Studio UI and all 39 widgets simultaneously.
+- **Surface Themes & Display:** `AUTO`, `OLED`, `PAPER`, `GLASS`, custom ASCII glyphs, **7 Fastfetch distro logos**, **`CLEAN`**, **`CRT`**, and **`ALIVE`** animations (`SCREEN_OFF` auto-pause).
+- **Per-Widget Inline Controls:** configure **World Zones** (`21` selectable cities across `4` slots) and **Chronos** (`24H/12H` & `TZ2`) directly under their widget cards without cluttering settings.
 
 ---
 
@@ -59,14 +58,14 @@ You don't have to stick to black & white — **all colors can be customized dire
 | **System & CLI** | **Mini Fastfetch** (`4×2`, `4×3`), **Distro Logo** (`2×2`), **Btop** (`4×2`, `2×2`), **Telemetry 5×**, **Disk & RAM** (`2×2`, `4×2`), **Netstat & Ping**, **Action Toggle**, **Chrono Stopwatch** |
 | **Audio & Motion** | **Cava Visualizer** (`4×2`, `2×1` — 4 styles), **Lightning String** (`4×2`, `4×1`) |
 | **ASCII Art & 3D** | **Anime Silhouette** (`1×4`), **Anime Dance** (`2×2`), **Meme Cats** (`2×2`), **Cyber-Neko Pet** (`2×2`), **Gothic Eye** (`2×2` · [`asciieye`](https://github.com/excepterr/asciieye)), **Singularity Black Hole** (`2×2`), **CMatrix** (`2×2`), **ASCII Donut & 3D** (`2×2`), **Cozy Hearth** (`2×2`), **ASCII Bonsai** (`2×2`), **Game of Life** |
-| **Info & Daily** | **GitHub** (`2×1`, `4×2`, `4×3`), **Weather** (`2×1`, `4×2`), **Crypto Ticker** (`2×1`, `4×2`), **Clock & World**, **Calendar & Countdown**, **Year Dots**, **Moon & Solar**, **Focus Pomodoro**, **Habit Matrix**, **Tally Counter**, **Terminal Notes**, **Dev Quotes**, **Entropy RNG** |
+| **Info & Daily** | **GitHub** (`2×1`, `4×2`, `4×3`), **Weather** (`2×1`, `4×2`), **Crypto Ticker** (`2×1`, `4×2`), **Clock & Selectable World Zones**, **Calendar & Countdown**, **Year Matrix**, **Moon & Solar**, **Focus Pomodoro**, **Habit Matrix**, **Tally Counter**, **Terminal Notes**, **Dev Quotes**, **Entropy RNG** |
 
 ---
 
 ## Install & Build
 
-- **Download APK:** [**mono-ascii-widgets-v2.3.1.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
-- **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases from inside the app and launches the installer.
+- **Download APK:** [**mono-ascii-widgets-v2.4.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
+- **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases and opens the latest APK release in your browser.
 - **Build from source:**
 
 ```bash

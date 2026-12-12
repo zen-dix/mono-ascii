@@ -14,10 +14,19 @@ public class AstroWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected Bitmap renderWidget(Context ctx, int dpW, int dpH) {
-        return render(ctx, dpW, dpH);
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    @Override
+    protected Bitmap renderAnimFrame(Context ctx, int dpW, int dpH, int frameIdx) {
+        return render(ctx, dpW, dpH, frameIdx);
     }
 
     public static Bitmap render(Context ctx, int dpW, int dpH) {
+        return render(ctx, dpW, dpH, -1);
+    }
+
+    public static Bitmap render(Context ctx, int dpW, int dpH, int frameIdx) {
         AsciiDraw.Surface sf = AsciiDraw.create(ctx, dpW, dpH);
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
@@ -35,33 +44,31 @@ public class AstroWidgetProvider extends BaseAsciiWidgetProvider {
 
         String phaseName = phaseName(phase);
 
-        AsciiDraw.drawHeader(sf, "ASTRO // LUNAR", illumPct + "%  ↻");
+        String rightTag = (frameIdx >= 0 && (frameIdx & 1) == 0 ? "* " : "") + illumPct + "%";
+        AsciiDraw.drawTuiFrame(sf, "ASTRO // LUNAR", rightTag);
 
-        // Render 9x13 ASCII shaded moon disc
+        // Render 7x13 ASCII shaded moon disc with twinkling ambient stars in dark space
         int rows = 7;
         int cols = 13;
         String[] moonLines = new String[rows];
+        char[] starGlyphs = { '*', '+', '.', 'o' };
         for (int r = 0; r < rows; r++) {
             StringBuilder sb = new StringBuilder(cols);
             double ny = (r - (rows - 1) * 0.5) / ((rows - 1) * 0.52);
             for (int col = 0; col < cols; col++) {
                 double nx = (col - (cols - 1) * 0.5) / ((cols - 1) * 0.52);
                 if (nx * nx + ny * ny > 1.0) {
-                    sb.append(' ');
+                    boolean hasStar = frameIdx >= 0
+                            && (((r * 7 + col * 11) % 13) == 0)
+                            && (((r + col + frameIdx) & 1) == 0);
+                    sb.append(hasStar ? starGlyphs[(r + col + frameIdx) & 3] : ' ');
                 } else {
-                    // Terminator position based on phase
                     double termX = Math.cos(2.0 * Math.PI * phase) * Math.sqrt(Math.max(0.0, 1.0 - ny * ny));
-                    boolean lit;
-                    if (phase < 0.5) {
-                        // Waxing: right side lit
-                        lit = nx >= termX;
-                    } else {
-                        // Waning: left side lit
-                        lit = nx <= -termX;
-                    }
+                    boolean lit = (phase < 0.5) ? (nx >= termX) : (nx <= -termX);
                     if (lit) {
                         double edgeDist = Math.abs(nx - (phase < 0.5 ? termX : -termX));
-                        sb.append(edgeDist > 0.35 ? pal.asciiLevels[4] : pal.asciiLevels[2]);
+                        boolean shimmerRim = frameIdx >= 0 && edgeDist <= 0.35 && ((r + col + frameIdx) % 4 == 0);
+                        sb.append(edgeDist > 0.35 || shimmerRim ? pal.asciiLevels[4] : pal.asciiLevels[2]);
                     } else {
                         sb.append(pal.asciiLevels[0]);
                     }
@@ -71,36 +78,44 @@ public class AstroWidgetProvider extends BaseAsciiWidgetProvider {
         }
 
         boolean wide = dpW >= 220;
-        int moonColor = pal.hasAccent ? pal.accent : pal.inkPrimary;
+        int moonColor = (frameIdx >= 0 && frameIdx == 2) ? pal.inkPrimary : (pal.hasAccent ? pal.accent : pal.inkPrimary);
         if (wide) {
-            AsciiDraw.drawAsciiBlock(c, moonLines, padX, 46f * s, 9f * s, 10.5f * s, 5.8f * s, moonColor, true);
+            AsciiDraw.drawAsciiBlock(c, moonLines, padX, 34f * s, 9f * s, 10.5f * s, 5.8f * s, moonColor, true);
+
+            // Extra ambient cosmic stars across right sky
+            if (frameIdx >= 0) {
+                Paint starP = AsciiDraw.monoPaint(8.0f * s, pal.inkMuted, false);
+                c.drawText((frameIdx & 1) == 0 ? "*" : "+", sf.w - padX - 8f * s, 40f * s, starP);
+                c.drawText((frameIdx & 1) == 1 ? "*" : ".", sf.w - padX - 18f * s, 56f * s, starP);
+            }
 
             float rx = padX + 94f * s;
-            Paint pName = AsciiDraw.monoPaint(11f * s, pal.inkPrimary, true);
-            c.drawText(phaseName, rx, 52f * s, pName);
+            Paint pName = AsciiDraw.monoPaint(10.5f * s, pal.inkPrimary, true);
+            c.drawText(phaseName, rx, 40f * s, pName);
 
-            Paint pMeta = AsciiDraw.monoPaint(8.5f * s, pal.inkSecondary, false);
-            c.drawText(String.format(Locale.US, "ILLUM  %d%%", illumPct), rx, 70f * s, pMeta);
-            c.drawText(String.format(Locale.US, "AGE    %.1f / 29.5D", age), rx, 84f * s, pMeta);
+            Paint pMeta = AsciiDraw.monoPaint(8.2f * s, pal.inkSecondary, false);
+            c.drawText(String.format(Locale.US, "ILLUM  %d%%", illumPct), rx, 58f * s, pMeta);
+            c.drawText(String.format(Locale.US, "AGE    %.1f / 29.5D", age), rx, 72f * s, pMeta);
 
             Calendar now = Calendar.getInstance();
             float dayFrac = (now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)) / 1440f;
-            c.drawText("SOLAR CYCLE", rx, sf.h - 24f * s, AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, true));
-            AsciiDraw.drawSegmentedBar(c, rx, sf.h - 19f * s, sf.w - padX - rx, 6f * s, dayFrac, 14, pal);
+            float animDay = frameIdx >= 0 ? Math.min(1f, dayFrac + (frameIdx == 1 ? 0.05f : 0f)) : dayFrac;
+            c.drawText("SOLAR CYCLE", rx, sf.h - 27f * s, AsciiDraw.monoPaint(7.4f * s, pal.inkMuted, true));
+            AsciiDraw.drawSegmentedBar(c, rx, sf.h - 21f * s, sf.w - padX - rx, 5.5f * s, animDay, 14, pal);
         } else {
-            float cellW = 5.4f * s;
+            float cellW = 5.2f * s;
             float blockW = cols * cellW;
             float startX = (sf.w - blockW) * 0.5f;
-            AsciiDraw.drawAsciiBlock(c, moonLines, startX, 44f * s, 8.2f * s, 9.5f * s, cellW, moonColor, true);
+            AsciiDraw.drawAsciiBlock(c, moonLines, startX, 33f * s, 8.0f * s, 9.2f * s, cellW, moonColor, true);
 
-            Paint pName = AsciiDraw.monoPaint(8.6f * s, pal.inkPrimary, true);
+            Paint pName = AsciiDraw.monoPaint(8.4f * s, pal.inkPrimary, true);
             pName.setTextAlign(Paint.Align.CENTER);
-            c.drawText(phaseName, sf.w * 0.5f, sf.h - 22f * s, pName);
+            c.drawText(phaseName, sf.w * 0.5f, sf.h - 25f * s, pName);
 
-            Paint pAge = AsciiDraw.monoPaint(7.6f * s, pal.inkMuted, false);
+            Paint pAge = AsciiDraw.monoPaint(7.4f * s, (frameIdx >= 0 && (frameIdx & 1) == 0) ? pal.inkSecondary : pal.inkMuted, false);
             pAge.setTextAlign(Paint.Align.CENTER);
             c.drawText(String.format(Locale.US, "AGE %.1fD · CYCLE %d%%", age, (int) (phase * 100)),
-                    sf.w * 0.5f, sf.h - 10f * s, pAge);
+                    sf.w * 0.5f, sf.h - 13f * s, pAge);
         }
 
         return sf.bitmap;

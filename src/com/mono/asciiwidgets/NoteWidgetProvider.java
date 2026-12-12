@@ -19,50 +19,89 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
     @Override protected int getDefaultHeightDp() { return 136; }
     @Override protected int getLayoutId() { return R.layout.widget_note; }
 
+    private static final int[] NOTE_FRAMES = {
+        R.id.note_f0, R.id.note_f1, R.id.note_f2, R.id.note_f3, R.id.note_f4, R.id.note_f5
+    };
+
+    private SpannableStringBuilder buildNoteFrame(ThemePalette pal, String[] lines, boolean clean,
+                                                  int maxLines, int maxChars, int frameIdx) {
+        SpannableStringBuilder body = new SpannableStringBuilder();
+        int count = Math.min(maxLines, lines.length);
+        int cursorPos = count > 0 ? (frameIdx % count) : 0;
+        boolean blinkCursor = (frameIdx & 1) == 0;
+        for (int i = 0; i < count; i++) {
+            if (i > 0) body.append('\n');
+            String rawLine = lines[i].trim();
+            boolean isDone = rawLine.startsWith("[x]") || rawLine.startsWith("[X]") || rawLine.startsWith("x ");
+            String taskText = rawLine;
+            if (rawLine.startsWith("[x]") || rawLine.startsWith("[X]") || rawLine.startsWith("[ ]") || rawLine.startsWith("[>]")) {
+                taskText = rawLine.substring(3).trim();
+            } else if (rawLine.startsWith("x ") || rawLine.startsWith("X ")) {
+                taskText = rawLine.substring(2).trim();
+            }
+
+            boolean isSwept = (i == cursorPos) && frameIdx >= 0;
+            String prefix;
+            if (isDone) {
+                prefix = isSwept ? "[*] " : "[x] ";
+            } else if (clean) {
+                prefix = isSwept ? "[>] " : "[ ] ";
+            } else {
+                prefix = isSwept ? ">" + (i + 1) + ". " : String.format(Locale.US, "[%d] ", i + 1);
+            }
+
+            int pStart = body.length();
+            body.append(prefix);
+            int pColor = isSwept ? pal.accent : (isDone ? pal.inkMuted : pal.inkSecondary);
+            body.setSpan(new ForegroundColorSpan(pColor), pStart, body.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+            String suffix = (i == cursorPos && frameIdx >= 0 && blinkCursor) ? "_" : "";
+            String txt = AsciiDraw.ellipsize(taskText, Math.max(4, maxChars - suffix.length())) + suffix;
+            int tStart = body.length();
+            body.append(txt);
+            int tColor = isDone ? (isSwept ? pal.inkSecondary : pal.inkMuted)
+                    : (isSwept ? pal.inkPrimary : pal.inkSecondary);
+            body.setSpan(new ForegroundColorSpan(tColor), tStart, body.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return body;
+    }
+
     /**
-     * Pure TextView RemoteViews — zero Bitmap allocations and ~1 KB Binder payload.
+     * Pure TextView ViewFlipper RemoteViews — 0-blur vector typography with ~2 KB Binder payload.
      */
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
         ThemePalette pal = ThemePalette.resolve(ctx);
         boolean clean = Prefs.isNoteCleanMode(ctx);
+        boolean animOn = Prefs.isMicroAnimEnabled(ctx) && ScreenStateMonitor.isAwakeAndUnlocked(ctx);
         String raw = Prefs.getNotesText(ctx);
         String[] lines = raw.split("\\r?\\n");
+        String[] prompts = { ">_ ", " _ ", ">_ ", "   " };
 
         for (int id : ids) {
             int[] dp = resolveDpSize(mgr, id);
             int maxLines = dp[1] >= 170 ? 7 : 4;
             int maxChars = Math.max(14, Math.round((dp[0] - 58f) / 6.3f));
 
-            SpannableStringBuilder body = new SpannableStringBuilder();
-            int count = Math.min(maxLines, lines.length);
-            for (int i = 0; i < count; i++) {
-                if (i > 0) body.append('\n');
-                String prefix = clean ? "• " : String.format(Locale.US, "%02d│ ", i + 1);
-                int nStart = body.length();
-                body.append(prefix);
-                body.setSpan(new ForegroundColorSpan(pal.inkMuted), nStart, body.length(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-                String txt = lines[i].trim();
-                txt = (i == count - 1)
-                        ? AsciiDraw.ellipsize(txt, Math.max(4, maxChars - 1)) + "_"
-                        : AsciiDraw.ellipsize(txt, maxChars);
-                int tStart = body.length();
-                body.append(txt);
-                body.setSpan(new ForegroundColorSpan(pal.inkPrimary), tStart, body.length(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_note);
-            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgDrawableRes);
-            rv.setTextViewText(R.id.note_title, clean ? "NOTES // CLEAN" : "NOTES // SCRATCH");
+            rv.setInt(R.id.widget_root, "setBackgroundResource", pal.bgTuiDrawableRes);
+            rv.setTextViewText(R.id.note_title, clean ? "[ TASKS // CLI ]" : "[ TASKS // LIST ]");
             rv.setTextColor(R.id.note_title, pal.hasAccent ? pal.accent : pal.inkSecondary);
-            rv.setTextViewText(R.id.note_meta, lines.length + " LN");
+            rv.setTextViewText(R.id.note_meta, "[ " + lines.length + " LN " + (animOn ? prompts[0].trim() : "") + " ]");
             rv.setTextColor(R.id.note_meta, pal.inkMuted);
             rv.setInt(R.id.note_divider, "setBackgroundColor", pal.border);
-            rv.setTextViewText(R.id.note_body, body);
-            MicroAnim.bind(ctx, rv, NoteWidgetProvider.class, pal);
+
+            rv.setTextViewText(R.id.note_body, buildNoteFrame(pal, lines, clean, maxLines, maxChars, -1));
+            if (animOn) {
+                for (int f = 0; f < NOTE_FRAMES.length; f++) {
+                    rv.setTextViewText(NOTE_FRAMES[f], buildNoteFrame(pal, lines, clean, maxLines, maxChars, f));
+                }
+            }
+            rv.setViewVisibility(R.id.tui_flipper, animOn ? android.view.View.VISIBLE : android.view.View.GONE);
+            rv.setViewVisibility(R.id.note_body, animOn ? android.view.View.GONE : android.view.View.VISIBLE);
+
             bindCustomViews(ctx, rv, id, dp[0], dp[1]);
             mgr.updateAppWidget(id, rv);
         }
@@ -101,27 +140,41 @@ public class NoteWidgetProvider extends BaseAsciiWidgetProvider {
         Canvas c = sf.canvas;
         ThemePalette pal = sf.pal;
         float s = sf.s;
-        float padX = 16f * s;
+        float padX = 14f * s;
 
         String raw = Prefs.getNotesText(ctx);
         String[] lines = raw.split("\\r?\\n");
-        AsciiDraw.drawHeader(sf, "NOTES // SCRATCH", lines.length + " LN  ✎");
+        AsciiDraw.drawTuiFrame(sf, "TASKS // CLI", lines.length + " LN");
 
-        float topY = 44f * s;
+        float topY = 30f * s;
         int maxLines = dpH >= 170 ? 7 : 4;
         float availH = Math.max(40f * s, sf.h - topY - 12f * s);
         float step = availH / maxLines;
 
-        Paint numP = AsciiDraw.pooledMonoPaint(0, 8.2f * s, pal.inkMuted, false, Paint.Align.LEFT);
-        Paint txtP = AsciiDraw.pooledMonoPaint(1, 9.2f * s, pal.inkPrimary, false, Paint.Align.LEFT);
-        int maxChars = Math.max(14, (int) ((sf.w - padX * 2f - 28f * s) / (9.2f * s * 0.6f)));
+        Paint boxP = AsciiDraw.pooledMonoPaint(0, 8.4f * s, pal.inkMuted, true, Paint.Align.LEFT);
+        Paint txtP = AsciiDraw.pooledMonoPaint(1, 8.8f * s, pal.inkPrimary, false, Paint.Align.LEFT);
+        int maxChars = Math.max(14, (int) ((sf.w - padX * 2f - 28f * s) / (8.8f * s * 0.6f)));
 
         int count = Math.min(maxLines, lines.length);
+        boolean firstOpenMarked = false;
         for (int i = 0; i < count; i++) {
             float y = topY + i * step + 4f * s;
-            c.drawText(String.format(Locale.US, "%02d│", i + 1), padX, y, numP);
-            String txt = lines[i].trim();
-            txt = (i == count - 1) ? AsciiDraw.ellipsize(txt, maxChars - 1) + "_" : AsciiDraw.ellipsize(txt, maxChars);
+            String rawLine = lines[i].trim();
+            boolean isDone = rawLine.startsWith("[x]") || rawLine.startsWith("[X]") || rawLine.startsWith("x ");
+            String taskText = rawLine;
+            if (rawLine.startsWith("[x]") || rawLine.startsWith("[X]") || rawLine.startsWith("[ ]") || rawLine.startsWith("[>]")) {
+                taskText = rawLine.substring(3).trim();
+            } else if (rawLine.startsWith("x ") || rawLine.startsWith("X ")) {
+                taskText = rawLine.substring(2).trim();
+            }
+            boolean highlightOpen = !isDone && !firstOpenMarked;
+            if (highlightOpen) firstOpenMarked = true;
+
+            boxP.setColor(isDone ? pal.inkMuted : (highlightOpen ? pal.accent : pal.inkSecondary));
+            c.drawText(isDone ? "[x]" : (highlightOpen ? "[>]" : "[ ]"), padX, y, boxP);
+
+            txtP.setColor(isDone ? pal.inkMuted : pal.inkPrimary);
+            String txt = (i == count - 1) ? AsciiDraw.ellipsize(taskText, maxChars - 1) + "_" : AsciiDraw.ellipsize(taskText, maxChars);
             c.drawText(txt, padX + 24f * s, y, txtP);
         }
         return sf.bitmap;
