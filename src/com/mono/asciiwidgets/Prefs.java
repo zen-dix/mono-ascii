@@ -251,7 +251,7 @@ public final class Prefs {
     // --- Terminal Notes ---
     public static String getNotesText(Context ctx) {
         return sp(ctx).getString("notes_text",
-                "x ship tui v2.4\npolish oneui widgets\ncheck github streak\nstay focused");
+                "x ship tui v2.5\npolish oneui widgets\ncheck github streak\nstay focused");
     }
 
     public static void setNotesText(Context ctx, String text) {
@@ -421,13 +421,57 @@ public final class Prefs {
         return parseHist(sp(ctx).getString("btop_ma_hist", "320,380,410,360,440,390,350"));
     }
 
-    // --- Crypto & Currency Ticker ---
+    // --- Crypto & Currency Ticker (25+ assets across 4 selectable slots + quote currency) ---
     public static String getCryptoCache(Context ctx) { return sp(ctx).getString("crypto_cache", null); }
     public static long getCryptoLastSync(Context ctx) { return sp(ctx).getLong("crypto_sync_ms", 0L); }
     public static void setCryptoCache(Context ctx, String json) {
         sp(ctx).edit()
                 .putString("crypto_cache", json)
                 .putLong("crypto_sync_ms", System.currentTimeMillis())
+                .apply();
+    }
+
+    private static final String[] DEFAULT_CRYPTO_SLOTS = { "BTC", "TON", "ETH", "USD/RUB" };
+
+    public static String[] getCryptoSlots(Context ctx) {
+        String raw = sp(ctx).getString("crypto_slots_csv", "BTC,TON,ETH,USD/RUB");
+        String[] parts = (raw == null || raw.trim().isEmpty()) ? new String[0] : raw.split(",");
+        String[] out = new String[4];
+        for (int i = 0; i < 4; i++) {
+            String k = (i < parts.length) ? parts[i].trim().toUpperCase(Locale.US) : "";
+            out[i] = k.isEmpty() ? DEFAULT_CRYPTO_SLOTS[i] : k;
+        }
+        return out;
+    }
+
+    public static void setCryptoSlots(Context ctx, String[] slots) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) sb.append(',');
+            String k = (slots != null && i < slots.length && slots[i] != null && !slots[i].trim().isEmpty())
+                    ? slots[i].trim().toUpperCase(Locale.US) : DEFAULT_CRYPTO_SLOTS[i];
+            sb.append(k);
+        }
+        sp(ctx).edit()
+                .putString("crypto_slots_csv", sb.toString())
+                .putLong("crypto_sync_ms", 0L)
+                .apply();
+    }
+
+    public static String getCryptoQuoteCurrency(Context ctx) {
+        String q = sp(ctx).getString("crypto_quote", "USD");
+        if ("RUB".equalsIgnoreCase(q)) return "RUB";
+        if ("EUR".equalsIgnoreCase(q)) return "EUR";
+        return "USD";
+    }
+
+    public static void setCryptoQuoteCurrency(Context ctx, String quote) {
+        String q = "USD";
+        if ("RUB".equalsIgnoreCase(quote)) q = "RUB";
+        else if ("EUR".equalsIgnoreCase(quote)) q = "EUR";
+        sp(ctx).edit()
+                .putString("crypto_quote", q)
+                .putLong("crypto_sync_ms", 0L)
                 .apply();
     }
 
@@ -657,4 +701,8 @@ public final class Prefs {
     // --- Tall 1x4 Anime Woman Widget ---
     public static int getAnimeTallStyle(Context ctx) { return Math.abs(sp(ctx).getInt("anime_tall_style", 0)) % 3; }
     public static void setAnimeTallStyle(Context ctx, int s) { sp(ctx).edit().putInt("anime_tall_style", Math.abs(s) % 3).apply(); }
+
+    // --- Retro CRT TV 90s-00s Channel (0..4) ---
+    public static int getTvChannel(Context ctx) { return Math.abs(sp(ctx).getInt("retro_tv_ch", 0)) % 5; }
+    public static void setTvChannel(Context ctx, int ch) { sp(ctx).edit().putInt("retro_tv_ch", Math.abs(ch) % 5).apply(); }
 }

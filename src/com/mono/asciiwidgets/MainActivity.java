@@ -60,6 +60,10 @@ public class MainActivity extends Activity {
     private int galleryGeneration = 0;
     private int activeWorldSlot = 0;
     private boolean worldPickerOpen = false;
+    private int activeCryptoSlot = 0;
+    private boolean cryptoPickerOpen = false;
+    private ImageView cryptoMiniPreviewIv;
+    private TextView cryptoMiniSubTv;
 
     private static final String[] TZ_CYCLE = {
         "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
@@ -602,9 +606,11 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(39);
+            List<PreviewItem> items = new ArrayList<>(40);
             items.add(new PreviewItem("ANIME // SILHOUETTE [1×4 · ANIM]", "TALL 1×4 PORTRAIT · NOIR / KITSUNE / VALKYRIE", AnimeTallWidgetProvider.class,
                     AnimeTallWidgetProvider.render(this, 92, 290), 92, 290));
+            items.add(new PreviewItem("RETRO CRT TV // 90s-00s [2×2 · ANIM]", "LT-99 TUBE · STATIC / TEST / VHS / TXT / DVD (TAP)", RetroTvWidgetProvider.class,
+                    RetroTvWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("ASCII PET // NEKO [2×2 · ANIM]", "TAMAGOTCHI CYBER-CAT · TAP FEED OR PLAY", PetWidgetProvider.class,
                     PetWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("COZY HEARTH // SCENES [2×2 · ANIM]", "FIREPLACE · RAIN · WARP STARS (ACCENT/MONO)", HearthWidgetProvider.class,
@@ -625,9 +631,9 @@ public class MainActivity extends Activity {
                     Ascii3dWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("MINI FASTFETCH [4×2 / 4×3]", "7 DISTROS · STORAGE · RAM · BATTERY · SWATCHES", FastfetchWidgetProvider.class,
                     FastfetchWidgetProvider.render(this, 320, 164), 320, 164));
-            items.add(new PreviewItem("CRYPTO MINI [2×1]", "BTC · TON · ETH · USD/RUB + 24H SPARKLINE", CryptoCompactWidgetProvider.class,
+            items.add(new PreviewItem("CRYPTO MINI [2×1]", formatCryptoSubtitle(), CryptoCompactWidgetProvider.class,
                     CryptoRenderer.render(this, 175, 72, true), 175, 72));
-            items.add(new PreviewItem("CRYPTO TICKER [4×2]", "LIVE RATES · 24H % · ASCII SPARKLINE (TAP)", CryptoWidgetProvider.class,
+            items.add(new PreviewItem("CRYPTO TICKER [4×2]", formatCryptoSubtitle(), CryptoWidgetProvider.class,
                     CryptoRenderer.render(this, 320, 134, false), 320, 134));
             items.add(new PreviewItem("BTOP // HTOP MONITOR [4×2 / 2×2]", "TAP TO CYCLE: CORES · PROCS · BATTERY mA", BtopWidgetProvider.class,
                     BtopWidgetProvider.render(this, 320, 148, false), 320, 148));
@@ -765,6 +771,11 @@ public class MainActivity extends Activity {
             attachInlineClockControls(card, iv);
         } else if (providerCls == WorldClockWidgetProvider.class) {
             attachInlineWorldControls(card, iv, tvS);
+        } else if (providerCls == CryptoCompactWidgetProvider.class) {
+            cryptoMiniPreviewIv = iv;
+            cryptoMiniSubTv = tvS;
+        } else if (providerCls == CryptoWidgetProvider.class) {
+            attachInlineCryptoControls(card, iv, tvS);
         }
 
         galleryContainer.addView(card);
@@ -936,6 +947,184 @@ public class MainActivity extends Activity {
                     refreshWorld.run();
                 });
                 catalogBox.addView(btn24h);
+            }
+        };
+        rebuild[0].run();
+        card.addView(wrap);
+    }
+
+    private String formatCryptoSubtitle() {
+        String[] s = Prefs.getCryptoSlots(this);
+        String q = Prefs.getCryptoQuoteCurrency(this);
+        return s[0] + " · " + s[1] + " · " + s[2] + " · " + s[3] + " (" + q + ")";
+    }
+
+    private void attachInlineCryptoControls(LinearLayout card, ImageView previewIv, TextView subTv) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = dp(8);
+        wrap.setLayoutParams(wlp);
+
+        LinearLayout slotBar = new LinearLayout(this);
+        slotBar.setOrientation(LinearLayout.HORIZONTAL);
+        wrap.addView(slotBar);
+
+        LinearLayout catalogBox = new LinearLayout(this);
+        catalogBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = dp(6);
+        catalogBox.setLayoutParams(clp);
+        catalogBox.setVisibility(cryptoPickerOpen ? View.VISIBLE : View.GONE);
+        wrap.addView(catalogBox);
+
+        final int myGen = galleryGeneration;
+        Runnable refreshCrypto = () -> exec.execute(() -> {
+            Bitmap bFull = CryptoRenderer.render(this, 320, 134, false);
+            Bitmap bMini = CryptoRenderer.render(this, 175, 72, true);
+            AsciiDraw.applyScanlines(this, bFull);
+            AsciiDraw.applyScanlines(this, bMini);
+            String sub = formatCryptoSubtitle();
+            ui.post(() -> {
+                if (myGen == galleryGeneration) {
+                    previewIv.setImageBitmap(bFull);
+                    subTv.setText(sub);
+                    if (cryptoMiniPreviewIv != null) cryptoMiniPreviewIv.setImageBitmap(bMini);
+                    if (cryptoMiniSubTv != null) cryptoMiniSubTv.setText(sub);
+                }
+            });
+            WidgetUpdater.refreshAll(this, false);
+            if (NetClient.fetchCrypto(this)) {
+                Bitmap bFullLive = CryptoRenderer.render(this, 320, 134, false);
+                Bitmap bMiniLive = CryptoRenderer.render(this, 175, 72, true);
+                AsciiDraw.applyScanlines(this, bFullLive);
+                AsciiDraw.applyScanlines(this, bMiniLive);
+                ui.post(() -> {
+                    if (myGen == galleryGeneration) {
+                        previewIv.setImageBitmap(bFullLive);
+                        if (cryptoMiniPreviewIv != null) cryptoMiniPreviewIv.setImageBitmap(bMiniLive);
+                    }
+                });
+                WidgetUpdater.refreshAll(this, false);
+            }
+        });
+
+        final Runnable[] rebuild = new Runnable[1];
+        rebuild[0] = () -> {
+            ThemePalette pal = ThemePalette.resolve(this);
+            int onBg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+            int onFg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
+            String[] curSlots = Prefs.getCryptoSlots(this);
+            String curQuote = Prefs.getCryptoQuoteCurrency(this);
+
+            slotBar.removeAllViews();
+            for (int i = 0; i < 4; i++) {
+                final int slot = i;
+                boolean editing = cryptoPickerOpen && (slot == activeCryptoSlot);
+                String lbl = curSlots[i].length() > 7 ? curSlots[i].substring(0, 7) : curSlots[i];
+                TextView sb = makeInlineBtn((i + 1) + ":" + lbl, editing);
+                sb.setTextSize(8.0f);
+                sb.setOnClickListener(v -> {
+                    activeCryptoSlot = slot;
+                    cryptoPickerOpen = true;
+                    catalogBox.setVisibility(View.VISIBLE);
+                    rebuild[0].run();
+                });
+                slotBar.addView(sb);
+            }
+
+            TextView btnToggleOpen = makeInlineBtn(cryptoPickerOpen ? "DONE" : "CURRENCIES", cryptoPickerOpen);
+            btnToggleOpen.setTextSize(7.8f);
+            btnToggleOpen.setOnClickListener(v -> {
+                cryptoPickerOpen = !cryptoPickerOpen;
+                catalogBox.setVisibility(cryptoPickerOpen ? View.VISIBLE : View.GONE);
+                rebuild[0].run();
+            });
+            slotBar.addView(btnToggleOpen);
+
+            catalogBox.removeAllViews();
+            if (cryptoPickerOpen) {
+                TextView hint = new TextView(this);
+                hint.setTypeface(Typeface.MONOSPACE);
+                hint.setTextSize(8.5f);
+                hint.setTextColor(pal.inkSecondary);
+                hint.setText("TAP ASSET FOR SLOT #" + (activeCryptoSlot + 1) + " (" + curSlots[activeCryptoSlot] + "):");
+                hint.setPadding(dp(2), dp(2), dp(2), dp(4));
+                catalogBox.addView(hint);
+
+                NetClient.CurrencyDef[] cat = NetClient.CURRENCY_CATALOG;
+                int cols = 4;
+                for (int r = 0; r < cat.length; r += cols) {
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    rlp.bottomMargin = dp(4);
+                    row.setLayoutParams(rlp);
+                    for (int col = 0; col < cols; col++) {
+                        int idx = r + col;
+                        if (idx >= cat.length) {
+                            View spacer = new View(this);
+                            spacer.setLayoutParams(new LinearLayout.LayoutParams(0, dp(28), 1f));
+                            row.addView(spacer);
+                            continue;
+                        }
+                        final String code = cat[idx].code;
+                        boolean inUse = false;
+                        for (String z : curSlots) {
+                            if (z.equalsIgnoreCase(code)) { inUse = true; break; }
+                        }
+                        TextView cb = makeInlineBtn(code, inUse);
+                        cb.setTextSize(8.2f);
+                        cb.setBackgroundColor(inUse ? onBg : 0xFF1A1A1E);
+                        cb.setTextColor(inUse ? onFg : 0xFFD4D4D8);
+                        cb.setOnClickListener(v -> {
+                            String[] next = Prefs.getCryptoSlots(this);
+                            next[activeCryptoSlot] = code;
+                            Prefs.setCryptoSlots(this, next);
+                            NetClient.invalidateCryptoCache();
+                            activeCryptoSlot = (activeCryptoSlot + 1) % 4;
+                            rebuild[0].run();
+                            refreshCrypto.run();
+                        });
+                        row.addView(cb);
+                    }
+                    catalogBox.addView(row);
+                }
+
+                // Crypto quote currency bar (USD / RUB / EUR) + manual SYNC
+                LinearLayout quoteRow = new LinearLayout(this);
+                quoteRow.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                qlp.topMargin = dp(2);
+                quoteRow.setLayoutParams(qlp);
+                String[] quotes = { "USD", "RUB", "EUR" };
+                String[] quoteTags = { "CRYPTO: $", "CRYPTO: ₽", "CRYPTO: €" };
+                for (int q = 0; q < quotes.length; q++) {
+                    final String qCode = quotes[q];
+                    boolean activeQ = qCode.equalsIgnoreCase(curQuote);
+                    TextView qb = makeInlineBtn(quoteTags[q], activeQ);
+                    qb.setTextSize(8.2f);
+                    qb.setOnClickListener(v -> {
+                        Prefs.setCryptoQuoteCurrency(this, qCode);
+                        NetClient.invalidateCryptoCache();
+                        rebuild[0].run();
+                        refreshCrypto.run();
+                    });
+                    quoteRow.addView(qb);
+                }
+                TextView btnSync = makeInlineBtn("SYNC", false);
+                btnSync.setTextSize(8.2f);
+                btnSync.setOnClickListener(v -> {
+                    NetClient.invalidateCryptoCache();
+                    refreshCrypto.run();
+                    Toast.makeText(this, "Syncing rates...", Toast.LENGTH_SHORT).show();
+                });
+                quoteRow.addView(btnSync);
+                catalogBox.addView(quoteRow);
             }
         };
         rebuild[0].run();

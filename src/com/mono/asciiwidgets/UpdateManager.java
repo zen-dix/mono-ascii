@@ -46,9 +46,9 @@ public final class UpdateManager {
     public static String getCurrentVersion(Context ctx) {
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return pi.versionName != null ? pi.versionName : "2.4";
+            return pi.versionName != null ? pi.versionName : "2.5";
         } catch (Throwable t) {
-            return "2.4";
+            return "2.5";
         }
     }
 

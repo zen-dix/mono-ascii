@@ -8,10 +8,10 @@
 |_|  |_|\___/|_| \_|\___/_/_/    |____/_/   \_\____/ \____|___|___|
 ```
 
-[![Download v2.4](https://img.shields.io/badge/Download-v2.4%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
+[![Download v2.5](https://img.shields.io/badge/Download-v2.5%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
 [![Releases](https://img.shields.io/badge/GitHub-Releases-18181B?style=for-the-badge&logo=github)](https://github.com/zen-dix/mono-ascii/releases)
 
-![Widgets](https://img.shields.io/badge/Widgets-39-18181B?style=flat-square)
+![Widgets](https://img.shields.io/badge/Widgets-40-18181B?style=flat-square)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-18181B?style=flat-square)
 ![Vibecode](https://img.shields.io/badge/100%25-Vibecode-09090B?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-09090B?style=flat-square)
@@ -45,26 +45,26 @@ Pure **vibecode** project written in raw Java + XML (`aapt2` + `javac` + `d8` + 
 You don't have to stick to black & white — **all colors can be customized directly inside the app** (`01B // ACCENT`):
 
 - **Material 3 Dynamic (`Android 12+`):** pick `M3 A1`, `M3 A2`, or `M3 A3` directly from your live wallpaper palette, auto-adapting to light/dark themes.
-- **Pure `MONO` or Custom RGB:** pick quick swatches, fine-tune with **HUE / LUM** sliders, or enter any **`#RRGGBB` Hex** code — tinting Studio UI and all 39 widgets simultaneously.
+- **Pure `MONO` or Custom RGB:** pick quick swatches, fine-tune with **HUE / LUM** sliders, or enter any **`#RRGGBB` Hex** code — tinting Studio UI and all 40 widgets simultaneously.
 - **Surface Themes & Display:** `AUTO`, `OLED`, `PAPER`, `GLASS`, custom ASCII glyphs, **7 Fastfetch distro logos**, **`CLEAN`**, **`CRT`**, and **`ALIVE`** animations (`SCREEN_OFF` auto-pause).
-- **Per-Widget Inline Controls:** configure **World Zones** (`21` selectable cities across `4` slots) and **Chronos** (`24H/12H` & `TZ2`) directly under their widget cards without cluttering settings.
+- **Per-Widget Inline Controls:** configure **Currencies & Crypto** (`26` selectable coins/fiat pairs + `$`/`₽`/`€` quote currency across `4` slots), **World Zones** (`21` selectable cities), and **Chronos** (`24H/12H` & `TZ2`) directly under their widget cards without cluttering settings.
 
 ---
 
-## Widgets (39)
+## Widgets (40)
 
 | Category | Included Widgets |
 | :--- | :--- |
 | **System & CLI** | **Mini Fastfetch** (`4×2`, `4×3`), **Distro Logo** (`2×2`), **Btop** (`4×2`, `2×2`), **Telemetry 5×**, **Disk & RAM** (`2×2`, `4×2`), **Netstat & Ping**, **Action Toggle**, **Chrono Stopwatch** |
 | **Audio & Motion** | **Cava Visualizer** (`4×2`, `2×1` — 4 styles), **Lightning String** (`4×2`, `4×1`) |
-| **ASCII Art & 3D** | **Anime Silhouette** (`1×4`), **Anime Dance** (`2×2`), **Meme Cats** (`2×2`), **Cyber-Neko Pet** (`2×2`), **Gothic Eye** (`2×2` · [`asciieye`](https://github.com/excepterr/asciieye)), **Singularity Black Hole** (`2×2`), **CMatrix** (`2×2`), **ASCII Donut & 3D** (`2×2`), **Cozy Hearth** (`2×2`), **ASCII Bonsai** (`2×2`), **Game of Life** |
-| **Info & Daily** | **GitHub** (`2×1`, `4×2`, `4×3`), **Weather** (`2×1`, `4×2`), **Crypto Ticker** (`2×1`, `4×2`), **Clock & Selectable World Zones**, **Calendar & Countdown**, **Year Matrix**, **Moon & Solar**, **Focus Pomodoro**, **Habit Matrix**, **Tally Counter**, **Terminal Notes**, **Dev Quotes**, **Entropy RNG** |
+| **ASCII Art & 3D** | **Retro CRT TV `LT-99`** (`2×2` — 1990s–00s 5-channel animated tube), **Anime Silhouette** (`1×4`), **Anime Dance** (`2×2`), **Meme Cats** (`2×2`), **Cyber-Neko Pet** (`2×2`), **Gothic Eye** (`2×2` · [`asciieye`](https://github.com/excepterr/asciieye)), **Singularity Black Hole** (`2×2`), **CMatrix** (`2×2`), **ASCII Donut & 3D** (`2×2`), **Cozy Hearth** (`2×2`), **ASCII Bonsai** (`2×2`), **Game of Life** |
+| **Info & Daily** | **Multi-Currency & Crypto** (`2×1`, `4×2` — 26 selectable assets), **GitHub** (`2×1`, `4×2`, `4×3`), **Weather** (`2×1`, `4×2`), **Clock & Selectable World Zones**, **Calendar & Countdown**, **Year Matrix**, **Moon & Solar**, **Focus Pomodoro**, **Habit Matrix**, **Tally Counter**, **Terminal Notes**, **Dev Quotes**, **Entropy RNG** |
 
 ---
 
 ## Install & Build
 
-- **Download APK:** [**mono-ascii-widgets-v2.4.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
+- **Download APK:** [**mono-ascii-widgets-v2.5.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
 - **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases and opens the latest APK release in your browser.
 - **Build from source:**
 

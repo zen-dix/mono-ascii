@@ -29,7 +29,8 @@ public final class ScreenStateMonitor {
         BlackHoleWidgetProvider.class,
         PetWidgetProvider.class,
         HearthWidgetProvider.class,
-        DistroLogoWidgetProvider.class
+        DistroLogoWidgetProvider.class,
+        RetroTvWidgetProvider.class
     };
 
     private static final int[] ANIM_LAYOUTS = {
@@ -42,7 +43,8 @@ public final class ScreenStateMonitor {
         R.layout.widget_anim12_fast,
         R.layout.widget_pet,
         R.layout.widget_anim12_fast,
-        R.layout.widget_anim8
+        R.layout.widget_anim8,
+        R.layout.widget_anim12_fast
     };
 
     private static final Class<?>[] MICRO_PROVIDERS = {

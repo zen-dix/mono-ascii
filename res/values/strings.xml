@@ -84,10 +84,10 @@
     <string name="widget_memecat_desc">Spinning &amp; vibing ASCII meme cats: OIIA, Maxwell, PopCat, Bongo</string>
 
     <string name="widget_crypto_compact_name">Crypto Mini 2x1 [ASCII]</string>
-    <string name="widget_crypto_compact_desc">BTC, TON, ETH &amp; USD/RUB live rate with 24h ASCII sparkline</string>
+    <string name="widget_crypto_compact_desc">25+ currencies &amp; crypto rates with 24h ASCII sparkline</string>
 
-    <string name="widget_crypto_name">Crypto Ticker 4x2 [ASCII]</string>
-    <string name="widget_crypto_desc">BTC, TON, ETH &amp; USD/RUB ticker board with 24h chart &amp; % change</string>
+    <string name="widget_crypto_name">Crypto &amp; FX Ticker 4x2 [ASCII]</string>
+    <string name="widget_crypto_desc">Customizable 4-slot currency &amp; crypto board (25+ pairs) with 24h chart</string>
 
     <string name="widget_ascii3d_name">ASCII Donut &amp; 3D [Anim]</string>
     <string name="widget_ascii3d_desc">3D shaded spinning Donut, Cube &amp; Pyramid (.,-~:;=!*#$@, tap to swap)</string>
@@ -118,4 +118,7 @@
 
     <string name="widget_anime_tall_name">Anime Silhouette 1x4 [Anim]</string>
     <string name="widget_anime_tall_desc">Tall slender anime maiden ASCII portrait (Noir / Kitsune / Valkyrie, 1x4)</string>
+
+    <string name="widget_retro_tv_name">Retro CRT TV 90s [Anim]</string>
+    <string name="widget_retro_tv_desc">90s-00s CRT television with 5 channels: Static, Test Card, VHS, Teletext &amp; DVD</string>
 </resources>

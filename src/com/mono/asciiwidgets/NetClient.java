@@ -14,8 +14,10 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,6 +33,12 @@ public final class NetClient {
     private static volatile double memWxLat = Double.NaN;
     private static volatile double memWxLon = Double.NaN;
     private static volatile CryptoData memCryptoCache;
+    private static volatile String memCryptoSig = "";
+
+    public static void invalidateCryptoCache() {
+        memCryptoCache = null;
+        memCryptoSig = "";
+    }
 
     public static final class GhDay {
         public final String date;
@@ -428,83 +436,263 @@ public final class NetClient {
         );
     }
 
+    public static final class CurrencyDef {
+        public final String code;
+        public final String label;
+        public final boolean isCrypto;
+        public final String cgId;
+        public final String binancePair;
+        public final String fiatBase;
+        public final String fiatQuote;
+        public final String prefix;
+        public final double demoPrice;
+        public final double demoChg;
+
+        CurrencyDef(String code, String label, boolean isCrypto, String cgId, String binancePair,
+                    String fiatBase, String fiatQuote, String prefix, double demoPrice, double demoChg) {
+            this.code = code;
+            this.label = label;
+            this.isCrypto = isCrypto;
+            this.cgId = cgId;
+            this.binancePair = binancePair;
+            this.fiatBase = fiatBase;
+            this.fiatQuote = fiatQuote;
+            this.prefix = prefix;
+            this.demoPrice = demoPrice;
+            this.demoChg = demoChg;
+        }
+    }
+
+    public static final CurrencyDef[] CURRENCY_CATALOG = new CurrencyDef[] {
+        // Cryptocurrencies (11)
+        new CurrencyDef("BTC",     "Bitcoin",            true,  "bitcoin",          "BTCUSDT",  "",    "",    "$", 94280.0,  2.41),
+        new CurrencyDef("ETH",     "Ethereum",           true,  "ethereum",         "ETHUSDT",  "",    "",    "$", 3312.5,  -0.84),
+        new CurrencyDef("TON",     "Toncoin",            true,  "the-open-network", "TONUSDT",  "",    "",    "$", 5.42,     4.18),
+        new CurrencyDef("SOL",     "Solana",             true,  "solana",           "SOLUSDT",  "",    "",    "$", 188.4,    3.15),
+        new CurrencyDef("BNB",     "BNB",                true,  "binancecoin",      "BNBUSDT",  "",    "",    "$", 652.0,    1.20),
+        new CurrencyDef("XRP",     "Ripple",             true,  "ripple",           "XRPUSDT",  "",    "",    "$", 2.38,    -1.12),
+        new CurrencyDef("DOGE",    "Dogecoin",           true,  "dogecoin",         "DOGEUSDT", "",    "",    "$", 0.342,    5.40),
+        new CurrencyDef("TRX",     "TRON",               true,  "tron",             "TRXUSDT",  "",    "",    "$", 0.248,    0.95),
+        new CurrencyDef("LTC",     "Litecoin",           true,  "litecoin",         "LTCUSDT",  "",    "",    "$", 108.5,   -0.45),
+        new CurrencyDef("NOT",     "Notcoin",            true,  "notcoin",          "NOTUSDT",  "",    "",    "$", 0.0068,   6.10),
+        new CurrencyDef("USDT",    "Tether USD",         true,  "tether",           "",         "",    "",    "$", 1.00,     0.01),
+        // Fiat pairs (15)
+        new CurrencyDef("USD/RUB", "US Dollar / RUB",    false, "", "", "USD", "RUB", "₽", 99.45,  0.35),
+        new CurrencyDef("EUR/RUB", "Euro / RUB",         false, "", "", "EUR", "RUB", "₽", 105.80, 0.22),
+        new CurrencyDef("CNY/RUB", "Chinese Yuan / RUB", false, "", "", "CNY", "RUB", "₽", 13.72, -0.18),
+        new CurrencyDef("GBP/RUB", "British Pound / RUB",false, "", "", "GBP", "RUB", "₽", 126.40, 0.41),
+        new CurrencyDef("TRY/RUB", "Turkish Lira / RUB", false, "", "", "TRY", "RUB", "₽", 2.84,  -0.25),
+        new CurrencyDef("KZT/RUB", "Kazakh Tenge / RUB", false, "", "", "KZT", "RUB", "₽", 0.198,  0.10),
+        new CurrencyDef("BYN/RUB", "Belarus Ruble / RUB",false, "", "", "BYN", "RUB", "₽", 30.35,  0.12),
+        new CurrencyDef("AED/RUB", "UAE Dirham / RUB",   false, "", "", "AED", "RUB", "₽", 27.08,  0.34),
+        new CurrencyDef("EUR/USD", "Euro / USD",         false, "", "", "EUR", "USD", "$", 1.064, -0.15),
+        new CurrencyDef("GBP/USD", "British Pound / USD",false, "", "", "GBP", "USD", "$", 1.271,  0.28),
+        new CurrencyDef("USD/JPY", "USD / Japanese Yen", false, "", "", "USD", "JPY", "¥", 152.4,  0.52),
+        new CurrencyDef("USD/CNY", "USD / Chinese Yuan", false, "", "", "USD", "CNY", "¥", 7.25,  -0.09),
+        new CurrencyDef("USD/KZT", "USD / Kazakh Tenge", false, "", "", "USD", "KZT", "₸", 502.3,  0.40),
+        new CurrencyDef("USD/TRY", "USD / Turkish Lira", false, "", "", "USD", "TRY", "₺", 35.02,  0.19),
+        new CurrencyDef("USD/UAH", "USD / Hryvnia",      false, "", "", "USD", "UAH", "₴", 41.45,  0.08)
+    };
+
+    public static CurrencyDef findCurrencyDef(String code) {
+        if (code != null) {
+            for (CurrencyDef d : CURRENCY_CATALOG) {
+                if (d.code.equalsIgnoreCase(code.trim())) return d;
+            }
+        }
+        return CURRENCY_CATALOG[0];
+    }
+
+    private static String cryptoSignature(String[] slots, String qCur) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) sb.append(',');
+            sb.append(i < slots.length ? slots[i] : CURRENCY_CATALOG[i].code);
+        }
+        sb.append('|').append(qCur);
+        return sb.toString();
+    }
+
+    private static String quotePrefix(String qCur) {
+        if ("RUB".equalsIgnoreCase(qCur)) return "₽";
+        if ("EUR".equalsIgnoreCase(qCur)) return "€";
+        return "$";
+    }
+
     public static boolean fetchCrypto(Context ctx) {
         synchronized (CRYPTO_LOCK) {
+            String[] slots = Prefs.getCryptoSlots(ctx);
+            String qCur = Prefs.getCryptoQuoteCurrency(ctx);
+            String sig = cryptoSignature(slots, qCur);
+
             CryptoData mem = memCryptoCache;
-            if (mem != null && !mem.isDemo
+            if (mem != null && !mem.isDemo && sig.equals(memCryptoSig)
                     && (System.currentTimeMillis() - Prefs.getCryptoLastSync(ctx)) < DEDUP_COOLDOWN_MS) {
                 return true;
             }
 
-            CoinQuote btc = null, ton = null, eth = null, rub = null;
-
-            // 1. CoinGecko Markets (no API key): BTC, TON, ETH with 24h sparkline
-            try {
-                String body = httpGet("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd"
-                        + "&ids=bitcoin,the-open-network,ethereum&sparkline=true&price_change_percentage=24h");
-                JSONArray arr = new JSONArray(body);
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject o = arr.getJSONObject(i);
-                    String id = o.optString("id", "");
-                    double price = o.optDouble("current_price", 0.0);
-                    double chg = o.optDouble("price_change_percentage_24h", 0.0);
-                    float[] spark = extractTail24(o.optJSONObject("sparkline_in_7d"), price, chg);
-                    if ("bitcoin".equals(id)) btc = new CoinQuote("BTC", "$", price, chg, spark);
-                    else if ("the-open-network".equals(id)) ton = new CoinQuote("TON", "$", price, chg, spark);
-                    else if ("ethereum".equals(id)) eth = new CoinQuote("ETH", "$", price, chg, spark);
-                }
-            } catch (Throwable ignored) {}
-
-            // 2. Binance fallback for any missing crypto
-            if (btc == null) btc = fetchBinanceCoin("BTCUSDT", "BTC", "$");
-            if (ton == null) ton = fetchBinanceCoin("TONUSDT", "TON", "$");
-            if (eth == null) eth = fetchBinanceCoin("ETHUSDT", "ETH", "$");
-
-            // 3. USD/RUB via CoinGecko tether/rub (real 24h sparkline) -> fallback CBR / ExchangeRate
-            try {
-                String body = httpGet("https://api.coingecko.com/api/v3/coins/markets?vs_currency=rub"
-                        + "&ids=tether&sparkline=true&price_change_percentage=24h");
-                JSONArray arr = new JSONArray(body);
-                if (arr.length() > 0) {
-                    JSONObject o = arr.getJSONObject(0);
-                    double price = o.optDouble("current_price", 0.0);
-                    double chg = o.optDouble("price_change_percentage_24h", 0.0);
-                    if (price > 10.0) {
-                        float[] spark = extractTail24(o.optJSONObject("sparkline_in_7d"), price, chg);
-                        rub = new CoinQuote("USD/RUB", "₽", price, chg, spark);
+            CurrencyDef[] defs = new CurrencyDef[4];
+            List<String> cgIds = new ArrayList<>();
+            boolean needFiat = false;
+            boolean needCbr = false;
+            boolean needEr = false;
+            boolean hasCrypto = false;
+            for (int i = 0; i < 4; i++) {
+                defs[i] = findCurrencyDef(i < slots.length ? slots[i] : CURRENCY_CATALOG[i].code);
+                if (defs[i].isCrypto) {
+                    hasCrypto = true;
+                    if (!defs[i].cgId.isEmpty() && !cgIds.contains(defs[i].cgId)) {
+                        cgIds.add(defs[i].cgId);
                     }
+                } else {
+                    needFiat = true;
+                    if ("RUB".equals(defs[i].fiatQuote)) needCbr = true;
+                    else needEr = true;
                 }
-            } catch (Throwable ignored) {}
+            }
+            if (hasCrypto && !"USD".equalsIgnoreCase(qCur)) {
+                needEr = true;
+                if ("RUB".equalsIgnoreCase(qCur)) needCbr = true;
+            }
 
-            if (rub == null) {
+            String qLower = qCur.toLowerCase(Locale.US);
+            String qPrefix = quotePrefix(qCur);
+            Map<String, CoinQuote> fetched = new HashMap<>();
+
+            // 1. CoinGecko Markets batch for all selected crypto slots
+            if (!cgIds.isEmpty()) {
+                try {
+                    StringBuilder idParam = new StringBuilder();
+                    for (int i = 0; i < cgIds.size(); i++) {
+                        if (i > 0) idParam.append(',');
+                        idParam.append(cgIds.get(i));
+                    }
+                    String body = httpGet("https://api.coingecko.com/api/v3/coins/markets?vs_currency="
+                            + URLEncoder.encode(qLower, "UTF-8")
+                            + "&ids=" + idParam
+                            + "&sparkline=true&price_change_percentage=24h");
+                    JSONArray arr = new JSONArray(body);
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject o = arr.getJSONObject(i);
+                        String id = o.optString("id", "");
+                        double price = o.optDouble("current_price", 0.0);
+                        double chg = o.optDouble("price_change_percentage_24h", 0.0);
+                        float[] spark = extractTail24(o.optJSONObject("sparkline_in_7d"), price, chg);
+                        for (CurrencyDef d : defs) {
+                            if (d.isCrypto && d.cgId.equals(id) && !fetched.containsKey(d.code)) {
+                                fetched.put(d.code, new CoinQuote(d.code, qPrefix, price, chg, spark));
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+
+            // 2. CBR daily_json.js for */RUB fiat pairs and USD->RUB conversion
+            JSONObject cbrValute = null;
+            if (needCbr) {
                 try {
                     String cbr = httpGet("https://www.cbr-xml-daily.ru/daily_json.js");
-                    JSONObject usd = new JSONObject(cbr).getJSONObject("Valute").getJSONObject("USD");
-                    double val = usd.getDouble("Value");
-                    double prev = usd.optDouble("Previous", val);
-                    double chg = prev > 0 ? ((val - prev) / prev * 100.0) : 0.0;
-                    rub = new CoinQuote("USD/RUB", "₽", val, chg, buildLinearSpark(prev, val));
+                    cbrValute = new JSONObject(cbr).optJSONObject("Valute");
                 } catch (Throwable ignored) {}
             }
-            if (rub == null) {
+            if (cbrValute != null && needFiat) {
+                for (CurrencyDef d : defs) {
+                    if (!d.isCrypto && "RUB".equals(d.fiatQuote) && !fetched.containsKey(d.code)) {
+                        JSONObject v = cbrValute.optJSONObject(d.fiatBase);
+                        if (v != null) {
+                            double nom = Math.max(1.0, v.optDouble("Nominal", 1.0));
+                            double val = v.optDouble("Value", 0.0) / nom;
+                            double prev = v.optDouble("Previous", v.optDouble("Value", 0.0)) / nom;
+                            if (val > 0.0) {
+                                double chg = prev > 0.0 ? ((val - prev) / prev * 100.0) : 0.0;
+                                fetched.put(d.code, new CoinQuote(d.code, d.prefix, val, chg, buildLinearSpark(prev, val)));
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Open ER API (USD-based rates) for cross pairs, CBR fallback, and crypto quote factor
+            JSONObject erRates = null;
+            boolean stillMissingFiat = false;
+            for (CurrencyDef d : defs) {
+                if (!d.isCrypto && !fetched.containsKey(d.code)) {
+                    stillMissingFiat = true;
+                    break;
+                }
+            }
+            if (needEr || stillMissingFiat) {
                 try {
                     String er = httpGet("https://open.er-api.com/v6/latest/USD");
-                    double val = new JSONObject(er).getJSONObject("rates").getDouble("RUB");
-                    rub = new CoinQuote("USD/RUB", "₽", val, 0.0, buildLinearSpark(val, val));
+                    erRates = new JSONObject(er).optJSONObject("rates");
                 } catch (Throwable ignored) {}
             }
 
-            if (btc == null && ton == null && eth == null && rub == null) {
+            double usdToQuote = 1.0;
+            if ("RUB".equalsIgnoreCase(qCur)) {
+                if (cbrValute != null && cbrValute.has("USD")) {
+                    JSONObject u = cbrValute.optJSONObject("USD");
+                    if (u != null && u.optDouble("Value", 0.0) > 0.0) {
+                        usdToQuote = u.optDouble("Value") / Math.max(1.0, u.optDouble("Nominal", 1.0));
+                    }
+                } else if (erRates != null && erRates.optDouble("RUB", 0.0) > 0.0) {
+                    usdToQuote = erRates.optDouble("RUB");
+                } else {
+                    usdToQuote = 99.45;
+                }
+            } else if ("EUR".equalsIgnoreCase(qCur)) {
+                if (erRates != null && erRates.optDouble("EUR", 0.0) > 0.0) {
+                    usdToQuote = erRates.optDouble("EUR");
+                } else {
+                    usdToQuote = 0.94;
+                }
+            }
+
+            if (erRates != null) {
+                for (CurrencyDef d : defs) {
+                    if (!d.isCrypto && !fetched.containsKey(d.code)) {
+                        double rBase = "USD".equals(d.fiatBase) ? 1.0 : erRates.optDouble(d.fiatBase, 0.0);
+                        double rQuote = "USD".equals(d.fiatQuote) ? 1.0 : erRates.optDouble(d.fiatQuote, 0.0);
+                        if (rBase > 0.0 && rQuote > 0.0) {
+                            double val = rQuote / rBase;
+                            fetched.put(d.code, new CoinQuote(d.code, d.prefix, val, 0.0, buildLinearSpark(val, val)));
+                        }
+                    }
+                }
+            }
+
+            // 4. Binance fallback for any missing crypto slot (converted to qCur)
+            for (CurrencyDef d : defs) {
+                if (d.isCrypto && !fetched.containsKey(d.code)) {
+                    if ("USDT".equals(d.code)) {
+                        fetched.put(d.code, new CoinQuote("USDT", qPrefix, usdToQuote, 0.01,
+                                buildLinearSpark(usdToQuote, usdToQuote)));
+                    } else if (!d.binancePair.isEmpty()) {
+                        CoinQuote b = fetchBinanceCoin(d.binancePair, d.code, qPrefix);
+                        if (b != null) {
+                            if (usdToQuote != 1.0) {
+                                float[] scaled = new float[b.spark24h.length];
+                                for (int k = 0; k < scaled.length; k++) {
+                                    scaled[k] = (float) (b.spark24h[k] * usdToQuote);
+                                }
+                                b = new CoinQuote(b.symbol, qPrefix, b.price * usdToQuote, b.change24h, scaled);
+                            }
+                            fetched.put(d.code, b);
+                        }
+                    }
+                }
+            }
+
+            if (fetched.isEmpty()) {
                 return false;
             }
 
-            CryptoData fallback = defaultCryptoDemo();
-            CoinQuote[] out = new CoinQuote[] {
-                btc != null ? btc : fallback.quotes[0],
-                ton != null ? ton : fallback.quotes[1],
-                eth != null ? eth : fallback.quotes[2],
-                rub != null ? rub : fallback.quotes[3]
-            };
+            CryptoData fallback = buildDemoCryptoFor(defs, qCur, usdToQuote);
+            CoinQuote[] out = new CoinQuote[4];
+            for (int i = 0; i < 4; i++) {
+                CoinQuote q = fetched.get(defs[i].code);
+                out[i] = q != null ? q : fallback.quotes[i];
+            }
 
             try {
                 JSONArray saveArr = new JSONArray();
@@ -519,7 +707,11 @@ public final class NetClient {
                     jo.put("sp", sp);
                     saveArr.put(jo);
                 }
-                Prefs.setCryptoCache(ctx, saveArr.toString());
+                JSONObject root = new JSONObject();
+                root.put("sig", sig);
+                root.put("items", saveArr);
+                Prefs.setCryptoCache(ctx, root.toString());
+                memCryptoSig = sig;
                 memCryptoCache = new CryptoData(out, false);
                 return true;
             } catch (Throwable ignored) {}
@@ -583,43 +775,76 @@ public final class NetClient {
     }
 
     public static CryptoData loadCrypto(Context ctx) {
+        String[] slots = Prefs.getCryptoSlots(ctx);
+        String qCur = Prefs.getCryptoQuoteCurrency(ctx);
+        String sig = cryptoSignature(slots, qCur);
+
         CryptoData mem = memCryptoCache;
-        if (mem != null) return mem;
+        if (mem != null && sig.equals(memCryptoSig)) return mem;
+
         String cached = Prefs.getCryptoCache(ctx);
         if (cached != null) {
             try {
-                JSONArray arr = new JSONArray(cached);
-                if (arr.length() >= 4) {
-                    CoinQuote[] quotes = new CoinQuote[4];
-                    for (int i = 0; i < 4; i++) {
-                        JSONObject jo = arr.getJSONObject(i);
-                        JSONArray sp = jo.optJSONArray("sp");
-                        float[] spark = new float[sp != null ? sp.length() : 0];
-                        for (int k = 0; k < spark.length; k++) spark[k] = (float) sp.optDouble(k, 0.0);
-                        quotes[i] = new CoinQuote(
-                                jo.optString("s"),
-                                jo.optString("u", "$"),
-                                jo.optDouble("p", 0.0),
-                                jo.optDouble("c", 0.0),
-                                spark.length > 0 ? spark : new float[] { 1f, 1f }
-                        );
+                if (cached.trim().startsWith("{")) {
+                    JSONObject root = new JSONObject(cached);
+                    if (sig.equals(root.optString("sig", ""))) {
+                        JSONArray arr = root.optJSONArray("items");
+                        if (arr != null && arr.length() >= 4) {
+                            CryptoData parsed = parseCryptoArray(arr);
+                            memCryptoSig = sig;
+                            memCryptoCache = parsed;
+                            return parsed;
+                        }
                     }
-                    CryptoData parsed = new CryptoData(quotes, false);
-                    memCryptoCache = parsed;
-                    return parsed;
+                } else if ("BTC,TON,ETH,USD/RUB|USD".equals(sig)) {
+                    JSONArray arr = new JSONArray(cached);
+                    if (arr.length() >= 4) {
+                        CryptoData parsed = parseCryptoArray(arr);
+                        memCryptoSig = sig;
+                        memCryptoCache = parsed;
+                        return parsed;
+                    }
                 }
             } catch (Throwable ignored) {}
         }
-        return defaultCryptoDemo();
+
+        CurrencyDef[] defs = new CurrencyDef[4];
+        for (int i = 0; i < 4; i++) {
+            defs[i] = findCurrencyDef(i < slots.length ? slots[i] : CURRENCY_CATALOG[i].code);
+        }
+        double mult = "RUB".equalsIgnoreCase(qCur) ? 99.45 : ("EUR".equalsIgnoreCase(qCur) ? 0.94 : 1.0);
+        return buildDemoCryptoFor(defs, qCur, mult);
     }
 
-    private static CryptoData defaultCryptoDemo() {
-        return new CryptoData(new CoinQuote[] {
-            new CoinQuote("BTC", "$", 94280.0, 2.41, new float[] { 91200,91600,91400,92100,92800,92500,93100,93400,92900,93800,94100,94280 }),
-            new CoinQuote("TON", "$", 5.42, 4.18, new float[] { 5.15f,5.19f,5.14f,5.22f,5.28f,5.31f,5.26f,5.35f,5.39f,5.37f,5.40f,5.42f }),
-            new CoinQuote("ETH", "$", 3312.5, -0.84, new float[] { 3348,3340,3335,3328,3332,3319,3325,3310,3305,3318,3315,3312.5f }),
-            new CoinQuote("USD/RUB", "₽", 99.45, 0.35, new float[] { 99.05f,99.10f,99.12f,99.08f,99.20f,99.25f,99.30f,99.28f,99.35f,99.40f,99.42f,99.45f })
-        }, true);
+    private static CryptoData parseCryptoArray(JSONArray arr) throws Exception {
+        CoinQuote[] quotes = new CoinQuote[4];
+        for (int i = 0; i < 4; i++) {
+            JSONObject jo = arr.getJSONObject(i);
+            JSONArray sp = jo.optJSONArray("sp");
+            float[] spark = new float[sp != null ? sp.length() : 0];
+            for (int k = 0; k < spark.length; k++) spark[k] = (float) sp.optDouble(k, 0.0);
+            quotes[i] = new CoinQuote(
+                    jo.optString("s"),
+                    jo.optString("u", "$"),
+                    jo.optDouble("p", 0.0),
+                    jo.optDouble("c", 0.0),
+                    spark.length > 0 ? spark : new float[] { 1f, 1f }
+            );
+        }
+        return new CryptoData(quotes, false);
+    }
+
+    private static CryptoData buildDemoCryptoFor(CurrencyDef[] defs, String qCur, double usdToQuote) {
+        String qPrefix = quotePrefix(qCur);
+        CoinQuote[] out = new CoinQuote[4];
+        for (int i = 0; i < 4; i++) {
+            CurrencyDef d = defs[i];
+            double p = d.isCrypto ? d.demoPrice * usdToQuote : d.demoPrice;
+            String u = d.isCrypto ? qPrefix : d.prefix;
+            double open = d.demoChg > -99.0 ? p / (1.0 + d.demoChg / 100.0) : p;
+            out[i] = new CoinQuote(d.code, u, p, d.demoChg, buildLinearSpark(open, p));
+        }
+        return new CryptoData(out, true);
     }
 
     public static List<CityResult> searchCities(String query) {

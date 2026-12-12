@@ -45,11 +45,13 @@ public final class CryptoRenderer {
                 q.change24h >= 0, Paint.Align.RIGHT);
         c.drawText(chgStr, sf.w - padX, 16f * s, chgP);
 
-        float priceSize = sf.w < 190 * s ? 17.5f * s : 20.5f * s;
+        String priceStr = formatPrice(q);
+        float priceSize = priceStr.length() > 9 ? (sf.w < 190 * s ? 14.5f * s : 17.0f * s)
+                : (sf.w < 190 * s ? 17.5f * s : 20.5f * s);
         Paint priceP = AsciiDraw.pooledMonoPaint(2, priceSize, (frameIdx == 2 && pal.hasAccent) ? pal.accent : pal.inkPrimary, true, Paint.Align.LEFT);
-        c.drawText(formatPrice(q), padX, sf.h - 14f * s, priceP);
+        c.drawText(priceStr, padX, sf.h - 14f * s, priceP);
 
-        float sparkW = Math.max(44f * s, sf.w * 0.38f);
+        float sparkW = Math.max(44f * s, sf.w * 0.36f);
         float sparkX = sf.w - padX - sparkW;
         float sparkY = 23f * s;
         float sparkH = Math.max(18f * s, sf.h - sparkY - 10f * s);
@@ -67,9 +69,10 @@ public final class CryptoRenderer {
         String right = (data.isDemo ? "DEMO · " : "") + "24H" + (frameIdx >= 0 ? (blink ? " *" : " :") : "");
         AsciiDraw.drawTuiFrame(sf, "MKT // " + q.symbol, right);
 
-        float priceSize = sf.w >= 260 * s ? 26f * s : 21f * s;
+        String priceStr = formatPrice(q);
+        float priceSize = priceStr.length() > 10 ? 19f * s : (sf.w >= 260 * s ? 25f * s : 20.5f * s);
         Paint priceP = AsciiDraw.pooledMonoPaint(0, priceSize, pal.inkPrimary, true, Paint.Align.LEFT);
-        c.drawText(formatPrice(q), padX, 58f * s, priceP);
+        c.drawText(priceStr, padX, 58f * s, priceP);
 
         String arrow = q.change24h >= 0 ? (blink ? "▲ " : "+ ") : (blink ? "▼ " : "- ");
         String chgBadge = arrow + formatPct(q.change24h) + " (24H)";
@@ -78,7 +81,7 @@ public final class CryptoRenderer {
         c.drawText(chgBadge, padX, 74f * s, chgP);
 
         // 24h ASCII Sparkline block
-        float sparkX = sf.w >= 240 * s ? Math.max(padX + 120f * s, sf.w * 0.48f) : padX;
+        float sparkX = sf.w >= 240 * s ? Math.max(padX + 124f * s, sf.w * 0.50f) : padX;
         float sparkY = sf.w >= 240 * s ? 38f * s : 80f * s;
         float sparkW = sf.w - padX - sparkX;
         float sparkH = sf.w >= 240 * s ? Math.max(24f * s, sf.h - 68f * s) : Math.max(18f * s, sf.h - 106f * s);
@@ -91,7 +94,7 @@ public final class CryptoRenderer {
             }
         }
 
-        // Bottom strip: all 4 tracked assets (BTC / TON / ETH / RUB)
+        // Bottom strip: all 4 configurable assets
         Paint footP = AsciiDraw.pooledMonoPaint(2, 7.8f * s, pal.inkSecondary, false, Paint.Align.LEFT);
         Paint selP = AsciiDraw.pooledMonoPaint(3, 7.8f * s, pal.inkPrimary, true, Paint.Align.LEFT);
         Paint waveP = AsciiDraw.pooledMonoPaint(1, 7.8f * s, pal.hasAccent ? pal.accent : pal.inkPrimary, true, Paint.Align.LEFT);
@@ -99,11 +102,20 @@ public final class CryptoRenderer {
         float colW = (sf.w - padX * 2f) / 4f;
         for (int i = 0; i < 4; i++) {
             NetClient.CoinQuote item = data.quotes[i];
-            String tag = (i == 3 ? "RUB" : item.symbol) + " " + formatCompactPrice(item);
+            String tag = shortAssetLabel(item.symbol) + " " + formatCompactPrice(item);
             float x = padX + i * colW;
             Paint p = (frameIdx >= 0 && i == frameIdx % 4) ? waveP : (i == selIdx ? selP : footP);
             c.drawText(AsciiDraw.ellipsize(tag, 10), x, footY, p);
         }
+    }
+
+    private static String shortAssetLabel(String sym) {
+        if (sym == null) return "";
+        if (sym.endsWith("/RUB")) return sym.substring(0, sym.length() - 4);
+        if (sym.startsWith("USD/") && sym.length() > 4) return sym.substring(4);
+        if (sym.equals("EUR/USD")) return "EUR";
+        if (sym.equals("GBP/USD")) return "GBP";
+        return sym;
     }
 
     private static String formatPrice(NetClient.CoinQuote q) {
@@ -111,14 +123,20 @@ public final class CryptoRenderer {
             return String.format(Locale.US, "%s%,.0f", q.unitPrefix, q.price);
         } else if (q.price >= 10.0) {
             return String.format(Locale.US, "%s%.2f", q.unitPrefix, q.price);
+        } else if (q.price >= 1.0) {
+            return String.format(Locale.US, "%s%.3f", q.unitPrefix, q.price);
         }
-        return String.format(Locale.US, "%s%.3f", q.unitPrefix, q.price);
+        return String.format(Locale.US, "%s%.4f", q.unitPrefix, q.price);
     }
 
     private static String formatCompactPrice(NetClient.CoinQuote q) {
+        if (q.price >= 100000.0) return String.format(Locale.US, "%.0fk", q.price / 1000.0);
         if (q.price >= 10000.0) return String.format(Locale.US, "%.1fk", q.price / 1000.0);
         if (q.price >= 1000.0) return String.format(Locale.US, "%.0f", q.price);
-        return String.format(Locale.US, "%.1f", q.price);
+        if (q.price >= 10.0) return String.format(Locale.US, "%.1f", q.price);
+        if (q.price >= 1.0) return String.format(Locale.US, "%.2f", q.price);
+        if (q.price >= 0.1) return String.format(Locale.US, "%.3f", q.price);
+        return String.format(Locale.US, "%.4f", q.price);
     }
 
     private static String formatPct(double pct) {

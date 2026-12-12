@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="16"
-    android:versionName="2.4">
+    android:versionCode="17"
+    android:versionName="2.5">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -627,6 +627,21 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_anime_tall_info" />
+        </receiver>
+
+        <!-- 40. Retro CRT TV 90s-00s -->
+        <receiver
+            android:name=".RetroTvWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_retro_tv_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_RETRO_TV_CH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_retro_tv_info" />
         </receiver>
 
     </application>
