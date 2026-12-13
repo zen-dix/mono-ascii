@@ -27,10 +27,12 @@ public final class UpdateManager {
         public final String apkName;
         public final long apkSize;
         public final String htmlUrl;
+        public final String releaseNotes;
         public final String error;
 
         ReleaseInfo(boolean ok, boolean hasUpdate, String currentVersion, String latestTag,
-                    String apkUrl, String apkName, long apkSize, String htmlUrl, String error) {
+                    String apkUrl, String apkName, long apkSize, String htmlUrl,
+                    String releaseNotes, String error) {
             this.ok = ok;
             this.hasUpdate = hasUpdate;
             this.currentVersion = currentVersion;
@@ -39,6 +41,7 @@ public final class UpdateManager {
             this.apkName = apkName;
             this.apkSize = apkSize;
             this.htmlUrl = htmlUrl;
+            this.releaseNotes = releaseNotes == null ? "" : releaseNotes;
             this.error = error;
         }
     }
@@ -46,9 +49,9 @@ public final class UpdateManager {
     public static String getCurrentVersion(Context ctx) {
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return pi.versionName != null ? pi.versionName : "2.5";
+            return pi.versionName != null ? pi.versionName : "2.6";
         } catch (Throwable t) {
-            return "2.5";
+            return "2.6";
         }
     }
 
@@ -64,10 +67,10 @@ public final class UpdateManager {
             conn.setRequestProperty("User-Agent", "MonoAsciiWidgets/" + cur);
             int code = conn.getResponseCode();
             if (code == 404) {
-                return new ReleaseInfo(true, false, cur, cur, "", "", 0L, RELEASES_PAGE, "No GitHub releases yet");
+                return new ReleaseInfo(true, false, cur, cur, "", "", 0L, RELEASES_PAGE, "", "No GitHub releases yet");
             }
             if (code < 200 || code >= 300) {
-                return new ReleaseInfo(false, false, cur, cur, "", "", 0L, RELEASES_PAGE, "HTTP " + code);
+                return new ReleaseInfo(false, false, cur, cur, "", "", 0L, RELEASES_PAGE, "", "HTTP " + code);
             }
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -77,6 +80,7 @@ public final class UpdateManager {
             JSONObject rel = new JSONObject(sb.toString());
             String tag = rel.optString("tag_name", "").trim();
             String htmlUrl = rel.optString("html_url", RELEASES_PAGE);
+            String notes = rel.optString("body", "").trim();
             String apkUrl = "";
             String apkName = "mono-ascii-widgets-" + (tag.isEmpty() ? "latest" : tag) + ".apk";
             long apkSize = 0L;
@@ -95,9 +99,9 @@ public final class UpdateManager {
                 }
             }
             boolean newer = isNewerVersion(tag, cur) && (!apkUrl.isEmpty() || !htmlUrl.isEmpty());
-            return new ReleaseInfo(true, newer, cur, tag.isEmpty() ? cur : tag, apkUrl, apkName, apkSize, htmlUrl, "");
+            return new ReleaseInfo(true, newer, cur, tag.isEmpty() ? cur : tag, apkUrl, apkName, apkSize, htmlUrl, notes, "");
         } catch (Throwable t) {
-            return new ReleaseInfo(false, false, cur, cur, "", "", 0L, RELEASES_PAGE,
+            return new ReleaseInfo(false, false, cur, cur, "", "", 0L, RELEASES_PAGE, "",
                     t.getMessage() != null ? t.getMessage() : "Network error");
         } finally {
             if (conn != null) conn.disconnect();
@@ -128,6 +132,26 @@ public final class UpdateManager {
             } catch (Throwable ignored) {}
         }
         return out;
+    }
+
+    public static void openUpdateScreen(Context ctx, ReleaseInfo info) {
+        if (ctx == null || info == null) return;
+        try {
+            Intent i = new Intent(ctx, UpdateActivity.class);
+            if (!(ctx instanceof android.app.Activity)) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            i.putExtra(UpdateActivity.EXTRA_CUR_VER, info.currentVersion);
+            i.putExtra(UpdateActivity.EXTRA_NEW_TAG, info.latestTag);
+            i.putExtra(UpdateActivity.EXTRA_APK_URL, info.apkUrl);
+            i.putExtra(UpdateActivity.EXTRA_APK_NAME, info.apkName);
+            i.putExtra(UpdateActivity.EXTRA_APK_SIZE, info.apkSize);
+            i.putExtra(UpdateActivity.EXTRA_HTML_URL, info.htmlUrl);
+            i.putExtra(UpdateActivity.EXTRA_NOTES, info.releaseNotes);
+            ctx.startActivity(i);
+        } catch (Throwable t) {
+            openReleaseInBrowser(ctx, info);
+        }
     }
 
     public static void openReleaseInBrowser(Context ctx, ReleaseInfo info) {

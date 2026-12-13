@@ -145,12 +145,12 @@ public abstract class BaseAsciiWidgetProvider extends AppWidgetProvider {
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), getLayoutId());
             if (animActive) {
                 try {
-                    AsciiDraw.setFrameCap(120_000L);
+                    AsciiDraw.setFrameCap(180_000L);
                     Bitmap idleBmp = renderWidget(ctx, dp[0], dp[1]);
                     AsciiDraw.applyScanlines(ctx, idleBmp);
                     rv.setImageViewBitmap(R.id.widget_canvas, idleBmp);
 
-                    AsciiDraw.setFrameCap(220_000L);
+                    AsciiDraw.setFrameCap(340_000L);
                     for (int f = 0; f < frameIds.length; f++) {
                         Bitmap fBmp = renderAnimFrame(ctx, dp[0], dp[1], f);
                         AsciiDraw.applyScanlines(ctx, fBmp);

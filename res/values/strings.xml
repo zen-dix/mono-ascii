@@ -116,9 +116,27 @@
     <string name="widget_chrono_name">Chrono Stopwatch [Live]</string>
     <string name="widget_chrono_desc">Hardware-ticking live stopwatch with Start, Pause &amp; Reset</string>
 
-    <string name="widget_anime_tall_name">Anime Silhouette 1x4 [Anim]</string>
-    <string name="widget_anime_tall_desc">Tall slender anime maiden ASCII portrait (Noir / Kitsune / Valkyrie, 1x4)</string>
-
     <string name="widget_retro_tv_name">Retro CRT TV 90s [Anim]</string>
     <string name="widget_retro_tv_desc">90s-00s CRT television with 5 channels: Static, Test Card, VHS, Teletext &amp; DVD</string>
+
+    <string name="widget_syslogs_name">TUI System Logs [dmesg]</string>
+    <string name="widget_syslogs_desc">Live scrolling kernel dmesg &amp; journalctl device events (Battery, Net, RAM)</string>
+
+    <string name="widget_coder_pet_name">ASCII Coder Pet [Build]</string>
+    <string name="widget_coder_pet_desc">Animated developer Tamagotchi typing code when awake, sleeps (zZz) below 20% battery</string>
+
+    <string name="widget_xmas_garland_name">Holiday Garland 4x1 [Anim]</string>
+    <string name="widget_xmas_garland_desc">Festive ASCII fairy lights bar with Chase, Twinkle &amp; Pulse modes</string>
+
+    <string name="widget_xmas_tree_name">Holiday Tree 2x2 [Anim]</string>
+    <string name="widget_xmas_tree_desc">Twinkling ASCII New Year spruce with spinning star, ornaments &amp; snowfall</string>
+
+    <string name="widget_snowman_name">Frost Snowman 2x2 [Anim]</string>
+    <string name="widget_snowman_desc">Waving ASCII snowman in top hat &amp; scarf under falling winter snow</string>
+
+    <string name="widget_snowball_name">Snowball Fight 4x2 [Anim]</string>
+    <string name="widget_snowball_desc">Animated winter character throwing snowballs (Duel &amp; Screen Splat modes)</string>
+
+    <string name="widget_ripple_terrain_name">Water Ripple &amp; Perlin 3D [Anim]</string>
+    <string name="widget_ripple_terrain_desc">Flowing 3D Perlin noise terrain &amp; water ripple height matrix (.:-=+*#%@)</string>
 </resources>

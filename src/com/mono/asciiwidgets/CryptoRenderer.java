@@ -58,7 +58,8 @@ public final class CryptoRenderer {
         AsciiDraw.drawSparkline(c, q.spark24h, sparkX, sparkY, sparkW, sparkH, pal, false);
         if (frameIdx >= 0) {
             float dotX = sparkX + (sparkW * ((frameIdx % 6) + 0.5f) / 6f);
-            c.drawCircle(dotX, sparkY + 2f * s, 2.2f * s, AsciiDraw.fillPaint(pal.hasAccent ? pal.accent : pal.inkPrimary));
+            Paint dotP = AsciiDraw.fillPaint(pal.hasAccent ? pal.accent : pal.inkPrimary);
+            c.drawCircle(dotX, sparkY + 2f * s, 2.2f * s, dotP);
         }
     }
 

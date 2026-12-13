@@ -30,7 +30,14 @@ public final class ScreenStateMonitor {
         PetWidgetProvider.class,
         HearthWidgetProvider.class,
         DistroLogoWidgetProvider.class,
-        RetroTvWidgetProvider.class
+        RetroTvWidgetProvider.class,
+        SystemLogsWidgetProvider.class,
+        CoderPetWidgetProvider.class,
+        XmasGarlandWidgetProvider.class,
+        XmasTreeWidgetProvider.class,
+        SnowmanWidgetProvider.class,
+        SnowballWidgetProvider.class,
+        RippleTerrainWidgetProvider.class
     };
 
     private static final int[] ANIM_LAYOUTS = {
@@ -44,6 +51,13 @@ public final class ScreenStateMonitor {
         R.layout.widget_pet,
         R.layout.widget_anim12_fast,
         R.layout.widget_anim8,
+        R.layout.widget_anim12_fast,
+        R.layout.widget_anim12_logs,
+        R.layout.widget_anim12_fast,
+        R.layout.widget_anim12_fast,
+        R.layout.widget_anim12_fast,
+        R.layout.widget_anim12_fast,
+        R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast
     };
 
@@ -183,16 +197,16 @@ public final class ScreenStateMonitor {
                 if (ids == null || ids.length == 0) continue;
                 int layoutId = MICRO_LAYOUTS[i];
                 RemoteViews rv = new RemoteViews(ctx.getPackageName(), layoutId);
-                if (layoutId == R.layout.widget_github) {
+                if (MICRO_LAYOUTS[i] == R.layout.widget_github) {
                     rv.setViewVisibility(R.id.gh_flipper, animOn ? View.VISIBLE : View.GONE);
                     rv.setViewVisibility(R.id.widget_canvas, animOn ? View.GONE : View.VISIBLE);
-                } else if (layoutId == R.layout.widget_note) {
+                } else if (MICRO_LAYOUTS[i] == R.layout.widget_note) {
                     rv.setViewVisibility(R.id.tui_flipper, animOn ? View.VISIBLE : View.GONE);
                     rv.setViewVisibility(R.id.note_body, animOn ? View.GONE : View.VISIBLE);
-                } else if (layoutId == R.layout.widget_quote) {
+                } else if (MICRO_LAYOUTS[i] == R.layout.widget_quote) {
                     rv.setViewVisibility(R.id.tui_flipper, animOn ? View.VISIBLE : View.GONE);
                     rv.setViewVisibility(R.id.quote_body, animOn ? View.GONE : View.VISIBLE);
-                } else if (layoutId == R.layout.widget_chrono) {
+                } else if (MICRO_LAYOUTS[i] == R.layout.widget_chrono) {
                     rv.setViewVisibility(R.id.tui_flipper, animOn ? View.VISIBLE : View.GONE);
                     rv.setViewVisibility(R.id.chrono_state, animOn ? View.GONE : View.VISIBLE);
                 } else {
@@ -204,18 +218,5 @@ public final class ScreenStateMonitor {
                 }
             } catch (Throwable ignored) {}
         }
-
-        // Tall 1x4 Anime Portrait ViewFlipper
-        try {
-            int[] tallIds = mgr.getAppWidgetIds(new ComponentName(ctx, AnimeTallWidgetProvider.class));
-            if (tallIds != null && tallIds.length > 0) {
-                RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anime_tall);
-                rv.setViewVisibility(R.id.tall_flipper, active ? View.VISIBLE : View.GONE);
-                rv.setViewVisibility(R.id.tall_idle, active ? View.GONE : View.VISIBLE);
-                for (int id : tallIds) {
-                    mgr.partiallyUpdateAppWidget(id, rv);
-                }
-            }
-        } catch (Throwable ignored) {}
     }
 }

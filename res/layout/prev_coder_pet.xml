@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mask"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:text="DEV // COMPILE  ↻"
+        android:textColor="#A1A1AA"
+        android:textSize="8.5sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:lineSpacingMultiplier="0.94"
+        android:text="        { }  .------.&#10;   .---.    | &gt;_    |&#10;  ( ^.^ )   |  0x1  |&#10;  /|___|\_  |_______|&#10; [####....]  64%     "
+        android:textColor="#4ADE80"
+        android:textSize="7.8sp"
+        android:textStyle="bold" />
+</LinearLayout>

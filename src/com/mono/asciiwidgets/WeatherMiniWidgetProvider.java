@@ -123,34 +123,34 @@ public class WeatherMiniWidgetProvider extends BaseAsciiWidgetProvider {
             }
         } else if (code == 2 || code == 3) {
             return (p % 3 == 0)
-                    ? new String[] { "  .--.", ".(   )", "(___)" }
-                    : (p % 3 == 1 ? new String[] { " .--. ", ".(  ).", "(___)" }
-                                  : new String[] { ".--.  ", ".(   )", "(___)" });
+                    ? new String[] { " (~~) ", "(~  ~)", " ~~~~ " }
+                    : (p % 3 == 1 ? new String[] { "(~~)  ", "(~ ~) ", " ~~~  " }
+                                  : new String[] { "  (~~)", "(~  ~)", "  ~~~ " });
         } else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
             switch (p) {
-                case 1: return new String[] { " .--.", "(___)", " , , " };
-                case 2: return new String[] { " .--.", "(___)", "' . '" };
-                case 3: return new String[] { " .--.", "(___)", " / / " };
-                case 4: return new String[] { " .--.", "(___)", " , ' " };
-                case 5: return new String[] { " .--.", "(___)", ". ' ." };
-                default: return new String[] { " .--.", "(___)", " ' ' " };
+                case 1: return new String[] { "(~~~~)", " / / /", "/ / / " };
+                case 2: return new String[] { " (~~~)", "/ / / ", " / / /" };
+                case 3: return new String[] { "(~~~~)", " / , /", ", / , " };
+                case 4: return new String[] { "(~~~) ", "/ / , ", " / , /" };
+                case 5: return new String[] { " (~~~)", " / / /", "o , o " };
+                default: return new String[] { "(~~~~)", "/ / / ", " / / /" };
             }
         } else if ((code >= 71 && code <= 77) || code == 85 || code == 86) {
             switch (p) {
-                case 1: return new String[] { " .--.", "(___)", "  *  " };
-                case 2: return new String[] { " .--.", "(___)", "*   *" };
-                case 3: return new String[] { " .--.", "(___)", " . * " };
-                case 4: return new String[] { " .--.", "(___)", "* . *" };
-                case 5: return new String[] { " .--.", "(___)", " + * " };
-                default: return new String[] { " .--.", "(___)", " * * " };
+                case 1: return new String[] { "(~~~~)", " *  * ", "  * * " };
+                case 2: return new String[] { " (~~~)", "*  *  ", " *  * " };
+                case 3: return new String[] { "(~~~~)", " . * .", "*  + *" };
+                case 4: return new String[] { "(~~~) ", "* + * ", " . * ." };
+                case 5: return new String[] { " (~~~)", " + * +", "*  . *" };
+                default: return new String[] { "(~~~~)", "* * * ", " * * *" };
             }
         } else if (code >= 95) {
             return (p % 2 == 0)
-                    ? new String[] { " .--.", "(___)", " /_/ " }
-                    : new String[] { " .--.", "(___*)", "  // " };
+                    ? new String[] { "(~##~)", " /_/ /", "/ / / " }
+                    : new String[] { "(~##~)", "/ /_/", " / * /" };
         }
         return (p & 1) == 0
-                ? new String[] { " _-_ ", "- _ -", " _-_ " }
-                : new String[] { "- _ -", " _-_ ", "- _ -" };
+                ? new String[] { "~ - ~", "- ~ -", "~ - ~" }
+                : new String[] { "- ~ -", "~ - ~", "- ~ -" };
     }
 }

@@ -328,7 +328,8 @@ public final class GithubRenderer {
             int lvl = buckets[i] == 0 ? 0 : Math.min(4, Math.max(1, Math.round(norm * 3f) + 1));
             boolean barHi = phaseIdx >= 0 && (i % 4 == phaseIdx);
             bp.setColor(barHi ? (pal.hasAccent ? pal.accent : pal.inkPrimary) : pal.levelColors[lvl]);
-            c.drawRoundRect(bx, by, bx + barW, y + barAreaH, 2f * s, 2f * s, bp);
+            float br = 2f * s;
+            c.drawRoundRect(bx, by, bx + barW, y + barAreaH, br, br, bp);
             lp.setColor(barHi ? pal.inkPrimary : pal.inkMuted);
             c.drawText(labels[i], x + i * colW + colW * 0.5f, y + barAreaH + labelH * 0.9f, lp);
         }

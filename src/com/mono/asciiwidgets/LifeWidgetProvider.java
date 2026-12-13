@@ -169,7 +169,8 @@ public class LifeWidgetProvider extends BaseAsciiWidgetProvider {
                         : pal.levelColors[0]);
                 float cx = padX + col * colW + (colW - sz) * 0.5f;
                 float cy = top + r * rowH + (rowH - sz) * 0.5f;
-                c.drawRoundRect(cx, cy, cx + sz, cy + sz, sz * 0.22f, sz * 0.22f, p);
+                float cr = sz * 0.22f;
+                c.drawRoundRect(cx, cy, cx + sz, cy + sz, cr, cr, p);
             }
         }
 

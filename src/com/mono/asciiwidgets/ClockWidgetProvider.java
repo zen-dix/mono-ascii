@@ -104,14 +104,16 @@ public class ClockWidgetProvider extends BaseAsciiWidgetProvider {
         float leftBoxB = wide ? (sf.h - 13f * s) : (dpH >= 95 ? sf.h - 26f * s : sf.h - 13f * s);
 
         // Clean outlined tty-clock surface pane (no opaque grey block obscuring live TextClock)
-        c.drawRoundRect(new RectF(leftBoxL, leftBoxT, leftBoxR, leftBoxB), 6f * s, 6f * s,
+        float boxCr = 6f * s;
+        c.drawRoundRect(new RectF(leftBoxL, leftBoxT, leftBoxR, leftBoxB), boxCr, boxCr,
                 AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.85f * s)));
         if (frameIdx >= 0) {
             float span = (leftBoxR - leftBoxL) - 16f * s;
             float segW = span / 6f;
             float sx = leftBoxL + 8f * s + segW * (frameIdx % 6);
+            float segCr = 1f * s;
             c.drawRoundRect(new RectF(sx, leftBoxB - 2.6f * s, sx + segW, leftBoxB - 1.0f * s),
-                    1f * s, 1f * s, AsciiDraw.fillPaint(pal.hasAccent ? pal.accent : pal.inkSecondary));
+                    segCr, segCr, AsciiDraw.fillPaint(pal.hasAccent ? pal.accent : pal.inkSecondary));
         }
 
         if (drawPreviewClockText) {

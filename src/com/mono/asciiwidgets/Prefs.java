@@ -698,11 +698,34 @@ public final class Prefs {
                 .apply();
     }
 
-    // --- Tall 1x4 Anime Woman Widget ---
-    public static int getAnimeTallStyle(Context ctx) { return Math.abs(sp(ctx).getInt("anime_tall_style", 0)) % 3; }
-    public static void setAnimeTallStyle(Context ctx, int s) { sp(ctx).edit().putInt("anime_tall_style", Math.abs(s) % 3).apply(); }
-
     // --- Retro CRT TV 90s-00s Channel (0..4) ---
     public static int getTvChannel(Context ctx) { return Math.abs(sp(ctx).getInt("retro_tv_ch", 0)) % 5; }
     public static void setTvChannel(Context ctx, int ch) { sp(ctx).edit().putInt("retro_tv_ch", Math.abs(ch) % 5).apply(); }
+
+    // --- TUI System Logs (dmesg / journalctl) ---
+    public static int getLogsMode(Context ctx) { return Math.abs(sp(ctx).getInt("syslogs_mode", 0)) % 3; }
+    public static void setLogsMode(Context ctx, int m) { sp(ctx).edit().putInt("syslogs_mode", Math.abs(m) % 3).apply(); }
+
+    // --- ASCII Coder Tamagotchi ---
+    public static int getCoderMode(Context ctx) { return Math.abs(sp(ctx).getInt("coder_mode", 0)) % 3; }
+    public static void setCoderMode(Context ctx, int m) { sp(ctx).edit().putInt("coder_mode", Math.abs(m) % 3).apply(); }
+    public static int getCoderBuildPct(Context ctx) { return sp(ctx).getInt("coder_pct", 42); }
+    public static void bumpCoderBuild(Context ctx) {
+        int next = (getCoderBuildPct(ctx) + 17) % 100;
+        sp(ctx).edit().putInt("coder_pct", next).apply();
+    }
+
+    // --- Holiday / New Year ASCII Widgets ---
+    public static int getGarlandStyle(Context ctx) { return Math.abs(sp(ctx).getInt("xmas_garland", 0)) % 3; }
+    public static void setGarlandStyle(Context ctx, int s) { sp(ctx).edit().putInt("xmas_garland", Math.abs(s) % 3).apply(); }
+    public static int getXmasTreeStyle(Context ctx) { return Math.abs(sp(ctx).getInt("xmas_tree", 0)) % 3; }
+    public static void setXmasTreeStyle(Context ctx, int s) { sp(ctx).edit().putInt("xmas_tree", Math.abs(s) % 3).apply(); }
+    public static int getSnowmanStyle(Context ctx) { return Math.abs(sp(ctx).getInt("xmas_snowman", 0)) % 3; }
+    public static void setSnowmanStyle(Context ctx, int s) { sp(ctx).edit().putInt("xmas_snowman", Math.abs(s) % 3).apply(); }
+    public static int getSnowballMode(Context ctx) { return Math.abs(sp(ctx).getInt("xmas_snowball", 0)) % 2; }
+    public static void setSnowballMode(Context ctx, int m) { sp(ctx).edit().putInt("xmas_snowball", Math.abs(m) % 2).apply(); }
+
+    // --- Water Ripple / Perlin 3D Terrain Mode (0..2) ---
+    public static int getRippleMode(Context ctx) { return Math.abs(sp(ctx).getInt("ripple_mode", 0)) % 3; }
+    public static void setRippleMode(Context ctx, int m) { sp(ctx).edit().putInt("ripple_mode", Math.abs(m) % 3).apply(); }
 }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="17"
-    android:versionName="2.5">
+    android:versionCode="18"
+    android:versionName="2.6">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -38,6 +38,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".UpdateActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
 
         <service
             android:name=".CavaService"
@@ -614,22 +619,7 @@
                 android:resource="@xml/widget_chrono_info" />
         </receiver>
 
-        <!-- 39. Tall 1x4 Anime Woman Portrait -->
-        <receiver
-            android:name=".AnimeTallWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_anime_tall_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
-                <action android:name="com.mono.asciiwidgets.ACTION_ANIME_TALL_STYLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_anime_tall_info" />
-        </receiver>
-
-        <!-- 40. Retro CRT TV 90s-00s -->
+        <!-- 39. Retro CRT TV 90s-00s -->
         <receiver
             android:name=".RetroTvWidgetProvider"
             android:exported="true"
@@ -642,6 +632,111 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_retro_tv_info" />
+        </receiver>
+
+        <!-- 40. TUI System Logs (dmesg / journalctl) -->
+        <receiver
+            android:name=".SystemLogsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_syslogs_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_SYSLOGS_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_syslogs_info" />
+        </receiver>
+
+        <!-- 41. ASCII Coder Tamagotchi -->
+        <receiver
+            android:name=".CoderPetWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_coder_pet_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_CODER_PET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_coder_pet_info" />
+        </receiver>
+
+        <!-- 42. Holiday Garland 4x1 -->
+        <receiver
+            android:name=".XmasGarlandWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_xmas_garland_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_XMAS_GARLAND" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_xmas_garland_info" />
+        </receiver>
+
+        <!-- 43. Holiday Tree 2x2 -->
+        <receiver
+            android:name=".XmasTreeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_xmas_tree_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_XMAS_TREE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_xmas_tree_info" />
+        </receiver>
+
+        <!-- 44. Frost Snowman 2x2 -->
+        <receiver
+            android:name=".SnowmanWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_snowman_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_XMAS_SNOWMAN" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_snowman_info" />
+        </receiver>
+
+        <!-- 45. Snowball Fight 4x2 -->
+        <receiver
+            android:name=".SnowballWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_snowball_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_XMAS_SNOWBALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_snowball_info" />
+        </receiver>
+
+        <!-- 46. Water Ripple & Perlin 3D Terrain -->
+        <receiver
+            android:name=".RippleTerrainWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_ripple_terrain_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_RIPPLE_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ripple_terrain_info" />
         </receiver>
 
     </application>

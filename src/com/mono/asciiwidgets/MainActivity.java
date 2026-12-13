@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private TextView btnCavaFft;
     private TextView btnCheckUpdate;
     private UpdateManager.ReleaseInfo pendingRelease;
+    private boolean updateScreenShown = false;
     private boolean syncingSliders = false;
     private int galleryGeneration = 0;
     private int activeWorldSlot = 0;
@@ -548,7 +549,7 @@ public class MainActivity extends Activity {
 
         btnCheckUpdate.setOnClickListener(v -> {
             if (pendingRelease != null && pendingRelease.hasUpdate) {
-                UpdateManager.openReleaseInBrowser(this, pendingRelease);
+                UpdateManager.openUpdateScreen(this, pendingRelease);
             } else {
                 checkForUpdates(false);
             }
@@ -576,7 +577,11 @@ public class MainActivity extends Activity {
                 pendingRelease = info;
                 updateToggleLabels();
                 if (info.hasUpdate) {
-                    tvStatus.setText("UPDATE AVAILABLE: " + info.latestTag + " (TAP UPDATE)");
+                    tvStatus.setText("UPDATE AVAILABLE: " + info.latestTag);
+                    if (!silent || !updateScreenShown) {
+                        updateScreenShown = true;
+                        UpdateManager.openUpdateScreen(this, info);
+                    }
                 } else if (!silent) {
                     tvStatus.setText(info.ok
                             ? ("UP TO DATE: v" + info.currentVersion)
@@ -606,9 +611,21 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(40);
-            items.add(new PreviewItem("ANIME // SILHOUETTE [1×4 · ANIM]", "TALL 1×4 PORTRAIT · NOIR / KITSUNE / VALKYRIE", AnimeTallWidgetProvider.class,
-                    AnimeTallWidgetProvider.render(this, 92, 290), 92, 290));
+            List<PreviewItem> items = new ArrayList<>(46);
+            items.add(new PreviewItem("WAVE // PERLIN 3D TERRAIN [4×2 · ANIM]", "HEIGHT MATRIX (.:-=+*#%@) · RIPPLES / SWELL (TAP)", RippleTerrainWidgetProvider.class,
+                    RippleTerrainWidgetProvider.render(this, 320, 140), 320, 140));
+            items.add(new PreviewItem("HOLIDAY GARLAND [4×1 · ANIM]", "CHASE / TWINKLE / PULSE · TAP TO CYCLE", XmasGarlandWidgetProvider.class,
+                    XmasGarlandWidgetProvider.render(this, 320, 74), 320, 74));
+            items.add(new PreviewItem("HOLIDAY TREE [2×2 · ANIM]", "TWINKLING PINE + STAR + GIFTS & SNOW (TAP)", XmasTreeWidgetProvider.class,
+                    XmasTreeWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("FROST SNOWMAN [2×2 · ANIM]", "WAVING SNOWMAN IN TOP HAT & SCARF (TAP)", SnowmanWidgetProvider.class,
+                    SnowmanWidgetProvider.render(this, 165, 165), 165, 165));
+            items.add(new PreviewItem("SNOWBALL FIGHT [4×2 · ANIM]", "DUEL & SPLAT-AT-YOU THROWING ANIM (TAP)", SnowballWidgetProvider.class,
+                    SnowballWidgetProvider.render(this, 320, 140), 320, 140));
+            items.add(new PreviewItem("TUI SYSTEM LOGS [4×2 · LIVE]", "DMESG -W / JOURNALCTL · BAT · NET · RAM", SystemLogsWidgetProvider.class,
+                    SystemLogsWidgetProvider.render(this, 320, 142), 320, 142));
+            items.add(new PreviewItem("ASCII CODER PET [2×2 · ANIM]", "TYPES CODE WHEN ACTIVE · SLEEPS zZz <20% BAT", CoderPetWidgetProvider.class,
+                    CoderPetWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("RETRO CRT TV // 90s-00s [2×2 · ANIM]", "LT-99 TUBE · STATIC / TEST / VHS / TXT / DVD (TAP)", RetroTvWidgetProvider.class,
                     RetroTvWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("ASCII PET // NEKO [2×2 · ANIM]", "TAMAGOTCHI CYBER-CAT · TAP FEED OR PLAY", PetWidgetProvider.class,

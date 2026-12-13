@@ -45,8 +45,14 @@ public final class WidgetUpdater {
         HearthWidgetProvider.class,
         StorageWidgetProvider.class,
         ChronoWidgetProvider.class,
-        AnimeTallWidgetProvider.class,
-        RetroTvWidgetProvider.class
+        RetroTvWidgetProvider.class,
+        SystemLogsWidgetProvider.class,
+        CoderPetWidgetProvider.class,
+        XmasGarlandWidgetProvider.class,
+        XmasTreeWidgetProvider.class,
+        SnowmanWidgetProvider.class,
+        SnowballWidgetProvider.class,
+        RippleTerrainWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

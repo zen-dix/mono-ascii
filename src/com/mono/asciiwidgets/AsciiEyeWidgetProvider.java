@@ -142,7 +142,7 @@ public class AsciiEyeWidgetProvider extends BaseAsciiWidgetProvider {
         float startX = (sf.w - COLS * cellW) * 0.5f;
         float startY = bodyTop + (bodyH - ROWS * lineH) * 0.5f + lineH * 0.72f;
 
-        Paint cellP = AsciiDraw.pooledMonoPaint(0, fontSize, pal.inkPrimary, true, Paint.Align.CENTER);
+        Paint cellP = AsciiDraw.pooledMonoPaint(0, fontSize, pal.inkPrimary, false, Paint.Align.CENTER);
         for (int r = 0; r < ROWS; r++) {
             float y = startY + r * lineH;
             int off = r * COLS;
