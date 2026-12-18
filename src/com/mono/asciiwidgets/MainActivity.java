@@ -3,12 +3,15 @@ package com.mono.asciiwidgets;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,6 +28,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
+
+    private static final int REQ_PICK_PHOTO_BASE = 1020;
 
     private final ExecutorService exec = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -57,6 +62,7 @@ public class MainActivity extends Activity {
     private TextView btnCheckUpdate;
     private UpdateManager.ReleaseInfo pendingRelease;
     private boolean updateScreenShown = false;
+    private boolean needsGalleryRefreshOnResume = false;
     private boolean syncingSliders = false;
     private int galleryGeneration = 0;
     private int activeWorldSlot = 0;
@@ -65,6 +71,8 @@ public class MainActivity extends Activity {
     private boolean cryptoPickerOpen = false;
     private ImageView cryptoMiniPreviewIv;
     private TextView cryptoMiniSubTv;
+    private ImageView photoAsciiPreviewIv;
+    private Runnable photoSlotRebuild;
 
     private static final String[] TZ_CYCLE = {
         "UTC", "Europe/London", "Europe/Moscow", "America/New_York", "Asia/Tokyo", "Asia/Dubai"
@@ -153,6 +161,39 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateToggleLabels();
+        if (needsGalleryRefreshOnResume) {
+            needsGalleryRefreshOnResume = false;
+            renderGallery();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (requestCode >= REQ_PICK_PHOTO_BASE && requestCode < REQ_PICK_PHOTO_BASE + Prefs.PHOTO_SLOT_COUNT) {
+            final Uri uri = data.getData();
+            final int slot = requestCode - REQ_PICK_PHOTO_BASE;
+            Prefs.setPhotoActiveSlot(this, slot);
+            tvStatus.setText("IMPORTING GALLERY PIC #" + (slot + 1) + "...");
+            exec.execute(() -> {
+                boolean ok = PhotoProcessor.importFromUri(this, uri, slot);
+                Bitmap preview = ok ? PhotoAsciiWidgetProvider.renderSlot(this, slot, 165, 165, -1) : null;
+                if (preview != null) AsciiDraw.applyScanlines(this, preview);
+                ui.post(() -> {
+                    if (ok) {
+                        tvStatus.setText("PHOTO #" + (slot + 1) + " READY");
+                        if (photoSlotRebuild != null) photoSlotRebuild.run();
+                        if (photoAsciiPreviewIv != null) photoAsciiPreviewIv.setImageBitmap(preview);
+                        else renderGallery();
+                        WidgetUpdater.refreshAll(this, false);
+                    } else {
+                        tvStatus.setText("PHOTO IMPORT FAILED");
+                        Toast.makeText(this, "Could not decode selected image", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        }
     }
 
     @Override
@@ -202,7 +243,7 @@ public class MainActivity extends Activity {
         ThemePalette pal = ThemePalette.resolve(this);
         int bg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
         int fg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
-        int[] btnIds = { R.id.btn_sync_all, R.id.btn_accent_hex, R.id.btn_save_misc };
+        int[] btnIds = { R.id.btn_sync_all, R.id.btn_accent_hex, R.id.btn_save_misc, R.id.btn_open_builder };
         for (int id : btnIds) {
             View v = findViewById(id);
             if (v instanceof TextView) {
@@ -555,6 +596,11 @@ public class MainActivity extends Activity {
             }
         });
 
+        findViewById(R.id.btn_open_builder).setOnClickListener(v -> {
+            needsGalleryRefreshOnResume = true;
+            startActivity(new Intent(this, WidgetBuilderActivity.class));
+        });
+
         findViewById(R.id.btn_save_misc).setOnClickListener(v -> {
             String rawHabits = etHabits.getText().toString();
             String[] parts = rawHabits.split(",");
@@ -611,7 +657,11 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(46);
+            List<PreviewItem> items = new ArrayList<>(48);
+            items.add(new PreviewItem("CUSTOM TUI WIDGET [CONSTRUCTOR · 4×2]", "BLOCKS + ANIM CMATRIX / CAVA / WAVE / STARS", CustomWidgetProvider.class,
+                    CustomWidgetProvider.render(this, 320, 150), 320, 150));
+            items.add(new PreviewItem("PHOTO -> ASCII ART [2×2 / 4×2]", "MULTI-PHOTO (4 SLOTS) · 1:1 COLOR · MONO · ACCENT", PhotoAsciiWidgetProvider.class,
+                    PhotoAsciiWidgetProvider.render(this, 165, 165), 165, 165));
             items.add(new PreviewItem("WAVE // PERLIN 3D TERRAIN [4×2 · ANIM]", "HEIGHT MATRIX (.:-=+*#%@) · RIPPLES / SWELL (TAP)", RippleTerrainWidgetProvider.class,
                     RippleTerrainWidgetProvider.render(this, 320, 140), 320, 140));
             items.add(new PreviewItem("HOLIDAY GARLAND [4×1 · ANIM]", "CHASE / TWINKLE / PULSE · TAP TO CYCLE", XmasGarlandWidgetProvider.class,
@@ -784,7 +834,12 @@ public class MainActivity extends Activity {
         iv.setLayoutParams(ilp);
         card.addView(iv);
 
-        if (providerCls == ClockWidgetProvider.class) {
+        if (providerCls == CustomWidgetProvider.class) {
+            attachInlineCustomControls(card);
+        } else if (providerCls == PhotoAsciiWidgetProvider.class) {
+            photoAsciiPreviewIv = iv;
+            attachInlinePhotoAsciiControls(card, iv);
+        } else if (providerCls == ClockWidgetProvider.class) {
             attachInlineClockControls(card, iv);
         } else if (providerCls == WorldClockWidgetProvider.class) {
             attachInlineWorldControls(card, iv, tvS);
@@ -796,6 +851,165 @@ public class MainActivity extends Activity {
         }
 
         galleryContainer.addView(card);
+    }
+
+    private void launchGalleryPicker(int slot) {
+        int reqCode = REQ_PICK_PHOTO_BASE + (Math.abs(slot) % Prefs.PHOTO_SLOT_COUNT);
+        try {
+            // Direct Gallery app intent (Samsung Gallery / MIUI Gallery / Google Photos) rather than File Manager
+            Intent galleryPick = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+            galleryPick.setType("image/*");
+            if (galleryPick.resolveActivity(getPackageManager()) != null) {
+                startActivityForResult(galleryPick, reqCode);
+                return;
+            }
+        } catch (Throwable ignored) {}
+
+        try {
+            // Android Photo Picker fallback
+            Intent photoPicker = new Intent("android.provider.action.PICK_IMAGES");
+            photoPicker.setType("image/*");
+            if (photoPicker.resolveActivity(getPackageManager()) != null) {
+                startActivityForResult(photoPicker, reqCode);
+                return;
+            }
+        } catch (Throwable ignored) {}
+
+        try {
+            Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+            fallback.setType("image/*");
+            fallback.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(fallback, reqCode);
+        } catch (Throwable t) {
+            Toast.makeText(this, "No gallery app available", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void attachInlineCustomControls(LinearLayout card) {
+        TextView btnEdit = makeInlineBtn("EDIT IN WIDGET CONSTRUCTOR ->", true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(34));
+        lp.topMargin = dp(8);
+        btnEdit.setLayoutParams(lp);
+        btnEdit.setOnClickListener(v -> {
+            needsGalleryRefreshOnResume = true;
+            startActivity(new Intent(this, WidgetBuilderActivity.class));
+        });
+        card.addView(btnEdit);
+    }
+
+    private void attachInlinePhotoAsciiControls(LinearLayout card, ImageView previewIv) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = dp(8);
+        wrap.setLayoutParams(wlp);
+
+        LinearLayout rSlots = new LinearLayout(this);
+        rSlots.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout r1 = new LinearLayout(this);
+        r1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r1lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        r1lp.topMargin = dp(5);
+        r1.setLayoutParams(r1lp);
+        LinearLayout r2 = new LinearLayout(this);
+        r2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r2lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        r2lp.topMargin = dp(5);
+        r2.setLayoutParams(r2lp);
+        LinearLayout r3 = new LinearLayout(this);
+        r3.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r3lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        r3lp.topMargin = dp(5);
+        r3.setLayoutParams(r3lp);
+
+        wrap.addView(rSlots);
+        wrap.addView(r1);
+        wrap.addView(r2);
+        wrap.addView(r3);
+
+        Runnable refresh = () -> exec.execute(() -> {
+            Bitmap b = PhotoAsciiWidgetProvider.render(this, 165, 165);
+            AsciiDraw.applyScanlines(this, b);
+            ui.post(() -> previewIv.setImageBitmap(b));
+            WidgetUpdater.refreshAll(this, false);
+        });
+
+        final Runnable[] rebuild = new Runnable[1];
+        rebuild[0] = () -> {
+            rSlots.removeAllViews();
+            r1.removeAllViews();
+            r2.removeAllViews();
+            r3.removeAllViews();
+
+            int activeSlot = Prefs.getPhotoActiveSlot(this);
+            for (int i = 0; i < Prefs.PHOTO_SLOT_COUNT; i++) {
+                final int sIdx = i;
+                boolean has = PhotoProcessor.hasCustomPhoto(this, sIdx);
+                TextView sb = makeInlineBtn("#" + (sIdx + 1) + (has ? "*" : ""), sIdx == activeSlot);
+                sb.setTextSize(8.5f);
+                sb.setOnClickListener(v -> {
+                    Prefs.setPhotoActiveSlot(this, sIdx);
+                    rebuild[0].run();
+                    refresh.run();
+                });
+                rSlots.addView(sb);
+            }
+
+            boolean hasCustom = PhotoProcessor.hasCustomPhoto(this, activeSlot);
+            TextView bPick = makeInlineBtn(hasCustom ? "GALLERY #" + (activeSlot + 1) : "+ GALLERY #" + (activeSlot + 1), true);
+            bPick.setOnClickListener(v -> launchGalleryPicker(activeSlot));
+            TextView bReset = makeInlineBtn(hasCustom ? "CLEAR #" + (activeSlot + 1) : "DEMO", !hasCustom);
+            bReset.setOnClickListener(v -> {
+                PhotoProcessor.clearPhoto(this, activeSlot);
+                rebuild[0].run();
+                refresh.run();
+            });
+            r1.addView(bPick);
+            r1.addView(bReset);
+
+            int mode = Prefs.getPhotoAsciiMode(this);
+            String[] mLbls = { "1:1 COLOR", "MONO", "ACCENT" };
+            for (int i = 0; i < 3; i++) {
+                final int mVal = i;
+                TextView mb = makeInlineBtn(mLbls[i], mode == mVal);
+                mb.setTextSize(8.4f);
+                mb.setOnClickListener(v -> {
+                    Prefs.setPhotoAsciiMode(this, mVal);
+                    rebuild[0].run();
+                    refresh.run();
+                });
+                r2.addView(mb);
+            }
+
+            int dens = Prefs.getPhotoAsciiDensity(this);
+            int ctr = Prefs.getPhotoAsciiContrast(this);
+            String[] dLbls = { "DENS:STD", "DENS:HIGH", "DENS:MAX" };
+            String[] cLbls = { "CTR:NRM", "CTR:HI", "CTR:BST" };
+            TextView bd = makeInlineBtn(dLbls[dens], false);
+            bd.setTextSize(8.4f);
+            bd.setOnClickListener(v -> {
+                Prefs.setPhotoAsciiDensity(this, (dens + 1) % 3);
+                rebuild[0].run();
+                refresh.run();
+            });
+            TextView bc = makeInlineBtn(cLbls[ctr], false);
+            bc.setTextSize(8.4f);
+            bc.setOnClickListener(v -> {
+                Prefs.setPhotoAsciiContrast(this, (ctr + 1) % 3);
+                rebuild[0].run();
+                refresh.run();
+            });
+            r3.addView(bd);
+            r3.addView(bc);
+        };
+        photoSlotRebuild = rebuild[0];
+        rebuild[0].run();
+        card.addView(wrap);
     }
 
     private void attachInlineClockControls(LinearLayout card, ImageView previewIv) {

@@ -52,7 +52,9 @@ public final class WidgetUpdater {
         XmasTreeWidgetProvider.class,
         SnowmanWidgetProvider.class,
         SnowballWidgetProvider.class,
-        RippleTerrainWidgetProvider.class
+        RippleTerrainWidgetProvider.class,
+        CustomWidgetProvider.class,
+        PhotoAsciiWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {

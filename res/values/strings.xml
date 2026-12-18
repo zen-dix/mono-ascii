@@ -139,4 +139,10 @@
 
     <string name="widget_ripple_terrain_name">Water Ripple &amp; Perlin 3D [Anim]</string>
     <string name="widget_ripple_terrain_desc">Flowing 3D Perlin noise terrain &amp; water ripple height matrix (.:-=+*#%@)</string>
+
+    <string name="widget_custom_name">Custom TUI Studio [Builder]</string>
+    <string name="widget_custom_desc">DIY constructed TUI widget: compose Clock, Bars, Charts, Weather, GitHub &amp; Text</string>
+
+    <string name="widget_photo_ascii_name">Photo -> ASCII Art [IMG]</string>
+    <string name="widget_photo_ascii_desc">Convert multiple gallery photos into detailed 1:1 color, monochrome, or accent ASCII art</string>
 </resources>

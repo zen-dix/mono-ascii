@@ -87,7 +87,9 @@ public final class ScreenStateMonitor {
         CryptoCompactWidgetProvider.class,
         CryptoWidgetProvider.class,
         StorageWidgetProvider.class,
-        ChronoWidgetProvider.class
+        ChronoWidgetProvider.class,
+        CustomWidgetProvider.class,
+        PhotoAsciiWidgetProvider.class
     };
 
     private static final int[] MICRO_LAYOUTS = {
@@ -101,7 +103,8 @@ public final class ScreenStateMonitor {
         R.layout.widget_canvas, R.layout.widget_netstat, R.layout.widget_toggle,
         R.layout.widget_life, R.layout.widget_rng,
         R.layout.widget_canvas, R.layout.widget_canvas,
-        R.layout.widget_canvas, R.layout.widget_chrono
+        R.layout.widget_canvas, R.layout.widget_chrono,
+        R.layout.widget_canvas, R.layout.widget_canvas
     };
 
     public static boolean isAwakeAndUnlocked(Context ctx) {

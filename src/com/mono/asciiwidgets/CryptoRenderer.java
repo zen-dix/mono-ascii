@@ -119,7 +119,7 @@ public final class CryptoRenderer {
         return sym;
     }
 
-    private static String formatPrice(NetClient.CoinQuote q) {
+    public static String formatPrice(NetClient.CoinQuote q) {
         if (q.price >= 1000.0) {
             return String.format(Locale.US, "%s%,.0f", q.unitPrefix, q.price);
         } else if (q.price >= 10.0) {
@@ -140,7 +140,7 @@ public final class CryptoRenderer {
         return String.format(Locale.US, "%.4f", q.price);
     }
 
-    private static String formatPct(double pct) {
+    public static String formatPct(double pct) {
         return String.format(Locale.US, "%+.2f%%", pct);
     }
 }

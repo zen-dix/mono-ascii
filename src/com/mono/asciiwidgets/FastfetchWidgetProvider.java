@@ -108,45 +108,43 @@ public class FastfetchWidgetProvider extends BaseAsciiWidgetProvider {
                     "    /\\\\__\\\\==",
                     "   // \\\\  \\\\ "
                 };
-            case 3: // VOID
+            case 3: // VOID (authentic void_small swirl)
                 return new String[] {
-                    "   _______   ",
-                    " /  _____ \\  ",
-                    "/ /  ___ \\ \\ ",
-                    "| | /   \\| | ",
-                    "| |\\ \\___/ | ",
-                    " \\ \\_____ /  ",
-                    "  \\_______/  "
+                    "    _______    ",
+                    " _ \\______ -   ",
+                    "| \\  ___  \\ |  ",
+                    "| | /   \\ | |  ",
+                    "| | \\___/ | |  ",
+                    "| \\______ \\_|  ",
+                    " -_______\\     "
                 };
-            case 4: // GENTOO
+            case 4: // GENTOO (authentic gentoo_small teardrop)
                 return new String[] {
-                    "   .vir.    ",
-                    "  d$$$$$b   ",
-                    " d$$$`*$$b  ",
-                    " $$$   `$$  ",
-                    " $$$   $$$  ",
-                    " `$$b ,$$P  ",
-                    "  `Y$$$$P'  "
+                    "  _-----_     ",
+                    " (       \\    ",
+                    " \\    0   \\   ",
+                    "  \\        )  ",
+                    "  /      _/   ",
+                    " (     _-     ",
+                    " \\____-       "
                 };
-            case 5: // UBUNTU
+            case 5: // UBUNTU (authentic ubuntu_small Circle of Friends)
                 return new String[] {
-                    "    .(o).    ",
-                    "  .'  _  '.  ",
-                    " (o) ( )  (o)",
-                    " |   (_)    |",
-                    " (o)  _   (o)",
-                    "  '.     .'  ",
-                    "    '(o)'    "
+                    "         _    ",
+                    "     ---(_)   ",
+                    " _/  ---  \\   ",
+                    "(_) |   |     ",
+                    "  \\  --- _/   ",
+                    "     ---(_)   "
                 };
-            case 6: // DEBIAN
+            case 6: // DEBIAN (authentic debian_small open spiral)
                 return new String[] {
-                    "   ,g$$$P.   ",
-                    " ,$$P'  `$.  ",
-                    " $$'  ,d$.   ",
-                    " $$.  `Y'    ",
-                    " `$$b        ",
-                    "  `Y$$b.     ",
-                    "    `'Y$$.   "
+                    "   _____      ",
+                    "  /  __ \\     ",
+                    " |  /  \\ |    ",
+                    " |  \\___-     ",
+                    " -_           ",
+                    "   --_        "
                 };
             default: // ANDROID
                 return new String[] {

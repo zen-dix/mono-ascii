@@ -728,4 +728,51 @@ public final class Prefs {
     // --- Water Ripple / Perlin 3D Terrain Mode (0..2) ---
     public static int getRippleMode(Context ctx) { return Math.abs(sp(ctx).getInt("ripple_mode", 0)) % 3; }
     public static void setRippleMode(Context ctx, int m) { sp(ctx).edit().putInt("ripple_mode", Math.abs(m) % 3).apply(); }
+
+    // --- Custom Widget Constructor (v2.7) ---
+    public static String getCustomWidgetJson(Context ctx) {
+        return sp(ctx).getString("custom_widget_json", "");
+    }
+    public static void setCustomWidgetJson(Context ctx, String json) {
+        sp(ctx).edit().putString("custom_widget_json", json == null ? "" : json).apply();
+    }
+
+    // --- Photo -> ASCII Art Multi-Slot Widget (v2.7) ---
+    public static final int PHOTO_COLOR_1TO1 = 0;
+    public static final int PHOTO_COLOR_MONO = 1;
+    public static final int PHOTO_COLOR_ACCENT = 2;
+    public static final int PHOTO_SLOT_COUNT = 4;
+
+    public static int getPhotoAsciiMode(Context ctx) { return Math.abs(sp(ctx).getInt("photo_ascii_mode", PHOTO_COLOR_1TO1)) % 3; }
+    public static void setPhotoAsciiMode(Context ctx, int m) { sp(ctx).edit().putInt("photo_ascii_mode", Math.abs(m) % 3).apply(); }
+
+    public static int getPhotoAsciiDensity(Context ctx) { return Math.abs(sp(ctx).getInt("photo_ascii_dens", 1)) % 3; }
+    public static void setPhotoAsciiDensity(Context ctx, int d) { sp(ctx).edit().putInt("photo_ascii_dens", Math.abs(d) % 3).apply(); }
+
+    public static int getPhotoAsciiContrast(Context ctx) { return Math.abs(sp(ctx).getInt("photo_ascii_ctr", 1)) % 3; }
+    public static void setPhotoAsciiContrast(Context ctx, int c) { sp(ctx).edit().putInt("photo_ascii_ctr", Math.abs(c) % 3).apply(); }
+
+    public static int getPhotoActiveSlot(Context ctx) {
+        return Math.abs(sp(ctx).getInt("photo_active_slot", 0)) % PHOTO_SLOT_COUNT;
+    }
+
+    public static void setPhotoActiveSlot(Context ctx, int slot) {
+        sp(ctx).edit().putInt("photo_active_slot", Math.abs(slot) % PHOTO_SLOT_COUNT).apply();
+    }
+
+    public static int getPhotoWidgetSlot(Context ctx, int appWidgetId) {
+        if (appWidgetId <= 0) return getPhotoActiveSlot(ctx);
+        String key = "photo_wid_slot_" + appWidgetId;
+        if (!sp(ctx).contains(key)) return getPhotoActiveSlot(ctx);
+        return Math.abs(sp(ctx).getInt(key, 0)) % PHOTO_SLOT_COUNT;
+    }
+
+    public static void setPhotoWidgetSlot(Context ctx, int appWidgetId, int slot) {
+        if (appWidgetId <= 0) return;
+        sp(ctx).edit().putInt("photo_wid_slot_" + appWidgetId, Math.abs(slot) % PHOTO_SLOT_COUNT).apply();
+    }
+
+    public static void clearPhotoWidgetSlot(Context ctx, int appWidgetId) {
+        sp(ctx).edit().remove("photo_wid_slot_" + appWidgetId).apply();
+    }
 }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="18"
-    android:versionName="2.6">
+    android:versionCode="19"
+    android:versionName="2.7">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -43,6 +43,11 @@
             android:name=".UpdateActivity"
             android:exported="false"
             android:launchMode="singleTop" />
+
+        <activity
+            android:name=".WidgetBuilderActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".CavaService"
@@ -737,6 +742,36 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_ripple_terrain_info" />
+        </receiver>
+
+        <!-- 47. Custom TUI Widget Constructor -->
+        <receiver
+            android:name=".CustomWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_custom_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_custom_info" />
+        </receiver>
+
+        <!-- 48. Photo -> ASCII Art -->
+        <receiver
+            android:name=".PhotoAsciiWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_photo_ascii_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_PHOTO_ASCII_MODE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_PHOTO_ASCII_SLOT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_photo_ascii_info" />
         </receiver>
 
     </application>

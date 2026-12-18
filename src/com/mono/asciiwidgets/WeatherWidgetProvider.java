@@ -340,7 +340,7 @@ public class WeatherWidgetProvider extends BaseAsciiWidgetProvider {
         return out;
     }
 
-    private static String labelForCode(int code) {
+    public static String labelForCode(int code) {
         if (code == 0) return "CLEAR SKY";
         if (code == 1) return "MAINLY CLEAR";
         if (code == 2) return "PARTLY CLOUDY";
