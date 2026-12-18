@@ -602,16 +602,67 @@
         </LinearLayout>
 
         <!-- Live Widget Gallery -->
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_gallery_hdr"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:text="06 // WIDGETS (48)"
+                android:textColor="@color/mono_ink_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
+
+            <TextView
+                android:id="@+id/btn_widget_sort"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:background="@color/mono_surface_elevated"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="SORT: CATEGORY"
+                android:textColor="@color/mono_ink"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/et_widget_search"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/mono_surface"
             android:fontFamily="monospace"
-            android:text="06 // LIVE WIDGETS · TAP TO PIN TO ONEUI"
-            android:textColor="@color/mono_ink_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08" />
+            android:hint="FILTER WIDGETS (e.g. cava, clock, photo, video)..."
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:singleLine="true"
+            android:textColor="@color/mono_ink"
+            android:textColorHint="@color/mono_ink_muted"
+            android:textSize="11sp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/row_cat_tabs"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
         <LinearLayout
             android:id="@+id/gallery_container"

@@ -11,24 +11,30 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
 import android.media.ExifInterface;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Self-contained bitmap ingestion (Gallery URI + EXIF orientation), multi-slot persistence (4 slots),
- * unsharp high-detail ASCII mosaic rendering (1:1 Color / Mono / Accent), and starry-sky shimmer.
+ * Self-contained media ingestion (Gallery Photos + Video frames via MediaMetadataRetriever),
+ * 4-slot persistence, high-detail unsharp ASCII rendering (1:1 Color / Mono / Accent),
+ * clean no-effect mode by default, and optional starry-sky shimmer.
  */
 public final class PhotoProcessor {
+
+    public static final int VIDEO_FRAME_COUNT = 12;
 
     // Visually density-sorted character ramps for crisp high-detail tonal gradients
     private static final String RAMP_MED = " .'`^,:;!~+-=?*#%$&W@";
     private static final String RAMP_ULTRA = " .'`^\",:;!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
 
-    // 6-phase starry-sky twinkle wave: smooth glow brighter then slightly dimmer back to baseline
+    // 6-phase starry-sky twinkle wave (only used when user explicitly enables FX: STARS)
     private static final float[] STAR_WAVE = { 0.0f, 0.28f, 0.52f, 0.18f, -0.32f, -0.15f };
 
     private PhotoProcessor() {}
@@ -41,15 +47,37 @@ public final class PhotoProcessor {
         return new File(ctx.getFilesDir(), slotKey(slot) + ".jpg");
     }
 
+    public static File getVideoMetaFile(Context ctx, int slot) {
+        return new File(ctx.getFilesDir(), slotKey(slot) + "_vmeta.txt");
+    }
+
+    public static File getVideoFrameFile(Context ctx, int slot, int frameIdx) {
+        return new File(ctx.getFilesDir(), slotKey(slot) + "_vf" + frameIdx + ".jpg");
+    }
+
     public static boolean hasCustomPhoto(Context ctx, int slot) {
         File f = getSlotFile(ctx, slot);
         return f.exists() && f.length() > 128L;
     }
 
+    public static boolean isVideoSlot(Context ctx, int slot) {
+        return getVideoFrameCount(ctx, slot) > 1 && getVideoFrameFile(ctx, slot, 0).exists();
+    }
+
+    public static int getVideoFrameCount(Context ctx, int slot) {
+        File meta = getVideoMetaFile(ctx, slot);
+        if (!meta.exists()) return 0;
+        try (BufferedReader br = new BufferedReader(new FileReader(meta))) {
+            String line = br.readLine();
+            if (line != null) return Math.max(0, Math.min(VIDEO_FRAME_COUNT, Integer.parseInt(line.trim())));
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
     public static int countCustomPhotos(Context ctx) {
         int n = 0;
         for (int i = 0; i < Prefs.PHOTO_SLOT_COUNT; i++) {
-            if (hasCustomPhoto(ctx, i)) n++;
+            if (hasCustomPhoto(ctx, i) || isVideoSlot(ctx, i)) n++;
         }
         return n;
     }
@@ -57,7 +85,7 @@ public final class PhotoProcessor {
     public static int nextFilledSlot(Context ctx, int currentSlot) {
         List<Integer> filled = new ArrayList<>(Prefs.PHOTO_SLOT_COUNT);
         for (int i = 0; i < Prefs.PHOTO_SLOT_COUNT; i++) {
-            if (hasCustomPhoto(ctx, i)) filled.add(i);
+            if (hasCustomPhoto(ctx, i) || isVideoSlot(ctx, i)) filled.add(i);
         }
         if (filled.isEmpty()) return Math.abs(currentSlot) % Prefs.PHOTO_SLOT_COUNT;
         if (filled.size() == 1) return filled.get(0);
@@ -68,14 +96,19 @@ public final class PhotoProcessor {
     }
 
     public static boolean clearPhoto(Context ctx, int slot) {
+        boolean ok = true;
         File f = getSlotFile(ctx, slot);
-        return !f.exists() || f.delete();
+        if (f.exists()) ok &= f.delete();
+        File m = getVideoMetaFile(ctx, slot);
+        if (m.exists()) ok &= m.delete();
+        for (int i = 0; i < VIDEO_FRAME_COUNT; i++) {
+            File vf = getVideoFrameFile(ctx, slot, i);
+            if (vf.exists()) ok &= vf.delete();
+        }
+        return ok;
     }
 
-    /**
-     * Imports a user-selected Gallery URI, downsamples safely to <= 540px,
-     * fixes EXIF rotation, and saves cleanly into the requested slot (0..3).
-     */
+    /** Imports a Gallery photo URI into slot (clears any previous video in that slot). */
     public static boolean importFromUri(Context ctx, Uri uri, int slot) {
         if (uri == null) return false;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
@@ -133,6 +166,7 @@ public final class PhotoProcessor {
             } catch (Throwable ignored) {}
         }
 
+        clearPhoto(ctx, slot);
         try {
             File out = getSlotFile(ctx, slot);
             try (FileOutputStream fos = new FileOutputStream(out)) {
@@ -145,7 +179,85 @@ public final class PhotoProcessor {
         }
     }
 
-    public static Bitmap loadSource(Context ctx, int slot) {
+    /**
+     * Imports a Gallery video URI, extracts up to 12 evenly-spaced frames over the clip (<= 6s),
+     * downsamples cleanly to <= 320px, and persists them inside filesDir for looping ASCII playback.
+     */
+    public static int importVideoFromUri(Context ctx, Uri uri, int slot) {
+        if (uri == null) return 0;
+        MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+        int savedCount = 0;
+        clearPhoto(ctx, slot);
+        try {
+            mmr.setDataSource(ctx, uri);
+            String durStr = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            long durMs = 3000L;
+            if (durStr != null) {
+                try { durMs = Math.max(500L, Long.parseLong(durStr.trim())); } catch (Throwable ignored) {}
+            }
+            long windowMs = Math.min(durMs, 5500L);
+            for (int i = 0; i < VIDEO_FRAME_COUNT; i++) {
+                long tUs = ((i * windowMs) / VIDEO_FRAME_COUNT) * 1000L;
+                Bitmap frame = null;
+                try {
+                    frame = mmr.getFrameAtTime(tUs, MediaMetadataRetriever.OPTION_CLOSEST);
+                } catch (Throwable ignored) {}
+                if (frame == null) {
+                    try {
+                        frame = mmr.getFrameAtTime(tUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                    } catch (Throwable ignored) {}
+                }
+                if (frame == null) continue;
+
+                Bitmap scaled = frame;
+                int maxD = Math.max(frame.getWidth(), frame.getHeight());
+                if (maxD > 320) {
+                    float sc = 320f / maxD;
+                    int nw = Math.max(16, Math.round(frame.getWidth() * sc));
+                    int nh = Math.max(16, Math.round(frame.getHeight() * sc));
+                    scaled = Bitmap.createScaledBitmap(frame, nw, nh, true);
+                    if (scaled != frame) frame.recycle();
+                }
+
+                try (FileOutputStream fos = new FileOutputStream(getVideoFrameFile(ctx, slot, savedCount))) {
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 88, fos);
+                }
+                if (savedCount == 0) {
+                    try (FileOutputStream fos0 = new FileOutputStream(getSlotFile(ctx, slot))) {
+                        scaled.compress(Bitmap.CompressFormat.JPEG, 90, fos0);
+                    }
+                }
+                scaled.recycle();
+                savedCount++;
+            }
+
+            if (savedCount > 0) {
+                try (FileOutputStream mOut = new FileOutputStream(getVideoMetaFile(ctx, slot))) {
+                    mOut.write(String.valueOf(savedCount).getBytes());
+                }
+            }
+        } catch (Throwable ignored) {
+            if (savedCount == 0) clearPhoto(ctx, slot);
+        } finally {
+            try { mmr.release(); } catch (Throwable ignored) {}
+        }
+        return savedCount;
+    }
+
+    public static Bitmap loadSource(Context ctx, int slot, int frameIdx) {
+        int vfCount = getVideoFrameCount(ctx, slot);
+        if (vfCount > 1 && frameIdx >= 0) {
+            File vf = getVideoFrameFile(ctx, slot, frameIdx % vfCount);
+            if (vf.exists() && vf.length() > 64L) {
+                try {
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                    Bitmap vb = BitmapFactory.decodeFile(vf.getAbsolutePath(), opts);
+                    if (vb != null && vb.getWidth() > 4 && vb.getHeight() > 4) return vb;
+                } catch (Throwable ignored) {}
+            }
+        }
+
         File f = getSlotFile(ctx, slot);
         if (f.exists() && f.length() > 128L) {
             try {
@@ -160,7 +272,6 @@ public final class PhotoProcessor {
         return generateFallbackArt(slot);
     }
 
-    /** High-contrast scenic fallback art per slot so every slot looks distinct immediately. */
     private static Bitmap generateFallbackArt(int slot) {
         int w = 260;
         int h = 260;
@@ -244,8 +355,8 @@ public final class PhotoProcessor {
     }
 
     /**
-     * Renders Photo -> High-Detail ASCII Art with unsharp edge sharpening,
-     * 1:1 original photo colors / Monochrome / Active Accent, and starry-sky shimmer.
+     * Renders Photo or Video frame -> High-Detail ASCII Art.
+     * Starry-sky shimmer is OFF by default (PHOTO_FX_NONE) so images look pure & unaltered unless user enables FX: STARS.
      */
     public static void drawPhotoAscii(AsciiDraw.Surface sf, Context ctx, int slot, int frameIdx) {
         Canvas c = sf.canvas;
@@ -254,15 +365,18 @@ public final class PhotoProcessor {
 
         int useSlot = Math.abs(slot) % Prefs.PHOTO_SLOT_COUNT;
         int colorMode = Prefs.getPhotoAsciiMode(ctx);
+        int fxMode = Prefs.getPhotoAsciiFx(ctx);
         int density = Prefs.getPhotoAsciiDensity(ctx);
         int contrastIdx = Prefs.getPhotoAsciiContrast(ctx);
         boolean clean = Prefs.isCleanArt(ctx);
+        boolean isVid = isVideoSlot(ctx, useSlot);
         boolean hasPhoto = hasCustomPhoto(ctx, useSlot);
 
         String[] modeNames = { "1:1", "MONO", "ACC" };
         if (!clean) {
-            String left = (hasPhoto ? "PIC#" + (useSlot + 1) : "DEMO#" + (useSlot + 1)) + " · " + modeNames[colorMode];
-            String right = frameIdx >= 0 ? (((frameIdx & 1) == 0) ? "[*]" : "[.]") : "MODE ↻";
+            String tag = isVid ? ("VID#" + (useSlot + 1)) : (hasPhoto ? ("PIC#" + (useSlot + 1)) : ("DEMO#" + (useSlot + 1)));
+            String left = tag + " · " + modeNames[colorMode];
+            String right = isVid ? (frameIdx >= 0 ? "[▶]" : "[II]") : "MODE ↻";
             AsciiDraw.drawTuiFrame(sf, left, right);
         }
 
@@ -272,8 +386,7 @@ public final class PhotoProcessor {
         float innerW = Math.max(60f * s, sf.w - padX * 2f);
         float innerH = Math.max(40f * s, sf.h - topY - botY);
 
-        // Higher-detail grid counts per density preset
-        int[] baseCols = { 34, 48, 66 };
+        int[] baseCols = isVid ? new int[] { 28, 38, 48 } : new int[] { 34, 48, 66 };
         float cellAspect = 0.56f;
         int cols = Math.max(24, Math.round(baseCols[density] * Math.min(1.55f, innerW / Math.max(1f, innerH))));
         cols = Math.min(92, Math.max(24, cols));
@@ -292,21 +405,19 @@ public final class PhotoProcessor {
         float startX = (sf.w - gridW) * 0.5f;
         float startY = topY + (innerH - gridH) * 0.5f + lineH * 0.78f;
 
-        Bitmap src = loadSource(ctx, useSlot);
+        Bitmap src = loadSource(ctx, useSlot, frameIdx);
         Bitmap gridBmp = fitToGrid(src, cols, rows, cellW / lineH);
         int[] px = new int[cols * rows];
         gridBmp.getPixels(px, 0, cols, 0, 0, cols, rows);
         gridBmp.recycle();
         src.recycle();
 
-        // Precompute raw luminance grid
         float[] rawLum = new float[cols * rows];
         for (int i = 0; i < px.length; i++) {
             int argb = px[i];
             rawLum[i] = (0.2126f * Color.red(argb) + 0.7152f * Color.green(argb) + 0.0722f * Color.blue(argb)) / 255f;
         }
 
-        // Unsharp edge-detail sharpening so facial features, foliage & object outlines stay crisp
         float sharpGain = (density == 2) ? 0.55f : 0.40f;
         float[] sharpLum = new float[cols * rows];
         for (int r = 0; r < rows; r++) {
@@ -326,6 +437,7 @@ public final class PhotoProcessor {
         float contrast = (contrastIdx == 0) ? 1.05f : (contrastIdx == 1 ? 1.32f : 1.62f);
         String ramp = (density == 2) ? RAMP_ULTRA : RAMP_MED;
         int rampLen = ramp.length();
+        boolean useStarsFx = (fxMode == Prefs.PHOTO_FX_STARS && frameIdx >= 0);
 
         Paint p = AsciiDraw.pooledMonoPaint(0, fontSize, pal.inkPrimary, density == 0, Paint.Align.CENTER);
         char[] chBuf = new char[1];
@@ -340,9 +452,7 @@ public final class PhotoProcessor {
                 int bb = Color.blue(argb);
 
                 float lum = Math.max(0f, Math.min(1f, (sharpLum[pos] - 0.5f) * contrast + 0.5f));
-                if (pal.isLight) {
-                    lum = 1f - lum;
-                }
+                if (pal.isLight) lum = 1f - lum;
                 int idx = Math.min(rampLen - 1, Math.max(0, Math.round(lum * (rampLen - 1))));
                 char ch = ramp.charAt(idx);
                 if (ch == ' ') continue;
@@ -369,7 +479,9 @@ public final class PhotoProcessor {
                     if (shade >= 4) drawColor = pal.isLight ? 0xFF09090B : 0xFFFAFAFA;
                 }
 
-                drawColor = applyStarTwinkle(drawColor, col, r, frameIdx, pal, colorMode);
+                if (useStarsFx) {
+                    drawColor = applyStarTwinkle(drawColor, col, r, frameIdx, pal, colorMode);
+                }
 
                 p.setColor(drawColor);
                 chBuf[0] = ch;

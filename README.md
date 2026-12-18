@@ -8,7 +8,7 @@
 |_|  |_|\___/|_| \_|\___/ / // /     /_/   \_\____/ \____|___|___|
 ```
 
-[![Download v2.7](https://img.shields.io/badge/Download-v2.7%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
+[![Download v2.8](https://img.shields.io/badge/Download-v2.8%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
 [![Releases](https://img.shields.io/badge/GitHub-Releases-18181B?style=for-the-badge&logo=github)](https://github.com/zen-dix/mono-ascii/releases)
 
 ![Widgets](https://img.shields.io/badge/Widgets-48-18181B?style=flat-square)
@@ -40,12 +40,13 @@ Pure **vibecode** project written in raw Java + XML (`aapt2` + `javac` + `d8` + 
 
 ---
 
-## In-App Colors, Constructor & Photo Studio
+## In-App Colors, Constructor & Media Studio
 
 You don't have to stick to black & white — **all colors and custom layouts can be customized directly inside the app** (`01B // ACCENT`, `WIDGET CONSTRUCTOR`):
 
 - **Visual Widget Constructor (`+ OPEN CUSTOM WIDGET CONSTRUCTOR`):** build your own 1- or 2-column TUI widget (`Custom TUI Widget`) with live animated canvas preview (`4×2` / `2×2` / `4×3`), **6 quick templates**, editable blocks (`CLOCK`, `TEXT`, `BAR`, `CMATRIX`, `CAVA`, `WAVE`, `STARS`, `SPARK`, `WEATHER`, `GITHUB`, `CRYPTO`, `DIVIDER`, `DOTS`), and customizable borders (`ROUNDED`, `SHARP`, `DASHED`, `NONE`).
-- **Multi-Photo -> High-Detail ASCII Art (`4 Slots`):** pick multiple photos directly from your **Gallery** to render sharpened, high-detail ASCII art in **1:1 Original Colors**, **Monochrome**, or **Active Accent** with a gentle **starry-sky twinkle** animation (`SCREEN_OFF` auto-pause). Tap the widget to cycle slots or corner to toggle color mode.
+- **Photo & Video -> High-Detail ASCII Art (`4 Slots`):** import **photos or short videos** directly from your **Gallery** into 4 independent slots. Photos render crisp and clean with **no effects by default (`FX: NONE`)**, with an optional **Starry-Sky twinkle (`FX: STARS`)** toggle; videos extract **12 smooth frames** and play natively in **`1:1 Color`**, **`Mono`**, or **`Accent`** (`SCREEN_OFF` auto-pause). Tap the widget to cycle slots or corner to cycle color mode.
+- **Categorized & Sortable Widget Browser:** filter all **48 widgets** across **7 category tabs** (`ALL`, `STUDIO & MEDIA`, `SYSTEM & CLI`, `AUDIO & VFX`, `PETS & FUN`, `HOLIDAY`, `INFO & DAILY`), cycle sorting (`GROUPED`, `A-Z`, `SIZE`), or search live by name/feature.
 - **Material 3 Dynamic (`Android 12+`):** pick `M3 A1`, `M3 A2`, or `M3 A3` directly from your live wallpaper palette, auto-adapting to light/dark themes.
 - **Pure `MONO` or Custom RGB:** pick quick swatches, fine-tune with **HUE / LUM** sliders, or enter any **`#RRGGBB` Hex** code — tinting Studio UI and all 48 widgets simultaneously.
 - **Surface Themes & Display:** `AUTO`, `OLED`, `PAPER`, `GLASS`, custom ASCII glyphs, **7 Fastfetch distro logos**, **`CLEAN`**, **`CRT`**, and **`ALIVE`** animations (`SCREEN_OFF` auto-pause), plus full-screen OTA update screen when new releases publish.
@@ -57,17 +58,18 @@ You don't have to stick to black & white — **all colors and custom layouts can
 
 | Category | Included Widgets |
 | :--- | :--- |
-| **Builder & Photo** | **Custom TUI Widget** (`4×2` resizable — DIY constructor + animated `CMatrix`/`Cava`/`Wave`/`Stars` blocks), **Photo -> ASCII Art** (`2×2` / `4×2` — 4 gallery photo slots, `1:1 Color` / `Mono` / `Accent`, starry twinkle) |
+| **Studio & Media** | **Custom TUI Widget** (`4×2` resizable — DIY constructor + animated `CMatrix`/`Cava`/`Wave`/`Stars` blocks), **Photo & Video -> ASCII** (`2×2` / `4×2` — 4 gallery photo/video slots, `1:1 Color` / `Mono` / `Accent`, `FX: NONE` default + optional `FX: STARS` + 12-frame video playback) |
 | **System & CLI** | **TUI System Logs (`dmesg` / `journalctl`)** (`4×2` live events), **Mini Fastfetch** (`4×2`, `4×3`), **Distro Logo** (`2×2`), **Btop** (`4×2`, `2×2`), **Telemetry 5×**, **Disk & RAM** (`2×2`, `4×2`), **Netstat & Ping**, **Action Toggle**, **Chrono Stopwatch** |
-| **Audio & Motion** | **Cava Visualizer** (`4×2`, `2×1` — 4 styles), **Lightning String** (`4×2`, `4×1`) |
-| **ASCII Art, 3D & Holiday** | **Water Ripple & Perlin 3D Terrain** (`4×2` · `.:-=+*#%@`), **Holiday Garland** (`4×1`), **Holiday Tree** (`2×2`), **Frost Snowman** (`2×2`), **Snowball Fight** (`4×2`), **ASCII Coder Pet** (`2×2` — sleeps `zZz` <20% battery), **Retro CRT TV `LT-99`** (`2×2`), **Anime Dance** (`2×2`), **Meme Cats** (`2×2`), **Cyber-Neko Pet** (`2×2`), **Gothic Eye** (`2×2` · [`asciieye`](https://github.com/excepterr/asciieye)), **Singularity Black Hole** (`2×2`), **CMatrix** (`2×2`), **ASCII Donut & 3D** (`2×2`), **Cozy Hearth** (`2×2`), **ASCII Bonsai** (`2×2`), **Game of Life** |
+| **Audio & VFX** | **Cava Visualizer** (`4×2`, `2×1`), **Lightning String** (`4×2`), **Water Ripple & Perlin 3D Terrain** (`4×2` · `.:-=+*#%@`), **Retro CRT TV `LT-99`** (`2×2`), **Singularity Black Hole** (`2×2`), **CMatrix** (`2×2`), **ASCII Donut & 3D** (`2×2`), **Gothic Eye** (`2×2` · [`asciieye`](https://github.com/excepterr/asciieye)), **Cozy Hearth** (`2×2`), **Game of Life** (`2×2`) |
+| **Pets & Fun** | **ASCII Coder Pet** (`2×2` — sleeps `zZz` <20% battery), **Cyber-Neko Pet** (`2×2`), **Anime Dance** (`2×2`), **Meme Cats** (`2×2`), **ASCII Bonsai** (`2×2`) |
+| **Holiday** | **Holiday Garland** (`4×1`), **Holiday Tree** (`2×2`), **Frost Snowman** (`2×2`), **Snowball Fight** (`4×2`) |
 | **Info & Daily** | **ASCII Weather Art** (`2×1`, `4×2` — animated rain `/`, snow `*`, drifting clouds `(~)`), **Multi-Currency & Crypto** (`2×1`, `4×2` — 26 selectable assets), **GitHub** (`2×1`, `4×2`, `4×3`), **Clock & Selectable World Zones**, **Calendar & Countdown**, **Year Matrix**, **Moon & Solar**, **Focus Pomodoro**, **Habit Matrix**, **Tally Counter**, **Terminal Notes**, **Dev Quotes**, **Entropy RNG** |
 
 ---
 
 ## Install & Build
 
-- **Download APK:** [**mono-ascii-widgets-v2.7.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
+- **Download APK:** [**mono-ascii-widgets-v2.8.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
 - **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases on launch and opens a full-screen terminal updater when a newer release is available.
 - **Build from source:**
 

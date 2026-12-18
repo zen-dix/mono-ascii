@@ -737,14 +737,19 @@ public final class Prefs {
         sp(ctx).edit().putString("custom_widget_json", json == null ? "" : json).apply();
     }
 
-    // --- Photo -> ASCII Art Multi-Slot Widget (v2.7) ---
+    // --- Photo & Video -> ASCII Art Multi-Slot Widget (v2.8) ---
     public static final int PHOTO_COLOR_1TO1 = 0;
     public static final int PHOTO_COLOR_MONO = 1;
     public static final int PHOTO_COLOR_ACCENT = 2;
+    public static final int PHOTO_FX_NONE = 0; // Default: no twinkle effects on pictures
+    public static final int PHOTO_FX_STARS = 1;
     public static final int PHOTO_SLOT_COUNT = 4;
 
     public static int getPhotoAsciiMode(Context ctx) { return Math.abs(sp(ctx).getInt("photo_ascii_mode", PHOTO_COLOR_1TO1)) % 3; }
     public static void setPhotoAsciiMode(Context ctx, int m) { sp(ctx).edit().putInt("photo_ascii_mode", Math.abs(m) % 3).apply(); }
+
+    public static int getPhotoAsciiFx(Context ctx) { return Math.abs(sp(ctx).getInt("photo_ascii_fx", PHOTO_FX_NONE)) % 2; }
+    public static void setPhotoAsciiFx(Context ctx, int fx) { sp(ctx).edit().putInt("photo_ascii_fx", Math.abs(fx) % 2).apply(); }
 
     public static int getPhotoAsciiDensity(Context ctx) { return Math.abs(sp(ctx).getInt("photo_ascii_dens", 1)) % 3; }
     public static void setPhotoAsciiDensity(Context ctx, int d) { sp(ctx).edit().putInt("photo_ascii_dens", Math.abs(d) % 3).apply(); }

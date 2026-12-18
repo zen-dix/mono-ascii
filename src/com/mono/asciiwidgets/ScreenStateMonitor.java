@@ -53,7 +53,7 @@ public final class ScreenStateMonitor {
         R.layout.widget_anim8,
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_logs,
-        R.layout.widget_anim12_fast,
+        R.layout.widget_video12,
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
@@ -88,8 +88,7 @@ public final class ScreenStateMonitor {
         CryptoWidgetProvider.class,
         StorageWidgetProvider.class,
         ChronoWidgetProvider.class,
-        CustomWidgetProvider.class,
-        PhotoAsciiWidgetProvider.class
+        CustomWidgetProvider.class
     };
 
     private static final int[] MICRO_LAYOUTS = {
@@ -104,7 +103,7 @@ public final class ScreenStateMonitor {
         R.layout.widget_life, R.layout.widget_rng,
         R.layout.widget_canvas, R.layout.widget_canvas,
         R.layout.widget_canvas, R.layout.widget_chrono,
-        R.layout.widget_canvas, R.layout.widget_canvas
+        R.layout.widget_canvas
     };
 
     public static boolean isAwakeAndUnlocked(Context ctx) {
@@ -128,6 +127,10 @@ public final class ScreenStateMonitor {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_USER_PRESENT);
+        filter.addAction(Intent.ACTION_POWER_CONNECTED);
+        filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        filter.addAction(Intent.ACTION_BATTERY_LOW);
+        filter.addAction(Intent.ACTION_BATTERY_OKAY);
         try {
             ctx.registerReceiver(new BroadcastReceiver() {
                 @Override
@@ -141,8 +144,14 @@ public final class ScreenStateMonitor {
                             setAnimatedWidgetsActive(ctx, unlocked);
                             if (unlocked) {
                                 NowPlayingWidgetProvider.pokeCavaIfPinned(ctx);
+                                CoderPetWidgetProvider.pokeFromMonitor(ctx);
                             }
                         });
+                    } else if (Intent.ACTION_POWER_CONNECTED.equals(act)
+                            || Intent.ACTION_POWER_DISCONNECTED.equals(act)
+                            || Intent.ACTION_BATTERY_LOW.equals(act)
+                            || Intent.ACTION_BATTERY_OKAY.equals(act)) {
+                        BaseAsciiWidgetProvider.EXEC.execute(() -> CoderPetWidgetProvider.pokeFromMonitor(ctx));
                     }
                 }
             }, filter);
@@ -156,8 +165,13 @@ public final class ScreenStateMonitor {
                 int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, ANIM_PROVIDERS[i]));
                 if (ids == null || ids.length == 0) continue;
                 RemoteViews rv = new RemoteViews(ctx.getPackageName(), ANIM_LAYOUTS[i]);
-                rv.setViewVisibility(R.id.anim_flipper, active ? View.VISIBLE : View.GONE);
-                rv.setViewVisibility(R.id.anim_idle, active ? View.GONE : View.VISIBLE);
+                if (ANIM_LAYOUTS[i] == R.layout.widget_video12) {
+                    rv.setViewVisibility(R.id.tui_flipper, active ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.widget_canvas, active ? View.GONE : View.VISIBLE);
+                } else {
+                    rv.setViewVisibility(R.id.anim_flipper, active ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.anim_idle, active ? View.GONE : View.VISIBLE);
+                }
                 for (int id : ids) {
                     mgr.partiallyUpdateAppWidget(id, rv);
                 }
@@ -221,5 +235,23 @@ public final class ScreenStateMonitor {
                 }
             } catch (Throwable ignored) {}
         }
+
+        // Photo & Video -> ASCII widget: animate only for videos or when FX: STARS is enabled
+        try {
+            int[] photoIds = mgr.getAppWidgetIds(new ComponentName(ctx, PhotoAsciiWidgetProvider.class));
+            if (photoIds != null && photoIds.length > 0) {
+                boolean starsFx = (Prefs.getPhotoAsciiFx(ctx) == Prefs.PHOTO_FX_STARS);
+                for (int id : photoIds) {
+                    int slot = Prefs.getPhotoWidgetSlot(ctx, id);
+                    boolean isVid = PhotoProcessor.isVideoSlot(ctx, slot);
+                    boolean slotAnim = animOn && (isVid || starsFx);
+                    int layoutId = isVid ? R.layout.widget_video12 : R.layout.widget_canvas;
+                    RemoteViews rv = new RemoteViews(ctx.getPackageName(), layoutId);
+                    rv.setViewVisibility(R.id.tui_flipper, slotAnim ? View.VISIBLE : View.GONE);
+                    rv.setViewVisibility(R.id.widget_canvas, slotAnim ? View.GONE : View.VISIBLE);
+                    mgr.partiallyUpdateAppWidget(id, rv);
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 }

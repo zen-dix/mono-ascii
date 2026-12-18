@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,6 +24,8 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -30,6 +34,23 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
 
     private static final int REQ_PICK_PHOTO_BASE = 1020;
+    private static final int REQ_PICK_VIDEO_BASE = 1030;
+
+    private static final int CAT_ALL    = 0;
+    private static final int CAT_STUDIO = 1;
+    private static final int CAT_SYSTEM = 2;
+    private static final int CAT_MOTION = 3;
+    private static final int CAT_PETS   = 4;
+    private static final int CAT_XMAS   = 5;
+    private static final int CAT_INFO   = 6;
+    private static final String[] CAT_LABELS = {
+        "ALL", "STUDIO & MEDIA", "SYSTEM & CLI", "AUDIO & VFX", "PETS & FUN", "HOLIDAY", "INFO & DAILY"
+    };
+
+    private static final int SORT_CATEGORY = 0;
+    private static final int SORT_ALPHA    = 1;
+    private static final int SORT_SIZE     = 2;
+    private static final String[] SORT_LABELS = { "SORT: GROUPED", "SORT: A-Z", "SORT: SIZE" };
 
     private final ExecutorService exec = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -39,10 +60,14 @@ public class MainActivity extends Activity {
     private LinearLayout rowAccentPills;
     private LinearLayout rowM3Pills;
     private LinearLayout rowStylePills;
+    private LinearLayout rowCatTabs;
     private LinearLayout galleryContainer;
     private LinearLayout wxResultsContainer;
     private View viewAccentSwatch;
     private EditText etAccentHex;
+    private EditText etWidgetSearch;
+    private TextView tvGalleryHdr;
+    private TextView btnWidgetSort;
     private SeekBar seekAccentHue;
     private SeekBar seekAccentVal;
     private EditText etGithubUser;
@@ -65,6 +90,9 @@ public class MainActivity extends Activity {
     private boolean needsGalleryRefreshOnResume = false;
     private boolean syncingSliders = false;
     private int galleryGeneration = 0;
+    private int selectedCategory = CAT_ALL;
+    private int gallerySortMode = SORT_CATEGORY;
+    private List<PreviewItem> cachedGalleryItems = Collections.emptyList();
     private int activeWorldSlot = 0;
     private boolean worldPickerOpen = false;
     private int activeCryptoSlot = 0;
@@ -93,10 +121,14 @@ public class MainActivity extends Activity {
         rowM3Pills = findViewById(R.id.row_m3_pills);
         rowStylePills = findViewById(R.id.row_style_pills);
         rowDistroPills = findViewById(R.id.row_distro_pills);
+        rowCatTabs = findViewById(R.id.row_cat_tabs);
         galleryContainer = findViewById(R.id.gallery_container);
         wxResultsContainer = findViewById(R.id.wx_results_container);
         viewAccentSwatch = findViewById(R.id.view_accent_swatch);
         etAccentHex = findViewById(R.id.et_accent_hex);
+        etWidgetSearch = findViewById(R.id.et_widget_search);
+        tvGalleryHdr = findViewById(R.id.tv_gallery_hdr);
+        btnWidgetSort = findViewById(R.id.btn_widget_sort);
         seekAccentHue = findViewById(R.id.seek_accent_hue);
         seekAccentVal = findViewById(R.id.seek_accent_val);
         etGithubUser = findViewById(R.id.et_github_user);
@@ -171,8 +203,8 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        final Uri uri = data.getData();
         if (requestCode >= REQ_PICK_PHOTO_BASE && requestCode < REQ_PICK_PHOTO_BASE + Prefs.PHOTO_SLOT_COUNT) {
-            final Uri uri = data.getData();
             final int slot = requestCode - REQ_PICK_PHOTO_BASE;
             Prefs.setPhotoActiveSlot(this, slot);
             tvStatus.setText("IMPORTING GALLERY PIC #" + (slot + 1) + "...");
@@ -190,6 +222,27 @@ public class MainActivity extends Activity {
                     } else {
                         tvStatus.setText("PHOTO IMPORT FAILED");
                         Toast.makeText(this, "Could not decode selected image", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        } else if (requestCode >= REQ_PICK_VIDEO_BASE && requestCode < REQ_PICK_VIDEO_BASE + Prefs.PHOTO_SLOT_COUNT) {
+            final int slot = requestCode - REQ_PICK_VIDEO_BASE;
+            Prefs.setPhotoActiveSlot(this, slot);
+            tvStatus.setText("EXTRACTING VIDEO FRAMES FOR #" + (slot + 1) + "...");
+            exec.execute(() -> {
+                int frames = PhotoProcessor.importVideoFromUri(this, uri, slot);
+                Bitmap preview = frames > 0 ? PhotoAsciiWidgetProvider.renderSlot(this, slot, 165, 165, 0) : null;
+                if (preview != null) AsciiDraw.applyScanlines(this, preview);
+                ui.post(() -> {
+                    if (frames > 0) {
+                        tvStatus.setText("VIDEO #" + (slot + 1) + " READY (" + frames + " FRAMES)");
+                        if (photoSlotRebuild != null) photoSlotRebuild.run();
+                        if (photoAsciiPreviewIv != null) photoAsciiPreviewIv.setImageBitmap(preview);
+                        else renderGallery();
+                        WidgetUpdater.refreshAll(this, false);
+                    } else {
+                        tvStatus.setText("VIDEO IMPORT FAILED");
+                        Toast.makeText(this, "Could not extract video frames", Toast.LENGTH_SHORT).show();
                     }
                 });
             });
@@ -613,6 +666,25 @@ public class MainActivity extends Activity {
             renderGallery();
             WidgetUpdater.refreshAll(this, false);
         });
+
+        if (btnWidgetSort != null) {
+            btnWidgetSort.setText(SORT_LABELS[gallerySortMode]);
+            btnWidgetSort.setOnClickListener(v -> {
+                gallerySortMode = (gallerySortMode + 1) % SORT_LABELS.length;
+                btnWidgetSort.setText(SORT_LABELS[gallerySortMode]);
+                applyGalleryFilter();
+            });
+        }
+
+        if (etWidgetSearch != null) {
+            etWidgetSearch.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override public void afterTextChanged(Editable s) { applyGalleryFilter(); }
+            });
+        }
+
+        buildCategoryTabs();
     }
 
     private void checkForUpdates(final boolean silent) {
@@ -644,13 +716,18 @@ public class MainActivity extends Activity {
         final Bitmap bmp;
         final int dpW;
         final int dpH;
-        PreviewItem(String title, String sub, Class<?> cls, Bitmap bmp, int dpW, int dpH) {
+        final int category;
+        final int sizeRank;
+        PreviewItem(String title, String sub, Class<?> cls, Bitmap bmp, int dpW, int dpH,
+                    int category, int sizeRank) {
             this.title = title;
             this.sub = sub;
             this.cls = cls;
             this.bmp = bmp;
             this.dpW = dpW;
             this.dpH = dpH;
+            this.category = category;
+            this.sizeRank = sizeRank;
         }
     }
 
@@ -659,101 +736,101 @@ public class MainActivity extends Activity {
         exec.execute(() -> {
             List<PreviewItem> items = new ArrayList<>(48);
             items.add(new PreviewItem("CUSTOM TUI WIDGET [CONSTRUCTOR · 4×2]", "BLOCKS + ANIM CMATRIX / CAVA / WAVE / STARS", CustomWidgetProvider.class,
-                    CustomWidgetProvider.render(this, 320, 150), 320, 150));
-            items.add(new PreviewItem("PHOTO -> ASCII ART [2×2 / 4×2]", "MULTI-PHOTO (4 SLOTS) · 1:1 COLOR · MONO · ACCENT", PhotoAsciiWidgetProvider.class,
-                    PhotoAsciiWidgetProvider.render(this, 165, 165), 165, 165));
+                    CustomWidgetProvider.render(this, 320, 150), 320, 150, CAT_STUDIO, 3));
+            items.add(new PreviewItem("PHOTO & VIDEO -> ASCII [2×2 / 4×2]", "4 SLOTS · GALLERY PIC OR VIDEO · CLEAN NO-FX DEFAULT", PhotoAsciiWidgetProvider.class,
+                    PhotoAsciiWidgetProvider.render(this, 165, 165), 165, 165, CAT_STUDIO, 2));
             items.add(new PreviewItem("WAVE // PERLIN 3D TERRAIN [4×2 · ANIM]", "HEIGHT MATRIX (.:-=+*#%@) · RIPPLES / SWELL (TAP)", RippleTerrainWidgetProvider.class,
-                    RippleTerrainWidgetProvider.render(this, 320, 140), 320, 140));
+                    RippleTerrainWidgetProvider.render(this, 320, 140), 320, 140, CAT_MOTION, 3));
             items.add(new PreviewItem("HOLIDAY GARLAND [4×1 · ANIM]", "CHASE / TWINKLE / PULSE · TAP TO CYCLE", XmasGarlandWidgetProvider.class,
-                    XmasGarlandWidgetProvider.render(this, 320, 74), 320, 74));
+                    XmasGarlandWidgetProvider.render(this, 320, 74), 320, 74, CAT_XMAS, 1));
             items.add(new PreviewItem("HOLIDAY TREE [2×2 · ANIM]", "TWINKLING PINE + STAR + GIFTS & SNOW (TAP)", XmasTreeWidgetProvider.class,
-                    XmasTreeWidgetProvider.render(this, 165, 165), 165, 165));
+                    XmasTreeWidgetProvider.render(this, 165, 165), 165, 165, CAT_XMAS, 2));
             items.add(new PreviewItem("FROST SNOWMAN [2×2 · ANIM]", "WAVING SNOWMAN IN TOP HAT & SCARF (TAP)", SnowmanWidgetProvider.class,
-                    SnowmanWidgetProvider.render(this, 165, 165), 165, 165));
+                    SnowmanWidgetProvider.render(this, 165, 165), 165, 165, CAT_XMAS, 2));
             items.add(new PreviewItem("SNOWBALL FIGHT [4×2 · ANIM]", "DUEL & SPLAT-AT-YOU THROWING ANIM (TAP)", SnowballWidgetProvider.class,
-                    SnowballWidgetProvider.render(this, 320, 140), 320, 140));
+                    SnowballWidgetProvider.render(this, 320, 140), 320, 140, CAT_XMAS, 3));
             items.add(new PreviewItem("TUI SYSTEM LOGS [4×2 · LIVE]", "DMESG -W / JOURNALCTL · BAT · NET · RAM", SystemLogsWidgetProvider.class,
-                    SystemLogsWidgetProvider.render(this, 320, 142), 320, 142));
+                    SystemLogsWidgetProvider.render(this, 320, 142), 320, 142, CAT_SYSTEM, 3));
             items.add(new PreviewItem("ASCII CODER PET [2×2 · ANIM]", "TYPES CODE WHEN ACTIVE · SLEEPS zZz <20% BAT", CoderPetWidgetProvider.class,
-                    CoderPetWidgetProvider.render(this, 165, 165), 165, 165));
+                    CoderPetWidgetProvider.render(this, 165, 165), 165, 165, CAT_PETS, 2));
             items.add(new PreviewItem("RETRO CRT TV // 90s-00s [2×2 · ANIM]", "LT-99 TUBE · STATIC / TEST / VHS / TXT / DVD (TAP)", RetroTvWidgetProvider.class,
-                    RetroTvWidgetProvider.render(this, 165, 165), 165, 165));
+                    RetroTvWidgetProvider.render(this, 165, 165), 165, 165, CAT_MOTION, 2));
             items.add(new PreviewItem("ASCII PET // NEKO [2×2 · ANIM]", "TAMAGOTCHI CYBER-CAT · TAP FEED OR PLAY", PetWidgetProvider.class,
-                    PetWidgetProvider.render(this, 165, 165), 165, 165));
+                    PetWidgetProvider.render(this, 165, 165), 165, 165, CAT_PETS, 2));
             items.add(new PreviewItem("COZY HEARTH // SCENES [2×2 · ANIM]", "FIREPLACE · RAIN · WARP STARS (ACCENT/MONO)", HearthWidgetProvider.class,
-                    HearthWidgetProvider.render(this, 165, 165), 165, 165));
+                    HearthWidgetProvider.render(this, 165, 165), 165, 165, CAT_MOTION, 2));
             items.add(new PreviewItem("DISK & RAM GAUGE [2×2 / 4×2]", "/DATA STORAGE · RAM · ZRAM/SWAP (TAP MODE)", StorageWidgetProvider.class,
-                    StorageWidgetProvider.render(this, 165, 165), 165, 165));
+                    StorageWidgetProvider.render(this, 165, 165), 165, 165, CAT_SYSTEM, 2));
             items.add(new PreviewItem("CHRONO // STOPWATCH [2×2 · LIVE]", "HARDWARE SECONDS CHRONOMETER · START/RST", ChronoWidgetProvider.class,
-                    ChronoWidgetProvider.render(this, 165, 165), 165, 165));
+                    ChronoWidgetProvider.render(this, 165, 165), 165, 165, CAT_SYSTEM, 2));
             items.add(new PreviewItem("SINGULARITY // BLACK HOLE [2×2 · ANIM]", "GARGANTUA ACCRETION DISK · MONO/ACCENT", BlackHoleWidgetProvider.class,
-                    BlackHoleWidgetProvider.render(this, 165, 165), 165, 165));
+                    BlackHoleWidgetProvider.render(this, 165, 165), 165, 165, CAT_MOTION, 2));
             items.add(new PreviewItem("CMATRIX // DIGITAL RAIN [2×2 · ANIM]", "TERMINAL DIGITAL RAIN · MONO/ACCENT", CmatrixWidgetProvider.class,
-                    CmatrixWidgetProvider.render(this, 165, 165), 165, 165));
+                    CmatrixWidgetProvider.render(this, 165, 165), 165, 165, CAT_MOTION, 2));
             items.add(new PreviewItem("GOTHIC ASCII EYE [2×2 · ANIM]", "EXCEPTERR/ASCIIEYE PORT · MONO/ACCENT", AsciiEyeWidgetProvider.class,
-                    AsciiEyeWidgetProvider.render(this, 165, 165), 165, 165));
+                    AsciiEyeWidgetProvider.render(this, 165, 165), 165, 165, CAT_MOTION, 2));
             items.add(new PreviewItem("LIGHTNING STRING [4×2 · ANIM]", "ALWAYS-VIBRATING ELECTRIC ARC · AUDIO REACTIVE", LightningWidgetProvider.class,
-                    LightningWidgetProvider.render(this, 320, 120), 320, 120));
+                    LightningWidgetProvider.render(this, 320, 120), 320, 120, CAT_MOTION, 3));
             items.add(new PreviewItem("ASCII DONUT & 3D [2×2 · ANIM]", "DONUT.C · CUBE · PYRAMID (TAP TO SWAP)", Ascii3dWidgetProvider.class,
-                    Ascii3dWidgetProvider.render(this, 165, 165), 165, 165));
+                    Ascii3dWidgetProvider.render(this, 165, 165), 165, 165, CAT_MOTION, 2));
             items.add(new PreviewItem("MINI FASTFETCH [4×2 / 4×3]", "7 DISTROS · STORAGE · RAM · BATTERY · SWATCHES", FastfetchWidgetProvider.class,
-                    FastfetchWidgetProvider.render(this, 320, 164), 320, 164));
+                    FastfetchWidgetProvider.render(this, 320, 164), 320, 164, CAT_SYSTEM, 3));
             items.add(new PreviewItem("CRYPTO MINI [2×1]", formatCryptoSubtitle(), CryptoCompactWidgetProvider.class,
-                    CryptoRenderer.render(this, 175, 72, true), 175, 72));
+                    CryptoRenderer.render(this, 175, 72, true), 175, 72, CAT_INFO, 1));
             items.add(new PreviewItem("CRYPTO TICKER [4×2]", formatCryptoSubtitle(), CryptoWidgetProvider.class,
-                    CryptoRenderer.render(this, 320, 134, false), 320, 134));
+                    CryptoRenderer.render(this, 320, 134, false), 320, 134, CAT_INFO, 3));
             items.add(new PreviewItem("BTOP // HTOP MONITOR [4×2 / 2×2]", "TAP TO CYCLE: CORES · PROCS · BATTERY mA", BtopWidgetProvider.class,
-                    BtopWidgetProvider.render(this, 320, 148, false), 320, 148));
+                    BtopWidgetProvider.render(this, 320, 148, false), 320, 148, CAT_SYSTEM, 3));
             items.add(new PreviewItem("ANIME DANCE [2×2 · ANIMATED]", "IDOL · DIVA · MAID · KITSUNE · NEKO (TAP)", AnimeDanceWidgetProvider.class,
-                    AnimeDanceWidgetProvider.render(this, 165, 155), 165, 155));
+                    AnimeDanceWidgetProvider.render(this, 165, 155), 165, 155, CAT_PETS, 2));
             items.add(new PreviewItem("MEME CATS [2×2 · ANIMATED]", "OIIA · MAXWELL · POP CAT · BONGO (TAP)", MemeCatWidgetProvider.class,
-                    MemeCatWidgetProvider.render(this, 165, 155), 165, 155));
+                    MemeCatWidgetProvider.render(this, 165, 155), 165, 155, CAT_PETS, 2));
             items.add(new PreviewItem("DISTRO LOGO [2×2]", "TAP WIDGET FOR FASTFETCH COLOR / MONO", DistroLogoWidgetProvider.class,
-                    DistroLogoWidgetProvider.render(this, 165, 155), 165, 155));
+                    DistroLogoWidgetProvider.render(this, 165, 155), 165, 155, CAT_SYSTEM, 2));
             items.add(new PreviewItem("ASCII BONSAI [2×2 · ANIMATED]", "SWAYING LEAVES · TAP FOR SAKURA COLOR / MONO", BonsaiWidgetProvider.class,
-                    BonsaiWidgetProvider.render(this, 165, 165), 165, 165));
+                    BonsaiWidgetProvider.render(this, 165, 165), 165, 165, CAT_PETS, 2));
             items.add(new PreviewItem("CAVA VISUALIZER [4×2 / 2×1]", "ALWAYS-ON ASCII CAVA · TAP TO CYCLE STYLE", NowPlayingWidgetProvider.class,
-                    NowPlayingWidgetProvider.render(this, 320, 120), 320, 120));
+                    NowPlayingWidgetProvider.render(this, 320, 120), 320, 120, CAT_MOTION, 3));
             items.add(new PreviewItem("NETSTAT & PING [4×2 / 2×2]", "LOCAL IP · VPN/PROXY · TAP PING 1.1.1.1", NetstatWidgetProvider.class,
-                    NetstatWidgetProvider.render(this, 320, 138), 320, 138));
+                    NetstatWidgetProvider.render(this, 320, 138), 320, 138, CAT_SYSTEM, 3));
             items.add(new PreviewItem("ACTION TOGGLE [2×2]", "INTERACTIVE [ON/OFF] TORCH / WI-FI / TERMUX", ToggleWidgetProvider.class,
-                    ToggleWidgetProvider.render(this, 170, 158), 170, 158));
+                    ToggleWidgetProvider.render(this, 170, 158), 170, 158, CAT_SYSTEM, 2));
             items.add(new PreviewItem("GAME OF LIFE [2×2]", "CONWAY ASCII CELLULAR AUTOMATON", LifeWidgetProvider.class,
-                    LifeWidgetProvider.render(this, 170, 162), 170, 162));
+                    LifeWidgetProvider.render(this, 170, 162), 170, 162, CAT_MOTION, 2));
             items.add(new PreviewItem("ENTROPY & DICE [2×2]", "INTERACTIVE D20 / COIN / HEX32", RngWidgetProvider.class,
-                    RngWidgetProvider.render(this, 170, 158), 170, 158));
+                    RngWidgetProvider.render(this, 170, 158), 170, 158, CAT_INFO, 2));
             items.add(new PreviewItem("SYSTEM TELEMETRY 5× [4×2 / 2×2]", "BAT · RAM · DISK · CPU · VOLUME (RESIZABLE)", SystemWidgetProvider.class,
-                    SystemWidgetProvider.render(this, 320, 160), 320, 160));
+                    SystemWidgetProvider.render(this, 320, 160), 320, 160, CAT_SYSTEM, 3));
             items.add(new PreviewItem("WEATHER MINI [2×1]", "COMPACT ASCII WEATHER PILL", WeatherMiniWidgetProvider.class,
-                    WeatherMiniWidgetProvider.render(this, 175, 72), 175, 72));
+                    WeatherMiniWidgetProvider.render(this, 175, 72), 175, 72, CAT_INFO, 1));
             items.add(new PreviewItem("WEATHER FULL [4×2 / 2×2]", "OPEN-METEO ASCII ART & 12H SPARKLINE", WeatherWidgetProvider.class,
-                    WeatherWidgetProvider.render(this, 320, 134), 320, 134));
+                    WeatherWidgetProvider.render(this, 320, 134), 320, 134, CAT_INFO, 3));
             items.add(new PreviewItem("GITHUB COMPACT [2×1]", "14-WEEK STREAK & COMMITS", GithubCompactWidgetProvider.class,
-                    GithubRenderer.render(this, 175, 72, GithubRenderer.MODE_COMPACT), 175, 72));
+                    GithubRenderer.render(this, 175, 72, GithubRenderer.MODE_COMPACT), 175, 72, CAT_INFO, 1));
             items.add(new PreviewItem("GITHUB MEDIUM [4×2]", "28-WEEK CALENDAR + STATS", GithubMediumWidgetProvider.class,
-                    GithubRenderer.render(this, 320, 136, GithubRenderer.MODE_MEDIUM), 320, 136));
+                    GithubRenderer.render(this, 320, 136, GithubRenderer.MODE_MEDIUM), 320, 136, CAT_INFO, 3));
             items.add(new PreviewItem("GITHUB FULL YEAR [4×3]", "52-WEEK HEATMAP + MONTHLY CADENCE", GithubLargeWidgetProvider.class,
-                    GithubRenderer.render(this, 320, 212, GithubRenderer.MODE_LARGE), 320, 212));
+                    GithubRenderer.render(this, 320, 212, GithubRenderer.MODE_LARGE), 320, 212, CAT_INFO, 4));
             items.add(new PreviewItem("CHRONOS CLOCK [4×2]", "LIVE MONO TIME + DAY/YEAR/ALARM", ClockWidgetProvider.class,
-                    ClockWidgetProvider.render(this, 320, 128, true), 320, 128));
+                    ClockWidgetProvider.render(this, 320, 128, true), 320, 128, CAT_INFO, 3));
             items.add(new PreviewItem("WORLD ZONES [4×2 / 2×2]", formatZonesSubtitle(), WorldClockWidgetProvider.class,
-                    WorldClockWidgetProvider.render(this, 320, 126), 320, 126));
+                    WorldClockWidgetProvider.render(this, 320, 126), 320, 126, CAT_INFO, 3));
             items.add(new PreviewItem("YEAR DOT-MATRIX [4×2 / 2×2]", "365-DAY MINIMALIST MATRIX GRID", YearDotsWidgetProvider.class,
-                    YearDotsWidgetProvider.render(this, 320, 138), 320, 138));
+                    YearDotsWidgetProvider.render(this, 320, 138), 320, 138, CAT_INFO, 3));
             items.add(new PreviewItem("MOON & SOLAR [2×2 / 4×2]", "SHADED ASCII LUNAR PHASE + CYCLE", AstroWidgetProvider.class,
-                    AstroWidgetProvider.render(this, 175, 162), 175, 162));
+                    AstroWidgetProvider.render(this, 175, 162), 175, 162, CAT_INFO, 2));
             items.add(new PreviewItem("FOCUS POMODORO [2×2]", "INTERACTIVE 25/50/05M TIMER", FocusWidgetProvider.class,
-                    FocusWidgetProvider.render(this, 170, 165), 170, 165));
+                    FocusWidgetProvider.render(this, 170, 165), 170, 165, CAT_INFO, 2));
             items.add(new PreviewItem("TALLY COUNTER [2×2]", "INTERACTIVE - / 0 / +1 COUNTER", CounterWidgetProvider.class,
-                    CounterWidgetProvider.render(this, 170, 162), 170, 162));
+                    CounterWidgetProvider.render(this, 170, 162), 170, 162, CAT_INFO, 2));
             items.add(new PreviewItem("HABIT MATRIX [4×2]", "TAP WIDGET ROWS TO CHECK TODAY", HabitWidgetProvider.class,
-                    HabitWidgetProvider.render(this, 320, 148), 320, 148));
+                    HabitWidgetProvider.render(this, 320, 148), 320, 148, CAT_INFO, 3));
             items.add(new PreviewItem("CALENDAR & COUNTDOWN [4×2 / 2×2]", "MONTHLY ASCII GRID + EVENT T-MINUS", CalendarWidgetProvider.class,
-                    CalendarWidgetProvider.render(this, 320, 148), 320, 148));
+                    CalendarWidgetProvider.render(this, 320, 148), 320, 148, CAT_INFO, 3));
             items.add(new PreviewItem("TERMINAL NOTES [4×2]", "NUMBERED SCRATCHPAD LINES", NoteWidgetProvider.class,
-                    NoteWidgetProvider.render(this, 320, 136), 320, 136));
+                    NoteWidgetProvider.render(this, 320, 136), 320, 136, CAT_INFO, 3));
             items.add(new PreviewItem("DEV & STOIC QUOTES [4×2]", "TAP [NEXT ->] TO CYCLE QUOTES", QuoteWidgetProvider.class,
-                    QuoteWidgetProvider.render(this, 320, 126), 320, 126));
+                    QuoteWidgetProvider.render(this, 320, 126), 320, 126, CAT_INFO, 3));
 
             for (PreviewItem it : items) {
                 AsciiDraw.applyScanlines(this, it.bmp);
@@ -761,12 +838,119 @@ public class MainActivity extends Activity {
 
             ui.post(() -> {
                 if (gen != galleryGeneration || isFinishing()) return;
-                galleryContainer.removeAllViews();
-                for (PreviewItem it : items) {
-                    addPreviewCard(it.title, it.sub, it.cls, it.bmp, it.dpW, it.dpH);
-                }
+                cachedGalleryItems = items;
+                buildCategoryTabs();
+                applyGalleryFilter();
             });
         });
+    }
+
+    private void buildCategoryTabs() {
+        if (rowCatTabs == null) return;
+        rowCatTabs.removeAllViews();
+        ThemePalette pal = ThemePalette.resolve(this);
+        int onBg = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+        int onFg = pal.hasAccent ? pal.accentTextOn : 0xFF09090B;
+
+        int[] counts = new int[CAT_LABELS.length];
+        counts[CAT_ALL] = cachedGalleryItems.size();
+        for (PreviewItem it : cachedGalleryItems) {
+            if (it.category >= 0 && it.category < counts.length) counts[it.category]++;
+        }
+
+        for (int i = 0; i < CAT_LABELS.length; i++) {
+            final int cat = i;
+            boolean active = selectedCategory == cat;
+            TextView pill = new TextView(this);
+            pill.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            pill.setTextSize(9.2f);
+            String suffix = cachedGalleryItems.isEmpty() ? "" : (" [" + counts[i] + "]");
+            pill.setText(CAT_LABELS[i] + suffix);
+            pill.setPadding(dp(10), dp(7), dp(10), dp(7));
+            pill.setBackgroundColor(active ? onBg : 0xFF141418);
+            pill.setTextColor(active ? onFg : 0xFFA1A1AA);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, dp(6), 0);
+            pill.setLayoutParams(lp);
+            pill.setOnClickListener(v -> {
+                selectedCategory = cat;
+                buildCategoryTabs();
+                applyGalleryFilter();
+            });
+            rowCatTabs.addView(pill);
+        }
+    }
+
+    private void applyGalleryFilter() {
+        if (galleryContainer == null) return;
+        String query = etWidgetSearch != null
+                ? etWidgetSearch.getText().toString().trim().toLowerCase(Locale.US)
+                : "";
+
+        List<PreviewItem> filtered = new ArrayList<>();
+        for (PreviewItem it : cachedGalleryItems) {
+            if (selectedCategory != CAT_ALL && it.category != selectedCategory) continue;
+            if (!query.isEmpty()) {
+                String hay = (it.title + " " + it.sub + " " + CAT_LABELS[it.category]).toLowerCase(Locale.US);
+                if (!hay.contains(query)) continue;
+            }
+            filtered.add(it);
+        }
+
+        if (gallerySortMode == SORT_CATEGORY) {
+            Collections.sort(filtered, (a, b) -> Integer.compare(a.category, b.category));
+        } else if (gallerySortMode == SORT_ALPHA) {
+            Collections.sort(filtered, (a, b) -> a.title.compareToIgnoreCase(b.title));
+        } else if (gallerySortMode == SORT_SIZE) {
+            Collections.sort(filtered, (a, b) -> {
+                int c = Integer.compare(a.sizeRank, b.sizeRank);
+                return c != 0 ? c : a.title.compareToIgnoreCase(b.title);
+            });
+        }
+
+        if (tvGalleryHdr != null) {
+            tvGalleryHdr.setText("WIDGETS // " + filtered.size() + " OF " + cachedGalleryItems.size());
+        }
+
+        photoAsciiPreviewIv = null;
+        photoSlotRebuild = null;
+        cryptoMiniPreviewIv = null;
+        cryptoMiniSubTv = null;
+        galleryContainer.removeAllViews();
+        if (filtered.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setTypeface(Typeface.MONOSPACE);
+            empty.setTextSize(10.5f);
+            empty.setTextColor(0xFF71717A);
+            empty.setPadding(dp(4), dp(14), dp(4), dp(14));
+            empty.setText("// NO MATCHING WIDGETS FOR \"" + query + "\"");
+            galleryContainer.addView(empty);
+            return;
+        }
+
+        int lastCat = -1;
+        for (PreviewItem it : filtered) {
+            if (gallerySortMode == SORT_CATEGORY && selectedCategory == CAT_ALL && it.category != lastCat) {
+                lastCat = it.category;
+                addCategoryHeader(CAT_LABELS[lastCat]);
+            }
+            addPreviewCard(it.title, it.sub, it.cls, it.bmp, it.dpW, it.dpH);
+        }
+    }
+
+    private void addCategoryHeader(String label) {
+        ThemePalette pal = ThemePalette.resolve(this);
+        TextView hdr = new TextView(this);
+        hdr.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        hdr.setTextSize(9.8f);
+        hdr.setTextColor(pal.hasAccent ? pal.accent : 0xFFA1A1AA);
+        hdr.setText("// [ " + label + " ] -------------------------");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(2), dp(6), dp(2), dp(8));
+        hdr.setLayoutParams(lp);
+        galleryContainer.addView(hdr);
     }
 
     private String formatZonesSubtitle() {
@@ -853,12 +1037,17 @@ public class MainActivity extends Activity {
         galleryContainer.addView(card);
     }
 
-    private void launchGalleryPicker(int slot) {
-        int reqCode = REQ_PICK_PHOTO_BASE + (Math.abs(slot) % Prefs.PHOTO_SLOT_COUNT);
+    private void launchGalleryPicker(int slot, boolean isVideo) {
+        int s = Math.abs(slot) % Prefs.PHOTO_SLOT_COUNT;
+        int reqCode = (isVideo ? REQ_PICK_VIDEO_BASE : REQ_PICK_PHOTO_BASE) + s;
+        String mime = isVideo ? "video/*" : "image/*";
+        Uri mediaUri = isVideo
+                ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         try {
-            // Direct Gallery app intent (Samsung Gallery / MIUI Gallery / Google Photos) rather than File Manager
-            Intent galleryPick = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-            galleryPick.setType("image/*");
+            // Direct Gallery app intent rather than File Manager
+            Intent galleryPick = new Intent(Intent.ACTION_PICK, mediaUri);
+            galleryPick.setType(mime);
             if (galleryPick.resolveActivity(getPackageManager()) != null) {
                 startActivityForResult(galleryPick, reqCode);
                 return;
@@ -866,9 +1055,8 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
 
         try {
-            // Android Photo Picker fallback
             Intent photoPicker = new Intent("android.provider.action.PICK_IMAGES");
-            photoPicker.setType("image/*");
+            photoPicker.setType(mime);
             if (photoPicker.resolveActivity(getPackageManager()) != null) {
                 startActivityForResult(photoPicker, reqCode);
                 return;
@@ -877,7 +1065,7 @@ public class MainActivity extends Activity {
 
         try {
             Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
-            fallback.setType("image/*");
+            fallback.setType(mime);
             fallback.addCategory(Intent.CATEGORY_OPENABLE);
             startActivityForResult(fallback, reqCode);
         } catch (Throwable t) {
@@ -933,7 +1121,9 @@ public class MainActivity extends Activity {
         wrap.addView(r3);
 
         Runnable refresh = () -> exec.execute(() -> {
-            Bitmap b = PhotoAsciiWidgetProvider.render(this, 165, 165);
+            int slot = Prefs.getPhotoActiveSlot(this);
+            int frameIdx = PhotoProcessor.isVideoSlot(this, slot) ? 0 : -1;
+            Bitmap b = PhotoAsciiWidgetProvider.renderSlot(this, slot, 165, 165, frameIdx);
             AsciiDraw.applyScanlines(this, b);
             ui.post(() -> previewIv.setImageBitmap(b));
             WidgetUpdater.refreshAll(this, false);
@@ -949,8 +1139,10 @@ public class MainActivity extends Activity {
             int activeSlot = Prefs.getPhotoActiveSlot(this);
             for (int i = 0; i < Prefs.PHOTO_SLOT_COUNT; i++) {
                 final int sIdx = i;
+                boolean isVid = PhotoProcessor.isVideoSlot(this, sIdx);
                 boolean has = PhotoProcessor.hasCustomPhoto(this, sIdx);
-                TextView sb = makeInlineBtn("#" + (sIdx + 1) + (has ? "*" : ""), sIdx == activeSlot);
+                String lbl = isVid ? ("V#" + (sIdx + 1)) : ("#" + (sIdx + 1) + (has ? "*" : ""));
+                TextView sb = makeInlineBtn(lbl, sIdx == activeSlot);
                 sb.setTextSize(8.5f);
                 sb.setOnClickListener(v -> {
                     Prefs.setPhotoActiveSlot(this, sIdx);
@@ -961,15 +1153,21 @@ public class MainActivity extends Activity {
             }
 
             boolean hasCustom = PhotoProcessor.hasCustomPhoto(this, activeSlot);
-            TextView bPick = makeInlineBtn(hasCustom ? "GALLERY #" + (activeSlot + 1) : "+ GALLERY #" + (activeSlot + 1), true);
-            bPick.setOnClickListener(v -> launchGalleryPicker(activeSlot));
-            TextView bReset = makeInlineBtn(hasCustom ? "CLEAR #" + (activeSlot + 1) : "DEMO", !hasCustom);
+            TextView bPickPhoto = makeInlineBtn("+ PHOTO", true);
+            bPickPhoto.setTextSize(8.4f);
+            bPickPhoto.setOnClickListener(v -> launchGalleryPicker(activeSlot, false));
+            TextView bPickVideo = makeInlineBtn("+ VIDEO", true);
+            bPickVideo.setTextSize(8.4f);
+            bPickVideo.setOnClickListener(v -> launchGalleryPicker(activeSlot, true));
+            TextView bReset = makeInlineBtn(hasCustom ? "CLEAR" : "DEMO", !hasCustom);
+            bReset.setTextSize(8.4f);
             bReset.setOnClickListener(v -> {
                 PhotoProcessor.clearPhoto(this, activeSlot);
                 rebuild[0].run();
                 refresh.run();
             });
-            r1.addView(bPick);
+            r1.addView(bPickPhoto);
+            r1.addView(bPickVideo);
             r1.addView(bReset);
 
             int mode = Prefs.getPhotoAsciiMode(this);
@@ -988,24 +1186,33 @@ public class MainActivity extends Activity {
 
             int dens = Prefs.getPhotoAsciiDensity(this);
             int ctr = Prefs.getPhotoAsciiContrast(this);
-            String[] dLbls = { "DENS:STD", "DENS:HIGH", "DENS:MAX" };
+            int fx = Prefs.getPhotoAsciiFx(this);
+            String[] dLbls = { "DENS:STD", "DENS:HI", "DENS:MAX" };
             String[] cLbls = { "CTR:NRM", "CTR:HI", "CTR:BST" };
             TextView bd = makeInlineBtn(dLbls[dens], false);
-            bd.setTextSize(8.4f);
+            bd.setTextSize(8.1f);
             bd.setOnClickListener(v -> {
                 Prefs.setPhotoAsciiDensity(this, (dens + 1) % 3);
                 rebuild[0].run();
                 refresh.run();
             });
             TextView bc = makeInlineBtn(cLbls[ctr], false);
-            bc.setTextSize(8.4f);
+            bc.setTextSize(8.1f);
             bc.setOnClickListener(v -> {
                 Prefs.setPhotoAsciiContrast(this, (ctr + 1) % 3);
                 rebuild[0].run();
                 refresh.run();
             });
+            TextView bfx = makeInlineBtn(fx == Prefs.PHOTO_FX_STARS ? "FX:STARS" : "FX:NONE", fx == Prefs.PHOTO_FX_STARS);
+            bfx.setTextSize(8.1f);
+            bfx.setOnClickListener(v -> {
+                Prefs.setPhotoAsciiFx(this, fx == Prefs.PHOTO_FX_NONE ? Prefs.PHOTO_FX_STARS : Prefs.PHOTO_FX_NONE);
+                rebuild[0].run();
+                refresh.run();
+            });
             r3.addView(bd);
             r3.addView(bc);
+            r3.addView(bfx);
         };
         photoSlotRebuild = rebuild[0];
         rebuild[0].run();

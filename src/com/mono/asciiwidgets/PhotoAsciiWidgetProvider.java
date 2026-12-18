@@ -6,17 +6,25 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.view.View;
 import android.widget.RemoteViews;
 
 /**
- * Multi-photo -> High-Detail ASCII Art widget (4 independent photo slots).
- * Supports 1:1 photo colors, Monochrome, Accent tint, and starry-sky animation.
- * Body tap cycles through uploaded photo slots (or color mode if 1 photo); top-right corner cycles color mode.
+ * Multi-Slot Photo & Video -> High-Detail ASCII Art widget (4 independent slots).
+ * Clean static rendering by default (FX: OFF); supports optional Starry-Sky twinkle or 12-frame Video playback.
  */
 public class PhotoAsciiWidgetProvider extends BaseAsciiWidgetProvider {
 
     public static final String ACTION_CYCLE_MODE = "com.mono.asciiwidgets.ACTION_PHOTO_ASCII_MODE";
     public static final String ACTION_CYCLE_SLOT = "com.mono.asciiwidgets.ACTION_PHOTO_ASCII_SLOT";
+
+    private static final int[] FRAMES_6 = {
+        R.id.tui_f0, R.id.tui_f1, R.id.tui_f2, R.id.tui_f3, R.id.tui_f4, R.id.tui_f5
+    };
+    private static final int[] FRAMES_12 = {
+        R.id.tui_f0, R.id.tui_f1, R.id.tui_f2, R.id.tui_f3, R.id.tui_f4, R.id.tui_f5,
+        R.id.tui_f6, R.id.tui_f7, R.id.tui_f8, R.id.tui_f9, R.id.tui_f10, R.id.tui_f11
+    };
 
     @Override protected int getDefaultWidthDp() { return 165; }
     @Override protected int getDefaultHeightDp() { return 165; }
@@ -83,41 +91,80 @@ public class PhotoAsciiWidgetProvider extends BaseAsciiWidgetProvider {
 
     @Override
     protected void pushRender(Context ctx, AppWidgetManager mgr, int[] ids) {
-        boolean animActive = Prefs.isMicroAnimEnabled(ctx) && ScreenStateMonitor.isAwakeAndUnlocked(ctx);
-        int[] frameIds = {
-            R.id.tui_f0, R.id.tui_f1, R.id.tui_f2, R.id.tui_f3, R.id.tui_f4, R.id.tui_f5
-        };
+        boolean awake = Prefs.isMicroAnimEnabled(ctx) && ScreenStateMonitor.isAwakeAndUnlocked(ctx);
+        boolean starsFx = (Prefs.getPhotoAsciiFx(ctx) == Prefs.PHOTO_FX_STARS);
+
         for (int id : ids) {
             int[] dp = resolveDpSize(mgr, id);
             int slot = Prefs.getPhotoWidgetSlot(ctx, id);
-            RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_canvas);
-            if (animActive) {
-                try {
-                    AsciiDraw.setFrameCap(220_000L);
-                    Bitmap idleBmp = renderSlot(ctx, slot, dp[0], dp[1], -1);
-                    AsciiDraw.applyScanlines(ctx, idleBmp);
-                    rv.setImageViewBitmap(R.id.widget_canvas, idleBmp);
+            boolean isVideo = PhotoProcessor.isVideoSlot(ctx, slot);
 
-                    AsciiDraw.setFrameCap(340_000L);
-                    for (int f = 0; f < frameIds.length; f++) {
-                        Bitmap fBmp = renderSlot(ctx, slot, dp[0], dp[1], f);
-                        AsciiDraw.applyScanlines(ctx, fBmp);
-                        rv.setImageViewBitmap(frameIds[f], fBmp);
+            if (isVideo) {
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_video12);
+                if (awake) {
+                    try {
+                        AsciiDraw.setFrameCap(180_000L);
+                        Bitmap idleBmp = renderSlot(ctx, slot, dp[0], dp[1], 0);
+                        AsciiDraw.applyScanlines(ctx, idleBmp);
+                        rv.setImageViewBitmap(R.id.widget_canvas, idleBmp);
+
+                        AsciiDraw.setFrameCap(125_000L);
+                        for (int f = 0; f < FRAMES_12.length; f++) {
+                            Bitmap fBmp = renderSlot(ctx, slot, dp[0], dp[1], f);
+                            AsciiDraw.applyScanlines(ctx, fBmp);
+                            rv.setImageViewBitmap(FRAMES_12[f], fBmp);
+                        }
+                    } finally {
+                        AsciiDraw.clearFrameCap();
                     }
-                } finally {
-                    AsciiDraw.clearFrameCap();
+                    rv.setViewVisibility(R.id.widget_canvas, View.GONE);
+                    rv.setViewVisibility(R.id.tui_flipper, View.VISIBLE);
+                } else {
+                    Bitmap bmp = renderSlot(ctx, slot, dp[0], dp[1], 0);
+                    AsciiDraw.applyScanlines(ctx, bmp);
+                    rv.setImageViewBitmap(R.id.widget_canvas, bmp);
+                    rv.setViewVisibility(R.id.widget_canvas, View.VISIBLE);
+                    rv.setViewVisibility(R.id.tui_flipper, View.GONE);
                 }
-                rv.setViewVisibility(R.id.widget_canvas, android.view.View.GONE);
-                rv.setViewVisibility(R.id.tui_flipper, android.view.View.VISIBLE);
+                bindCustomViews(ctx, rv, id, dp[0], dp[1]);
+                mgr.updateAppWidget(id, rv);
             } else {
-                Bitmap bmp = renderSlot(ctx, slot, dp[0], dp[1], -1);
-                AsciiDraw.applyScanlines(ctx, bmp);
-                rv.setImageViewBitmap(R.id.widget_canvas, bmp);
-                rv.setViewVisibility(R.id.widget_canvas, android.view.View.VISIBLE);
-                rv.setViewVisibility(R.id.tui_flipper, android.view.View.GONE);
+                RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_canvas);
+                if (starsFx && awake) {
+                    try {
+                        AsciiDraw.setFrameCap(220_000L);
+                        Bitmap idleBmp = renderSlot(ctx, slot, dp[0], dp[1], -1);
+                        AsciiDraw.applyScanlines(ctx, idleBmp);
+                        rv.setImageViewBitmap(R.id.widget_canvas, idleBmp);
+
+                        AsciiDraw.setFrameCap(300_000L);
+                        for (int f = 0; f < FRAMES_6.length; f++) {
+                            Bitmap fBmp = renderSlot(ctx, slot, dp[0], dp[1], f);
+                            AsciiDraw.applyScanlines(ctx, fBmp);
+                            rv.setImageViewBitmap(FRAMES_6[f], fBmp);
+                        }
+                    } finally {
+                        AsciiDraw.clearFrameCap();
+                    }
+                    rv.setViewVisibility(R.id.widget_canvas, View.GONE);
+                    rv.setViewVisibility(R.id.tui_flipper, View.VISIBLE);
+                } else {
+                    // Clean, sharp, effect-free static photo (default FX: OFF or paused)
+                    Bitmap bmp;
+                    try {
+                        AsciiDraw.setFrameCap(480_000L);
+                        bmp = renderSlot(ctx, slot, dp[0], dp[1], -1);
+                    } finally {
+                        AsciiDraw.clearFrameCap();
+                    }
+                    AsciiDraw.applyScanlines(ctx, bmp);
+                    rv.setImageViewBitmap(R.id.widget_canvas, bmp);
+                    rv.setViewVisibility(R.id.widget_canvas, View.VISIBLE);
+                    rv.setViewVisibility(R.id.tui_flipper, View.GONE);
+                }
+                bindCustomViews(ctx, rv, id, dp[0], dp[1]);
+                mgr.updateAppWidget(id, rv);
             }
-            bindCustomViews(ctx, rv, id, dp[0], dp[1]);
-            mgr.updateAppWidget(id, rv);
         }
     }
 
@@ -140,7 +187,7 @@ public class PhotoAsciiWidgetProvider extends BaseAsciiWidgetProvider {
     }
 
     public static Bitmap renderSlot(Context ctx, int slot, int dpW, int dpH, int frameIdx) {
-        AsciiDraw.Surface sf = AsciiDraw.createCapped(ctx, dpW, dpH, AsciiDraw.getFrameCap(460_000L));
+        AsciiDraw.Surface sf = AsciiDraw.createCapped(ctx, dpW, dpH, AsciiDraw.getFrameCap(480_000L));
         PhotoProcessor.drawPhotoAscii(sf, ctx, slot, frameIdx);
         return sf.bitmap;
     }
