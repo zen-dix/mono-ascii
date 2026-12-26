@@ -780,4 +780,14 @@ public final class Prefs {
     public static void clearPhotoWidgetSlot(Context ctx, int appWidgetId) {
         sp(ctx).edit().remove("photo_wid_slot_" + appWidgetId).apply();
     }
+
+    // --- Standalone Linux Eye-Candy Widgets (v2.9) ---
+    public static int getLavatMode(Context ctx) { return Math.abs(sp(ctx).getInt("lavat_mode", 0)) % 4; }
+    public static void setLavatMode(Context ctx, int m) { sp(ctx).edit().putInt("lavat_mode", Math.abs(m) % 4).apply(); }
+    public static int getAquariumMode(Context ctx) { return Math.abs(sp(ctx).getInt("aquarium_mode", 0)) % 3; }
+    public static void setAquariumMode(Context ctx, int m) { sp(ctx).edit().putInt("aquarium_mode", Math.abs(m) % 3).apply(); }
+    public static int getPipesMode(Context ctx) { return Math.abs(sp(ctx).getInt("pipes_mode", 0)) % 3; }
+    public static void setPipesMode(Context ctx, int m) { sp(ctx).edit().putInt("pipes_mode", Math.abs(m) % 3).apply(); }
+    public static int getSlTrainMode(Context ctx) { return Math.abs(sp(ctx).getInt("sl_train_mode", 0)) % 3; }
+    public static void setSlTrainMode(Context ctx, int m) { sp(ctx).edit().putInt("sl_train_mode", Math.abs(m) % 3).apply(); }
 }

@@ -2,147 +2,165 @@
 <resources>
     <string name="app_name">MONO//ASCII</string>
 
-    <string name="widget_gh_compact_name">GitHub 2x1 [ASCII]</string>
-    <string name="widget_gh_compact_desc">Compact 14-week monochrome ASCII GitHub commit heatmap &amp; streak</string>
-
-    <string name="widget_gh_medium_name">GitHub 4x2 [ASCII]</string>
-    <string name="widget_gh_medium_desc">Half-year 28-week ASCII GitHub activity calendar with stats</string>
-
-    <string name="widget_gh_large_name">GitHub Year 4x3 [ASCII]</string>
-    <string name="widget_gh_large_desc">Full 52-week ASCII GitHub contribution matrix &amp; monthly bars</string>
-
-    <string name="widget_wx_mini_name">Weather Mini 2x1 [ASCII]</string>
-    <string name="widget_wx_mini_desc">Compact monochrome ASCII weather pill with temp &amp; range</string>
-
-    <string name="widget_weather_name">Weather [ASCII]</string>
-    <string name="widget_weather_desc">Modern monochrome ASCII weather art, telemetry &amp; sparkline forecast</string>
-
-    <string name="widget_clock_name">Clock &amp; Chronos [ASCII]</string>
-    <string name="widget_clock_desc">Live monospace clock with ASCII day/year progress, UTC &amp; alarm</string>
-
-    <string name="widget_world_name">World Zones [ASCII]</string>
-    <string name="widget_world_desc">4-city live monochrome world clocks with day/night ASCII badges</string>
-
-    <string name="widget_system_name">System Telemetry 5x [ASCII]</string>
-    <string name="widget_system_desc">Live 5-stat telemetry: Battery, RAM, Storage, CPU &amp; Volume</string>
-
-    <string name="widget_fastfetch_name">Mini Fastfetch [ASCII]</string>
-    <string name="widget_fastfetch_desc">Terminal fastfetch card with Android/OneUI specs &amp; ASCII emblem</string>
-
-    <string name="widget_focus_name">Focus Timer [ASCII]</string>
-    <string name="widget_focus_desc">Interactive ASCII Pomodoro timer with 25/50m focus &amp; break modes</string>
-
-    <string name="widget_habit_name">Habit Matrix [ASCII]</string>
-    <string name="widget_habit_desc">Interactive 4-habit 14-day monochrome ASCII streak tracker</string>
-
-    <string name="widget_calendar_name">Calendar &amp; Countdown [ASCII]</string>
-    <string name="widget_calendar_desc">Monochrome monthly ASCII calendar grid with custom event countdown</string>
-
-    <string name="widget_year_dots_name">Year Dot-Matrix [ASCII]</string>
-    <string name="widget_year_dots_desc">365-day minimalist monochrome dot-matrix year progress grid</string>
-
-    <string name="widget_astro_name">Moon &amp; Solar [ASCII]</string>
-    <string name="widget_astro_desc">Live lunar phase with shaded ASCII moon disc &amp; solar cycle</string>
-
-    <string name="widget_note_name">Terminal Notes [ASCII]</string>
-    <string name="widget_note_desc">Monochrome scratchpad lines with line numbers &amp; cursor prompt</string>
-
-    <string name="widget_counter_name">Tally Counter [ASCII]</string>
-    <string name="widget_counter_desc">Interactive monochrome +/-/0 tally counter widget</string>
-
-    <string name="widget_quote_name">Dev &amp; Stoic Quotes [ASCII]</string>
-    <string name="widget_quote_desc">Interactive minimalist engineering &amp; stoic quotes card</string>
-
-    <string name="widget_btop_name">Btop Monitor [ASCII]</string>
-    <string name="widget_btop_desc">Live btop/htop: per-core CPU, top processes &amp; battery mA (tap to switch)</string>
-
-    <string name="widget_np_name">Cava Bars [ASCII]</string>
-    <string name="widget_np_desc">Always-active pure ASCII CAVA bars (ambient + live audio FFT, stops on screen off)</string>
-
-    <string name="widget_netstat_name">Netstat &amp; Ping [ASCII]</string>
-    <string name="widget_netstat_desc">Local IP, network type, VPN/proxy status &amp; tap-to-ping 1.1.1.1</string>
-
-    <string name="widget_toggle_name">Action Toggle [ASCII]</string>
-    <string name="widget_toggle_desc">Interactive [ON/OFF] switch for Torch, Wi-Fi Panel or Termux</string>
-
-    <string name="widget_life_name">Game of Life [ASCII]</string>
-    <string name="widget_life_desc">Interactive Conway cellular automaton right on your home screen</string>
-
-    <string name="widget_rng_name">Entropy &amp; Dice [ASCII]</string>
-    <string name="widget_rng_desc">Interactive D20, Coin flip &amp; 32-bit Hex entropy generator</string>
-
-    <string name="widget_distro_logo_name">Distro Logo [ASCII]</string>
-    <string name="widget_distro_logo_desc">Standalone fastfetch Linux/OS ASCII logo (tap to toggle color/mono)</string>
-
-    <string name="widget_bonsai_name">ASCII Bonsai [Anim]</string>
-    <string name="widget_bonsai_desc">Animated cbonsai-style ASCII bonsai tree (tap for color/mono)</string>
-
-    <string name="widget_dance_name">Anime Dance [Anim]</string>
-    <string name="widget_dance_desc">Animated ASCII anime girls (Idol, Diva, Maid, Kitsune) &amp; Neko cat</string>
-
-    <string name="widget_memecat_name">Meme Cats [Anim]</string>
-    <string name="widget_memecat_desc">Spinning &amp; vibing ASCII meme cats: OIIA, Maxwell, PopCat, Bongo</string>
-
-    <string name="widget_crypto_compact_name">Crypto Mini 2x1 [ASCII]</string>
-    <string name="widget_crypto_compact_desc">25+ currencies &amp; crypto rates with 24h ASCII sparkline</string>
-
-    <string name="widget_crypto_name">Crypto &amp; FX Ticker 4x2 [ASCII]</string>
-    <string name="widget_crypto_desc">Customizable 4-slot currency &amp; crypto board (25+ pairs) with 24h chart</string>
-
-    <string name="widget_ascii3d_name">ASCII Donut &amp; 3D [Anim]</string>
-    <string name="widget_ascii3d_desc">3D shaded spinning Donut, Cube &amp; Pyramid (.,-~:;=!*#$@, tap to swap)</string>
-
-    <string name="widget_eye_name">Gothic ASCII Eye [Anim]</string>
-    <string name="widget_eye_desc">Procedural gothic ASCII eye with saccades &amp; blinks (Ash, Crimson, Violet, Rose)</string>
-
-    <string name="widget_lightning_name">Lightning String [Anim]</string>
-    <string name="widget_lightning_desc">Always-vibrating high-voltage electric sound string &amp; live audio arcs</string>
-
-    <string name="widget_cmatrix_name">CMatrix Rain [Anim]</string>
-    <string name="widget_cmatrix_desc">Classic falling terminal digital rain (Green / Mono / Cyan, tap to cycle)</string>
-
-    <string name="widget_blackhole_name">Singularity Black Hole [Anim]</string>
-    <string name="widget_blackhole_desc">Relativistic ASCII accretion disk &amp; event horizon (Mono / Amber / Cyan)</string>
-
-    <string name="widget_pet_name">ASCII Pet // Neko [Anim]</string>
-    <string name="widget_pet_desc">Interactive Tamagotchi cyber-cat: tap FEED or PLAY to level up</string>
-
-    <string name="widget_hearth_name">Cozy Hearth &amp; Scenes [Anim]</string>
-    <string name="widget_hearth_desc">Crackling campfire, rain window &amp; warp starfield (tap to switch)</string>
-
-    <string name="widget_storage_name">Disk &amp; RAM Gauge [ASCII]</string>
-    <string name="widget_storage_desc">Internal /data storage, RAM, ZRAM/Swap &amp; page cache monitor</string>
-
-    <string name="widget_chrono_name">Chrono Stopwatch [Live]</string>
-    <string name="widget_chrono_desc">Hardware-ticking live stopwatch with Start, Pause &amp; Reset</string>
-
-    <string name="widget_retro_tv_name">Retro CRT TV 90s [Anim]</string>
-    <string name="widget_retro_tv_desc">90s-00s CRT television with 5 channels: Static, Test Card, VHS, Teletext &amp; DVD</string>
-
-    <string name="widget_syslogs_name">TUI System Logs [dmesg]</string>
-    <string name="widget_syslogs_desc">Live scrolling kernel dmesg &amp; journalctl device events (Battery, Net, RAM)</string>
-
-    <string name="widget_coder_pet_name">ASCII Coder Pet [Build]</string>
-    <string name="widget_coder_pet_desc">Animated developer Tamagotchi typing code when awake, sleeps (zZz) below 20% battery</string>
-
-    <string name="widget_xmas_garland_name">Holiday Garland 4x1 [Anim]</string>
-    <string name="widget_xmas_garland_desc">Festive ASCII fairy lights bar with Chase, Twinkle &amp; Pulse modes</string>
-
-    <string name="widget_xmas_tree_name">Holiday Tree 2x2 [Anim]</string>
-    <string name="widget_xmas_tree_desc">Twinkling ASCII New Year spruce with spinning star, ornaments &amp; snowfall</string>
-
-    <string name="widget_snowman_name">Frost Snowman 2x2 [Anim]</string>
-    <string name="widget_snowman_desc">Waving ASCII snowman in top hat &amp; scarf under falling winter snow</string>
-
-    <string name="widget_snowball_name">Snowball Fight 4x2 [Anim]</string>
-    <string name="widget_snowball_desc">Animated winter character throwing snowballs (Duel &amp; Screen Splat modes)</string>
-
-    <string name="widget_ripple_terrain_name">Water Ripple &amp; Perlin 3D [Anim]</string>
-    <string name="widget_ripple_terrain_desc">Flowing 3D Perlin noise terrain &amp; water ripple height matrix (.:-=+*#%@)</string>
-
-    <string name="widget_custom_name">Custom TUI Studio [Builder]</string>
+    <!-- [1 STUDIO] Custom Constructor & Media -->
+    <string name="widget_custom_name">[1 STUDIO] Custom TUI</string>
     <string name="widget_custom_desc">DIY constructed TUI widget: compose Clock, Bars, Charts, Weather, GitHub &amp; Text</string>
 
-    <string name="widget_photo_ascii_name">Photo &amp; Video -> ASCII [IMG]</string>
+    <string name="widget_photo_ascii_name">[1 STUDIO] Photo &amp; Video ASCII</string>
     <string name="widget_photo_ascii_desc">Convert gallery photos and short videos into detailed 1:1 color, mono, or accent ASCII art</string>
+
+    <!-- [2 SYS] System & CLI Utilities -->
+    <string name="widget_toggle_name">[2 SYS] Action Toggle</string>
+    <string name="widget_toggle_desc">Interactive [ON/OFF] switch for Torch, Wi-Fi Panel or Termux</string>
+
+    <string name="widget_btop_name">[2 SYS] Btop Monitor</string>
+    <string name="widget_btop_desc">Live btop/htop: per-core CPU, top processes &amp; battery mA (tap to switch)</string>
+
+    <string name="widget_chrono_name">[2 SYS] Chrono Stopwatch</string>
+    <string name="widget_chrono_desc">Hardware-ticking live stopwatch with Start, Pause &amp; Reset</string>
+
+    <string name="widget_storage_name">[2 SYS] Disk &amp; RAM Gauge</string>
+    <string name="widget_storage_desc">Internal /data storage, RAM, ZRAM/Swap &amp; page cache monitor</string>
+
+    <string name="widget_distro_logo_name">[2 SYS] Distro Logo</string>
+    <string name="widget_distro_logo_desc">Standalone fastfetch Linux/OS ASCII logo (tap to toggle color/mono)</string>
+
+    <string name="widget_fastfetch_name">[2 SYS] Mini Fastfetch</string>
+    <string name="widget_fastfetch_desc">Terminal fastfetch card with Android/OneUI specs &amp; ASCII emblem</string>
+
+    <string name="widget_netstat_name">[2 SYS] Netstat &amp; Ping</string>
+    <string name="widget_netstat_desc">Local IP, network type, VPN/proxy status &amp; tap-to-ping 1.1.1.1</string>
+
+    <string name="widget_system_name">[2 SYS] System Telemetry 5x</string>
+    <string name="widget_system_desc">Live 5-stat telemetry: Battery, RAM, Storage, CPU &amp; Volume</string>
+
+    <string name="widget_syslogs_name">[2 SYS] TUI System Logs</string>
+    <string name="widget_syslogs_desc">Live scrolling kernel dmesg &amp; journalctl device events (Battery, Net, RAM)</string>
+
+    <!-- [3 VFX] Audio, Shaders & Linux Eye-Candy -->
+    <string name="widget_asciiquarium_name">[3 VFX] Asciiquarium 2x1</string>
+    <string name="widget_asciiquarium_desc">Resizable asciiquarium tank: swimming fish, bubbles &amp; kelp (Ocean / Abyss / Coral)</string>
+
+    <string name="widget_ascii3d_name">[3 VFX] ASCII Donut &amp; 3D</string>
+    <string name="widget_ascii3d_desc">3D shaded spinning Donut, Cube &amp; Pyramid (.,-~:;=!*#$@, tap to swap)</string>
+
+    <string name="widget_np_name">[3 VFX] Cava Bars</string>
+    <string name="widget_np_desc">Always-active pure ASCII CAVA bars (ambient + live audio FFT, stops on screen off)</string>
+
+    <string name="widget_cmatrix_name">[3 VFX] CMatrix Rain</string>
+    <string name="widget_cmatrix_desc">Classic falling terminal digital rain (Green / Mono / Cyan, tap to cycle)</string>
+
+    <string name="widget_hearth_name">[3 VFX] Cozy Hearth</string>
+    <string name="widget_hearth_desc">Crackling campfire, rain window &amp; warp starfield (tap to switch)</string>
+
+    <string name="widget_life_name">[3 VFX] Game of Life</string>
+    <string name="widget_life_desc">Interactive Conway cellular automaton right on your home screen</string>
+
+    <string name="widget_eye_name">[3 VFX] Gothic ASCII Eye</string>
+    <string name="widget_eye_desc">Procedural gothic ASCII eye with saccades &amp; blinks (Ash, Crimson, Violet, Rose)</string>
+
+    <string name="widget_lavat_name">[3 VFX] Lavat 1:1 Lamp 2x1</string>
+    <string name="widget_lavat_desc">Resizable 1:1 AngelJumbo/lavat port: half-block metaballs, rim color, -g gradient &amp; -F ASCII</string>
+
+    <string name="widget_lightning_name">[3 VFX] Lightning String</string>
+    <string name="widget_lightning_desc">Always-vibrating high-voltage electric sound string &amp; live audio arcs</string>
+
+    <string name="widget_pipes_name">[3 VFX] Pipes.sh 2x1</string>
+    <string name="widget_pipes_desc">Resizable pipes.sh orthogonal terminal pipes (Multi / Accent / Double rail)</string>
+
+    <string name="widget_retro_tv_name">[3 VFX] Retro CRT TV 90s</string>
+    <string name="widget_retro_tv_desc">90s-00s CRT television with 5 channels: Static, Test Card, VHS, Teletext &amp; DVD</string>
+
+    <string name="widget_blackhole_name">[3 VFX] Singularity Black Hole</string>
+    <string name="widget_blackhole_desc">Relativistic ASCII accretion disk &amp; event horizon (Mono / Amber / Cyan)</string>
+
+    <string name="widget_sl_train_name">[3 VFX] SL Steam Train 2x1</string>
+    <string name="widget_sl_train_desc">Resizable Unix sl steam locomotive with dynamic cars &amp; starry night run mode</string>
+
+    <string name="widget_ripple_terrain_name">[3 VFX] Water Ripple &amp; Perlin</string>
+    <string name="widget_ripple_terrain_desc">Flowing 3D Perlin noise terrain &amp; water ripple height matrix (.:-=+*#%@)</string>
+
+    <!-- [4 PET] Pets, Characters & Fun -->
+    <string name="widget_dance_name">[4 PET] Anime Dance</string>
+    <string name="widget_dance_desc">Animated ASCII anime girls (Idol, Diva, Maid, Kitsune) &amp; Neko cat</string>
+
+    <string name="widget_bonsai_name">[4 PET] ASCII Bonsai</string>
+    <string name="widget_bonsai_desc">Animated cbonsai-style ASCII bonsai tree (tap for color/mono)</string>
+
+    <string name="widget_coder_pet_name">[4 PET] ASCII Coder Pet</string>
+    <string name="widget_coder_pet_desc">Animated developer Tamagotchi typing code &amp; sipping coffee, sleeps (zZz) below 20% battery</string>
+
+    <string name="widget_pet_name">[4 PET] ASCII Pet Neko</string>
+    <string name="widget_pet_desc">Interactive Tamagotchi cyber-cat: tap FEED or PLAY to level up</string>
+
+    <string name="widget_memecat_name">[4 PET] Meme Cats</string>
+    <string name="widget_memecat_desc">Spinning &amp; vibing ASCII meme cats: OIIA, Maxwell, PopCat, Bongo</string>
+
+    <!-- [5 XMAS] Holiday Pack -->
+    <string name="widget_snowman_name">[5 XMAS] Frost Snowman 2x2</string>
+    <string name="widget_snowman_desc">Waving ASCII snowman in top hat &amp; scarf under falling winter snow</string>
+
+    <string name="widget_xmas_garland_name">[5 XMAS] Holiday Garland 4x1</string>
+    <string name="widget_xmas_garland_desc">Festive ASCII fairy lights bar with Chase, Twinkle &amp; Pulse modes</string>
+
+    <string name="widget_xmas_tree_name">[5 XMAS] Holiday Tree 2x2</string>
+    <string name="widget_xmas_tree_desc">Twinkling ASCII New Year spruce with spinning star, ornaments &amp; snowfall</string>
+
+    <string name="widget_snowball_name">[5 XMAS] Snowball Fight 4x2</string>
+    <string name="widget_snowball_desc">Animated winter character throwing snowballs (Duel &amp; Screen Splat modes)</string>
+
+    <!-- [6 INFO] Info, Daily & Productivity -->
+    <string name="widget_calendar_name">[6 INFO] Calendar &amp; Countdown</string>
+    <string name="widget_calendar_desc">Monochrome monthly ASCII calendar grid with custom event countdown</string>
+
+    <string name="widget_clock_name">[6 INFO] Clock &amp; Chronos</string>
+    <string name="widget_clock_desc">Live monospace clock with ASCII day/year progress, UTC &amp; alarm</string>
+
+    <string name="widget_crypto_name">[6 INFO] Crypto &amp; FX 4x2</string>
+    <string name="widget_crypto_desc">Customizable 4-slot currency &amp; crypto board (25+ pairs) with 24h chart</string>
+
+    <string name="widget_crypto_compact_name">[6 INFO] Crypto Mini 2x1</string>
+    <string name="widget_crypto_compact_desc">25+ currencies &amp; crypto rates with 24h ASCII sparkline</string>
+
+    <string name="widget_quote_name">[6 INFO] Dev &amp; Stoic Quotes</string>
+    <string name="widget_quote_desc">Interactive minimalist engineering &amp; stoic quotes card</string>
+
+    <string name="widget_rng_name">[6 INFO] Entropy &amp; Dice</string>
+    <string name="widget_rng_desc">Interactive D20, Coin flip &amp; 32-bit Hex entropy generator</string>
+
+    <string name="widget_focus_name">[6 INFO] Focus Timer</string>
+    <string name="widget_focus_desc">Interactive ASCII Pomodoro timer with 25/50m focus &amp; break modes</string>
+
+    <string name="widget_gh_compact_name">[6 INFO] GitHub 2x1</string>
+    <string name="widget_gh_compact_desc">Compact 14-week monochrome ASCII GitHub commit heatmap &amp; streak</string>
+
+    <string name="widget_gh_medium_name">[6 INFO] GitHub 4x2</string>
+    <string name="widget_gh_medium_desc">Half-year 28-week ASCII GitHub activity calendar with stats</string>
+
+    <string name="widget_gh_large_name">[6 INFO] GitHub Year 4x3</string>
+    <string name="widget_gh_large_desc">Full 52-week ASCII GitHub contribution matrix &amp; monthly bars</string>
+
+    <string name="widget_habit_name">[6 INFO] Habit Matrix</string>
+    <string name="widget_habit_desc">Interactive 4-habit 14-day monochrome ASCII streak tracker</string>
+
+    <string name="widget_astro_name">[6 INFO] Moon &amp; Solar</string>
+    <string name="widget_astro_desc">Live lunar phase with shaded ASCII moon disc &amp; solar cycle</string>
+
+    <string name="widget_counter_name">[6 INFO] Tally Counter</string>
+    <string name="widget_counter_desc">Interactive monochrome +/-/0 tally counter widget</string>
+
+    <string name="widget_note_name">[6 INFO] Terminal Notes</string>
+    <string name="widget_note_desc">Monochrome scratchpad lines with line numbers &amp; cursor prompt</string>
+
+    <string name="widget_weather_name">[6 INFO] Weather 4x2</string>
+    <string name="widget_weather_desc">Modern monochrome ASCII weather art, telemetry &amp; sparkline forecast</string>
+
+    <string name="widget_wx_mini_name">[6 INFO] Weather Mini 2x1</string>
+    <string name="widget_wx_mini_desc">Compact monochrome ASCII weather pill with temp &amp; range</string>
+
+    <string name="widget_world_name">[6 INFO] World Zones</string>
+    <string name="widget_world_desc">4-city live monochrome world clocks with day/night ASCII badges</string>
+
+    <string name="widget_year_dots_name">[6 INFO] Year Dot-Matrix</string>
+    <string name="widget_year_dots_desc">365-day minimalist monochrome dot-matrix year progress grid</string>
 </resources>

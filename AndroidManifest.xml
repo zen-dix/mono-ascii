@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mono.asciiwidgets"
-    android:versionCode="20"
-    android:versionName="2.8">
+    android:versionCode="21"
+    android:versionName="2.9">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -772,6 +772,66 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_photo_ascii_info" />
+        </receiver>
+
+        <!-- 49. Lavat 1:1 Lava Lamp (AngelJumbo/lavat port) -->
+        <receiver
+            android:name=".LavatWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_lavat_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_LAVAT_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lavat_info" />
+        </receiver>
+
+        <!-- 50. Asciiquarium -->
+        <receiver
+            android:name=".AsciiquariumWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_asciiquarium_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_ASCIIQUARIUM" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_asciiquarium_info" />
+        </receiver>
+
+        <!-- 51. Pipes.sh -->
+        <receiver
+            android:name=".PipesWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_pipes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_PIPES_MODE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pipes_info" />
+        </receiver>
+
+        <!-- 52. SL Steam Locomotive -->
+        <receiver
+            android:name=".SlTrainWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_sl_train_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mono.asciiwidgets.ACTION_REFRESH" />
+                <action android:name="com.mono.asciiwidgets.ACTION_SL_TRAIN" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sl_train_info" />
         </receiver>
 
     </application>

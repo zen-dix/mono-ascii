@@ -37,7 +37,11 @@ public final class ScreenStateMonitor {
         XmasTreeWidgetProvider.class,
         SnowmanWidgetProvider.class,
         SnowballWidgetProvider.class,
-        RippleTerrainWidgetProvider.class
+        RippleTerrainWidgetProvider.class,
+        LavatWidgetProvider.class,
+        AsciiquariumWidgetProvider.class,
+        PipesWidgetProvider.class,
+        SlTrainWidgetProvider.class
     };
 
     private static final int[] ANIM_LAYOUTS = {
@@ -58,7 +62,11 @@ public final class ScreenStateMonitor {
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
         R.layout.widget_anim12_fast,
-        R.layout.widget_anim12_fast
+        R.layout.widget_anim12_fast,
+        R.layout.widget_video12,
+        R.layout.widget_video12,
+        R.layout.widget_video12,
+        R.layout.widget_video12
     };
 
     private static final Class<?>[] MICRO_PROVIDERS = {

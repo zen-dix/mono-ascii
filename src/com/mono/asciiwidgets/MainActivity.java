@@ -20,6 +20,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -46,16 +47,35 @@ public class MainActivity extends Activity {
     private static final String[] CAT_LABELS = {
         "ALL", "STUDIO & MEDIA", "SYSTEM & CLI", "AUDIO & VFX", "PETS & FUN", "HOLIDAY", "INFO & DAILY"
     };
+    private static final String[] CAT_SHORT = {
+        "ALL", "STUDIO", "SYSTEM", "VFX & AUDIO", "PETS & FUN", "HOLIDAY", "INFO & DAILY"
+    };
+    private static final String[] CAT_SUBS = {
+        "Browse all 52 widgets",
+        "Custom · Photo · Video",
+        "Fastfetch · Btop · Logs",
+        "Lavat · Pipes · Aquarium",
+        "Coder · Neko · Bonsai",
+        "Tree · Snowman · Lights",
+        "Clock · Weather · GitHub"
+    };
 
     private static final int SORT_CATEGORY = 0;
     private static final int SORT_ALPHA    = 1;
     private static final int SORT_SIZE     = 2;
-    private static final String[] SORT_LABELS = { "SORT: GROUPED", "SORT: A-Z", "SORT: SIZE" };
+    private static final String[] SORT_LABELS = { "GROUPED", "A-Z", "SIZE" };
 
     private final ExecutorService exec = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
 
+    private ScrollView mainScroll;
     private TextView tvStatus;
+    private TextView btnToggleSetup;
+    private TextView btnCatBack;
+    private LinearLayout settingsPanel;
+    private LinearLayout catHubContainer;
+    private LinearLayout catHubGrid;
+    private LinearLayout catDetailContainer;
     private LinearLayout rowThemePills;
     private LinearLayout rowAccentPills;
     private LinearLayout rowM3Pills;
@@ -89,6 +109,8 @@ public class MainActivity extends Activity {
     private boolean updateScreenShown = false;
     private boolean needsGalleryRefreshOnResume = false;
     private boolean syncingSliders = false;
+    private boolean setupOpen = false;
+    private boolean browsingCategory = false;
     private int galleryGeneration = 0;
     private int selectedCategory = CAT_ALL;
     private int gallerySortMode = SORT_CATEGORY;
@@ -115,7 +137,14 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        mainScroll = findViewById(R.id.main_scroll);
         tvStatus = findViewById(R.id.tv_status);
+        btnToggleSetup = findViewById(R.id.btn_toggle_setup);
+        btnCatBack = findViewById(R.id.btn_cat_back);
+        settingsPanel = findViewById(R.id.settings_panel);
+        catHubContainer = findViewById(R.id.cat_hub_container);
+        catHubGrid = findViewById(R.id.cat_hub_grid);
+        catDetailContainer = findViewById(R.id.cat_detail_container);
         rowThemePills = findViewById(R.id.row_theme_pills);
         rowAccentPills = findViewById(R.id.row_accent_pills);
         rowM3Pills = findViewById(R.id.row_m3_pills);
@@ -667,6 +696,14 @@ public class MainActivity extends Activity {
             WidgetUpdater.refreshAll(this, false);
         });
 
+        if (btnToggleSetup != null) {
+            btnToggleSetup.setOnClickListener(v -> toggleSetupPanel(!setupOpen));
+        }
+
+        if (btnCatBack != null) {
+            btnCatBack.setOnClickListener(v -> showCategoryHub());
+        }
+
         if (btnWidgetSort != null) {
             btnWidgetSort.setText(SORT_LABELS[gallerySortMode]);
             btnWidgetSort.setOnClickListener(v -> {
@@ -684,7 +721,68 @@ public class MainActivity extends Activity {
             });
         }
 
+        buildCategoryHub();
         buildCategoryTabs();
+        applyGalleryFilter();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (setupOpen) {
+            toggleSetupPanel(false);
+            return;
+        }
+        String query = etWidgetSearch != null ? etWidgetSearch.getText().toString().trim() : "";
+        if (!query.isEmpty() || browsingCategory) {
+            showCategoryHub();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void toggleSetupPanel(boolean open) {
+        setupOpen = open;
+        if (settingsPanel != null) {
+            settingsPanel.setVisibility(open ? View.VISIBLE : View.GONE);
+        }
+        if (btnToggleSetup != null) {
+            ThemePalette pal = ThemePalette.resolve(this);
+            if (open) {
+                btnToggleSetup.setBackgroundColor(pal.hasAccent ? pal.accent : 0xFFFAFAFA);
+                btnToggleSetup.setTextColor(pal.hasAccent ? pal.accentTextOn : 0xFF09090B);
+                btnToggleSetup.setText("CLOSE");
+            } else {
+                btnToggleSetup.setBackgroundResource(R.drawable.card_mono);
+                btnToggleSetup.setTextColor(0xFFFAFAFA);
+                btnToggleSetup.setText("SETUP");
+            }
+        }
+        if (open && mainScroll != null) {
+            mainScroll.post(() -> mainScroll.smoothScrollTo(0, 0));
+        }
+    }
+
+    private void openCategory(int cat) {
+        selectedCategory = cat;
+        browsingCategory = true;
+        buildCategoryTabs();
+        applyGalleryFilter();
+        if (mainScroll != null) {
+            mainScroll.post(() -> mainScroll.scrollTo(0, 0));
+        }
+    }
+
+    private void showCategoryHub() {
+        browsingCategory = false;
+        selectedCategory = CAT_ALL;
+        if (etWidgetSearch != null && etWidgetSearch.getText().length() > 0) {
+            etWidgetSearch.setText("");
+        }
+        buildCategoryHub();
+        applyGalleryFilter();
+        if (mainScroll != null) {
+            mainScroll.post(() -> mainScroll.scrollTo(0, 0));
+        }
     }
 
     private void checkForUpdates(final boolean silent) {
@@ -734,11 +832,19 @@ public class MainActivity extends Activity {
     private void renderGallery() {
         final int gen = ++galleryGeneration;
         exec.execute(() -> {
-            List<PreviewItem> items = new ArrayList<>(48);
+            List<PreviewItem> items = new ArrayList<>(52);
             items.add(new PreviewItem("CUSTOM TUI WIDGET [CONSTRUCTOR · 4×2]", "BLOCKS + ANIM CMATRIX / CAVA / WAVE / STARS", CustomWidgetProvider.class,
                     CustomWidgetProvider.render(this, 320, 150), 320, 150, CAT_STUDIO, 3));
             items.add(new PreviewItem("PHOTO & VIDEO -> ASCII [2×2 / 4×2]", "4 SLOTS · GALLERY PIC OR VIDEO · CLEAN NO-FX DEFAULT", PhotoAsciiWidgetProvider.class,
                     PhotoAsciiWidgetProvider.render(this, 165, 165), 165, 165, CAT_STUDIO, 2));
+            items.add(new PreviewItem("LAVAT 1:1 LAMP [2×1 -> 4×3 · ANIM]", "ANGELJUMBO/LAVAT PORT · HALF-BLOCK · -g / -F (TAP)", LavatWidgetProvider.class,
+                    LavatWidgetProvider.render(this, 175, 72), 175, 72, CAT_MOTION, 1));
+            items.add(new PreviewItem("ASCIIQUARIUM [2×1 -> 4×3 · ANIM]", "FISH · BUBBLES · KELP · OCEAN / ABYSS / CORAL (TAP)", AsciiquariumWidgetProvider.class,
+                    AsciiquariumWidgetProvider.render(this, 175, 72), 175, 72, CAT_MOTION, 1));
+            items.add(new PreviewItem("PIPES.SH [2×1 -> 4×3 · ANIM]", "GLOWING PIPES · MULTI / ACCENT / DOUBLE (TAP)", PipesWidgetProvider.class,
+                    PipesWidgetProvider.render(this, 175, 72), 175, 72, CAT_MOTION, 1));
+            items.add(new PreviewItem("SL STEAM TRAIN [2×1 -> 4×3 · ANIM]", "UNIX SL · MONO EXP / LINUX FRT / NIGHT RUN (TAP)", SlTrainWidgetProvider.class,
+                    SlTrainWidgetProvider.render(this, 175, 72), 175, 72, CAT_MOTION, 1));
             items.add(new PreviewItem("WAVE // PERLIN 3D TERRAIN [4×2 · ANIM]", "HEIGHT MATRIX (.:-=+*#%@) · RIPPLES / SWELL (TAP)", RippleTerrainWidgetProvider.class,
                     RippleTerrainWidgetProvider.render(this, 320, 140), 320, 140, CAT_MOTION, 3));
             items.add(new PreviewItem("HOLIDAY GARLAND [4×1 · ANIM]", "CHASE / TWINKLE / PULSE · TAP TO CYCLE", XmasGarlandWidgetProvider.class,
@@ -751,7 +857,7 @@ public class MainActivity extends Activity {
                     SnowballWidgetProvider.render(this, 320, 140), 320, 140, CAT_XMAS, 3));
             items.add(new PreviewItem("TUI SYSTEM LOGS [4×2 · LIVE]", "DMESG -W / JOURNALCTL · BAT · NET · RAM", SystemLogsWidgetProvider.class,
                     SystemLogsWidgetProvider.render(this, 320, 142), 320, 142, CAT_SYSTEM, 3));
-            items.add(new PreviewItem("ASCII CODER PET [2×2 · ANIM]", "TYPES CODE WHEN ACTIVE · SLEEPS zZz <20% BAT", CoderPetWidgetProvider.class,
+            items.add(new PreviewItem("ASCII CODER PET [2×2 · ANIM]", "TYPES CODE · SIPS COFFEE · SLEEPS zZz <20% BAT", CoderPetWidgetProvider.class,
                     CoderPetWidgetProvider.render(this, 165, 165), 165, 165, CAT_PETS, 2));
             items.add(new PreviewItem("RETRO CRT TV // 90s-00s [2×2 · ANIM]", "LT-99 TUBE · STATIC / TEST / VHS / TXT / DVD (TAP)", RetroTvWidgetProvider.class,
                     RetroTvWidgetProvider.render(this, 165, 165), 165, 165, CAT_MOTION, 2));
@@ -839,10 +945,131 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 if (gen != galleryGeneration || isFinishing()) return;
                 cachedGalleryItems = items;
+                buildCategoryHub();
                 buildCategoryTabs();
                 applyGalleryFilter();
             });
         });
+    }
+
+    private void buildCategoryHub() {
+        if (catHubGrid == null) return;
+        catHubGrid.removeAllViews();
+
+        ThemePalette pal = ThemePalette.resolve(this);
+        int acc = pal.hasAccent ? pal.accent : 0xFFFAFAFA;
+
+        int[] counts = new int[CAT_LABELS.length];
+        counts[CAT_ALL] = cachedGalleryItems.size();
+        for (PreviewItem it : cachedGalleryItems) {
+            if (it.category >= 0 && it.category < counts.length) counts[it.category]++;
+        }
+
+        // 2-column minimalist grid of the 6 widget categories (CAT_STUDIO..CAT_INFO)
+        int[] cats = { CAT_STUDIO, CAT_SYSTEM, CAT_MOTION, CAT_PETS, CAT_XMAS, CAT_INFO };
+        for (int i = 0; i < cats.length; i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(8);
+            row.setLayoutParams(rlp);
+
+            row.addView(makeCategoryTile(cats[i], i + 1, counts[cats[i]], acc, true));
+            if (i + 1 < cats.length) {
+                row.addView(makeCategoryTile(cats[i + 1], i + 2, counts[cats[i + 1]], acc, false));
+            }
+            catHubGrid.addView(row);
+        }
+
+        // Compact full-width "ALL WIDGETS" row at bottom of grid
+        LinearLayout allRow = new LinearLayout(this);
+        allRow.setOrientation(LinearLayout.HORIZONTAL);
+        allRow.setGravity(Gravity.CENTER_VERTICAL);
+        allRow.setBackgroundResource(R.drawable.card_mono);
+        allRow.setPadding(dp(14), dp(13), dp(14), dp(13));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.bottomMargin = dp(2);
+        allRow.setLayoutParams(alp);
+
+        TextView tvAll = new TextView(this);
+        tvAll.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tvAll.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvAll.setTextSize(10.5f);
+        tvAll.setTextColor(0xFFE4E4E7);
+        tvAll.setText("ALL WIDGETS");
+        allRow.addView(tvAll);
+
+        TextView tvAllCnt = new TextView(this);
+        tvAllCnt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvAllCnt.setTextSize(10f);
+        tvAllCnt.setTextColor(acc);
+        String allTxt = cachedGalleryItems.isEmpty() ? "->" : ("[" + counts[CAT_ALL] + "] ->");
+        tvAllCnt.setText(allTxt);
+        allRow.addView(tvAllCnt);
+
+        allRow.setOnClickListener(v -> openCategory(CAT_ALL));
+        catHubGrid.addView(allRow);
+    }
+
+    private View makeCategoryTile(final int cat, int num, int count, int accColor, boolean leftCol) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setBackgroundResource(R.drawable.card_mono);
+        tile.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (leftCol) lp.rightMargin = dp(4);
+        else lp.leftMargin = dp(4);
+        tile.setLayoutParams(lp);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView tvNum = new TextView(this);
+        tvNum.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tvNum.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvNum.setTextSize(9.2f);
+        tvNum.setTextColor(0xFF71717A);
+        tvNum.setText(String.format(Locale.US, "%02d", num));
+        top.addView(tvNum);
+
+        TextView tvCnt = new TextView(this);
+        tvCnt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvCnt.setTextSize(9.4f);
+        tvCnt.setTextColor(accColor);
+        tvCnt.setText(cachedGalleryItems.isEmpty() ? "->" : ("[" + count + "] ->"));
+        top.addView(tvCnt);
+        tile.addView(top);
+
+        TextView tvName = new TextView(this);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = dp(12);
+        tvName.setLayoutParams(nlp);
+        tvName.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvName.setTextSize(11.6f);
+        tvName.setTextColor(0xFFFAFAFA);
+        tvName.setSingleLine(true);
+        tvName.setText(CAT_SHORT[cat]);
+        tile.addView(tvName);
+
+        TextView tvSub = new TextView(this);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(3);
+        tvSub.setLayoutParams(slp);
+        tvSub.setTypeface(Typeface.MONOSPACE);
+        tvSub.setTextSize(8.4f);
+        tvSub.setTextColor(0xFF71717A);
+        tvSub.setSingleLine(true);
+        tvSub.setText(CAT_SUBS[cat]);
+        tile.addView(tvSub);
+
+        tile.setOnClickListener(v -> openCategory(cat));
+        return tile;
     }
 
     private void buildCategoryTabs() {
@@ -863,21 +1090,17 @@ public class MainActivity extends Activity {
             boolean active = selectedCategory == cat;
             TextView pill = new TextView(this);
             pill.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            pill.setTextSize(9.2f);
-            String suffix = cachedGalleryItems.isEmpty() ? "" : (" [" + counts[i] + "]");
-            pill.setText(CAT_LABELS[i] + suffix);
-            pill.setPadding(dp(10), dp(7), dp(10), dp(7));
+            pill.setTextSize(8.8f);
+            String suffix = cachedGalleryItems.isEmpty() ? "" : (" " + counts[i]);
+            pill.setText(CAT_SHORT[i] + suffix);
+            pill.setPadding(dp(9), dp(6), dp(9), dp(6));
             pill.setBackgroundColor(active ? onBg : 0xFF141418);
             pill.setTextColor(active ? onFg : 0xFFA1A1AA);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(0, 0, dp(6), 0);
             pill.setLayoutParams(lp);
-            pill.setOnClickListener(v -> {
-                selectedCategory = cat;
-                buildCategoryTabs();
-                applyGalleryFilter();
-            });
+            pill.setOnClickListener(v -> openCategory(cat));
             rowCatTabs.addView(pill);
         }
     }
@@ -888,9 +1111,30 @@ public class MainActivity extends Activity {
                 ? etWidgetSearch.getText().toString().trim().toLowerCase(Locale.US)
                 : "";
 
+        boolean showHub = query.isEmpty() && !browsingCategory;
+        if (catHubContainer != null) {
+            catHubContainer.setVisibility(showHub ? View.VISIBLE : View.GONE);
+        }
+        if (catDetailContainer != null) {
+            catDetailContainer.setVisibility(showHub ? View.GONE : View.VISIBLE);
+        }
+
+        photoAsciiPreviewIv = null;
+        photoSlotRebuild = null;
+        cryptoMiniPreviewIv = null;
+        cryptoMiniSubTv = null;
+        galleryContainer.removeAllViews();
+
+        if (showHub) {
+            return;
+        }
+
+        boolean globalSearch = !query.isEmpty() && !browsingCategory;
+        int activeCat = globalSearch ? CAT_ALL : selectedCategory;
+
         List<PreviewItem> filtered = new ArrayList<>();
         for (PreviewItem it : cachedGalleryItems) {
-            if (selectedCategory != CAT_ALL && it.category != selectedCategory) continue;
+            if (activeCat != CAT_ALL && it.category != activeCat) continue;
             if (!query.isEmpty()) {
                 String hay = (it.title + " " + it.sub + " " + CAT_LABELS[it.category]).toLowerCase(Locale.US);
                 if (!hay.contains(query)) continue;
@@ -910,28 +1154,29 @@ public class MainActivity extends Activity {
         }
 
         if (tvGalleryHdr != null) {
-            tvGalleryHdr.setText("WIDGETS // " + filtered.size() + " OF " + cachedGalleryItems.size());
+            if (globalSearch) {
+                tvGalleryHdr.setText("SEARCH · " + filtered.size());
+            } else {
+                tvGalleryHdr.setText(CAT_SHORT[activeCat] + " · " + filtered.size());
+            }
         }
 
-        photoAsciiPreviewIv = null;
-        photoSlotRebuild = null;
-        cryptoMiniPreviewIv = null;
-        cryptoMiniSubTv = null;
-        galleryContainer.removeAllViews();
         if (filtered.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setTypeface(Typeface.MONOSPACE);
             empty.setTextSize(10.5f);
             empty.setTextColor(0xFF71717A);
             empty.setPadding(dp(4), dp(14), dp(4), dp(14));
-            empty.setText("// NO MATCHING WIDGETS FOR \"" + query + "\"");
+            empty.setText(cachedGalleryItems.isEmpty()
+                    ? "// LOADING PREVIEWS..."
+                    : ("// NO MATCHING WIDGETS FOR \"" + query + "\""));
             galleryContainer.addView(empty);
             return;
         }
 
         int lastCat = -1;
         for (PreviewItem it : filtered) {
-            if (gallerySortMode == SORT_CATEGORY && selectedCategory == CAT_ALL && it.category != lastCat) {
+            if (gallerySortMode == SORT_CATEGORY && activeCat == CAT_ALL && it.category != lastCat) {
                 lastCat = it.category;
                 addCategoryHeader(CAT_LABELS[lastCat]);
             }

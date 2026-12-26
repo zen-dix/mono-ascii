@@ -54,7 +54,11 @@ public final class WidgetUpdater {
         SnowballWidgetProvider.class,
         RippleTerrainWidgetProvider.class,
         CustomWidgetProvider.class,
-        PhotoAsciiWidgetProvider.class
+        PhotoAsciiWidgetProvider.class,
+        LavatWidgetProvider.class,
+        AsciiquariumWidgetProvider.class,
+        PipesWidgetProvider.class,
+        SlTrainWidgetProvider.class
     };
 
     public static void refreshAll(Context ctx, boolean forceNetwork) {
