@@ -93,10 +93,14 @@ public class CustomWidgetProvider extends BaseAsciiWidgetProvider {
         int accentCol = (spec.colorMode == CustomWidgetSpec.COLOR_MONO)
                 ? pal.inkPrimary
                 : (pal.hasAccent ? pal.accent : pal.inkPrimary);
+        int frameCol = spec.frameColor != 0
+                ? spec.frameColor
+                : (spec.colorMode == CustomWidgetSpec.COLOR_ACCENT ? accentCol : pal.border);
+        int headerCol = spec.frameColor != 0 ? spec.frameColor : accentCol;
 
         // Outer frame / custom border styles
         if (spec.showFrame) {
-            drawCustomBorder(sf, spec, accentCol);
+            drawCustomBorder(sf, spec, frameCol);
             if (!clean) {
                 String hdrLeft = (spec.title == null || spec.title.trim().isEmpty())
                         ? "CUSTOM // TUI"
@@ -105,13 +109,13 @@ public class CustomWidgetProvider extends BaseAsciiWidgetProvider {
                 if (frameIdx >= 0 && !hdrRight.isEmpty()) {
                     hdrRight = hdrRight + ((frameIdx & 1) == 0 ? " *" : " :");
                 }
-                Paint lp = AsciiDraw.pooledMonoPaint(0, 7.6f * s, accentCol, true, Paint.Align.LEFT);
+                Paint lp = AsciiDraw.pooledMonoPaint(0, 7.6f * s, headerCol, true, Paint.Align.LEFT);
                 c.drawText(hdrLeft, 13f * s, 17f * s, lp);
                 if (!hdrRight.isEmpty()) {
                     Paint rp = AsciiDraw.pooledMonoPaint(1, 7.3f * s, pal.inkMuted, false, Paint.Align.RIGHT);
                     c.drawText(AsciiDraw.ellipsize(hdrRight, 14), sf.w - 13f * s, 17f * s, rp);
                 }
-                Paint sep = AsciiDraw.strokePaint(pal.border, Math.max(1f, 0.7f * s));
+                Paint sep = AsciiDraw.strokePaint(frameCol, Math.max(1f, 0.7f * s));
                 c.drawLine(12f * s, 21f * s, sf.w - 12f * s, 21f * s, sep);
             }
         }
@@ -178,14 +182,11 @@ public class CustomWidgetProvider extends BaseAsciiWidgetProvider {
         return sf.bitmap;
     }
 
-    private static void drawCustomBorder(AsciiDraw.Surface sf, CustomWidgetSpec spec, int accentCol) {
+    private static void drawCustomBorder(AsciiDraw.Surface sf, CustomWidgetSpec spec, int borderCol) {
         if (spec.borderStyle == CustomWidgetSpec.BORDER_NONE) return;
         float s = sf.s;
         Canvas c = sf.canvas;
-        ThemePalette pal = sf.pal;
-        Paint p = AsciiDraw.strokePaint(
-                spec.colorMode == CustomWidgetSpec.COLOR_ACCENT ? accentCol : pal.border,
-                Math.max(1f, 0.95f * s));
+        Paint p = AsciiDraw.strokePaint(borderCol, Math.max(1f, 0.95f * s));
         RectF rect = new RectF(4f * s, 4f * s, sf.w - 4f * s, sf.h - 4f * s);
         if (spec.borderStyle == CustomWidgetSpec.BORDER_SHARP) {
             c.drawRect(rect, p);
@@ -211,12 +212,22 @@ public class CustomWidgetProvider extends BaseAsciiWidgetProvider {
         else if (CustomWidgetSpec.TYPE_DIVIDER.equals(t)) base = 0.45f;
         else if (CustomWidgetSpec.TYPE_DOTS.equals(t)) base = 0.55f;
         else if (CustomWidgetSpec.TYPE_BAR.equals(t)) base = 0.85f;
+        else if (CustomWidgetSpec.TYPE_ART.equals(t)) {
+            int rows = 1;
+            if (b.paramA != null && !b.paramA.trim().isEmpty()) {
+                String[] lines = b.paramA.split("\\r?\\n", -1);
+                rows = lines.length;
+                while (rows > 1 && lines[rows - 1].trim().isEmpty()) rows--;
+            }
+            base = 0.55f + 0.13f * Math.max(1, Math.min(10, rows));
+        }
         if (b.size == CustomWidgetSpec.SIZE_L) base *= 1.25f;
         else if (b.size == CustomWidgetSpec.SIZE_S) base *= 0.80f;
         return base;
     }
 
     private static int resolveTint(ThemePalette pal, CustomWidgetSpec spec, CustomWidgetSpec.Block b, int accentCol) {
+        if (b.color != 0) return b.color;
         if (spec.colorMode == CustomWidgetSpec.COLOR_MONO) {
             if (b.tint == CustomWidgetSpec.TINT_MUTED) return pal.inkMuted;
             if (b.tint == CustomWidgetSpec.TINT_SECONDARY) return pal.inkSecondary;
@@ -254,6 +265,15 @@ public class CustomWidgetProvider extends BaseAsciiWidgetProvider {
         int col = resolveTint(pal, spec, b, accentCol);
         float sizeScale = b.size == CustomWidgetSpec.SIZE_L ? 1.24f : (b.size == CustomWidgetSpec.SIZE_S ? 0.82f : 1.0f);
 
+        // Per-block inner padding (dp): shrink the render rect before drawing.
+        if (b.pad > 0) {
+            float pp = Math.min(b.pad, 16) * s;
+            x += pp;
+            y += pp;
+            w = Math.max(6f * s, w - 2f * pp);
+            h = Math.max(4f * s, h - 2f * pp);
+        }
+
         if (CustomWidgetSpec.TYPE_CLOCK.equals(b.type)) {
             Calendar now = Calendar.getInstance();
             String fmt = Prefs.isClock24h(ctx) ? "HH:mm" : "hh:mm";
@@ -281,8 +301,11 @@ public class CustomWidgetProvider extends BaseAsciiWidgetProvider {
                 Paint dp = AsciiDraw.pooledMonoPaint(1, Math.min(9.5f * s, h * 0.22f), pal.inkSecondary, false, toAlign(b.align));
                 c.drawText(dStr, alignX(b.align, x, w), y + h - 1f * s, dp);
             }
+        } else if (CustomWidgetSpec.TYPE_ART.equals(b.type)) {
+            renderArtBlock(c, b, x, y, w, h, col, s);
         } else if (CustomWidgetSpec.TYPE_TEXT.equals(b.type)) {
             String raw = (b.paramA == null || b.paramA.isEmpty()) ? "TEXT BLOCK" : b.paramA;
+            raw = expandTemplateTokens(ctx, raw);
             String[] lines = raw.split("\\n");
             int count = Math.min(lines.length, 3);
             float lineStep = h / Math.max(1, count);
@@ -582,6 +605,92 @@ public class CustomWidgetProvider extends BaseAsciiWidgetProvider {
                 c.drawCircle(x + (i + 0.5f) * step, cy, active ? r : r * 0.78f, dp);
             }
         }
+    }
+
+    /**
+     * Renders a fixed multi-line ASCII art block. The art is scaled to fit inside
+     * the block rect (both width and height) and clipped to it. {{ and }} escape braces.
+     */
+    private static void renderArtBlock(Canvas c, CustomWidgetSpec.Block b,
+                                       float x, float y, float w, float h, int col, float s) {
+        String raw = b.paramA == null ? "" : b.paramA;
+        if (raw.trim().isEmpty()) {
+            Paint ep = AsciiDraw.pooledMonoPaint(0, Math.min(9f * s, h * 0.5f), col, false, Paint.Align.CENTER);
+            c.drawText("[ ART ]", x + w * 0.5f, y + h * 0.62f, ep);
+            return;
+        }
+        String[] lines = raw.split("\\r?\\n", -1);
+        int lineCount = lines.length;
+        while (lineCount > 1 && lines[lineCount - 1].trim().isEmpty()) lineCount--;
+        int cols = 0;
+        for (int i = 0; i < lineCount; i++) cols = Math.max(cols, lines[i].length());
+        if (cols == 0) return;
+
+        float fsByH = h / (lineCount * 1.08f);
+        float fsByW = w / (cols * 0.62f);
+        float fs = Math.min(fsByH, fsByW);
+        float sizeFactor = b.size == CustomWidgetSpec.SIZE_L ? 1.15f
+                : (b.size == CustomWidgetSpec.SIZE_S ? 0.85f : 1.0f);
+        fs = Math.max(4.5f * s, Math.min(fs, 22f * s * sizeFactor));
+
+        Paint p = AsciiDraw.pooledMonoPaint(0, fs, col, false, Paint.Align.LEFT);
+        float lh = fs * 1.08f;
+        float charW = fs * 0.62f;
+        float artW = cols * charW;
+        float startX = b.align == CustomWidgetSpec.ALIGN_CENTER ? x + (w - artW) * 0.5f
+                : (b.align == CustomWidgetSpec.ALIGN_RIGHT ? x + w - artW : x);
+        float artH = lineCount * lh;
+        float startY = y + Math.max(0f, (h - artH) * 0.5f);
+        float baseY = startY + fs * 0.86f;
+
+        int save = c.save();
+        c.clipRect(x, y, x + w, y + h);
+        for (int i = 0; i < lineCount; i++) {
+            if (!lines[i].isEmpty()) {
+                c.drawText(lines[i], startX, baseY + i * lh, p);
+            }
+        }
+        c.restoreToCount(save);
+    }
+
+    /** Replaces {time} {date} {bat} {ram} {cpu} {disk} {temp} {city} {gh} {btc} tokens in TEXT blocks. */
+    private static String expandTemplateTokens(Context ctx, String raw) {
+        if (raw == null || raw.indexOf('{') < 0) return raw;
+        final String OPEN = "\u0001";
+        final String CLOSE = "\u0002";
+        String s = raw.replace("{{", OPEN).replace("}}", CLOSE);
+        if (s.indexOf('{') < 0) return s.replace(OPEN, "{").replace(CLOSE, "}");
+        Calendar now = Calendar.getInstance();
+        if (s.contains("{time}")) {
+            s = s.replace("{time}", new SimpleDateFormat("HH:mm", Locale.US).format(now.getTime()));
+        }
+        if (s.contains("{date}")) {
+            s = s.replace("{date}", new SimpleDateFormat("dd.MM", Locale.US).format(now.getTime()));
+        }
+        if (s.contains("{bat}")) s = s.replace("{bat}", sampleMetric(ctx, "BAT").valText);
+        if (s.contains("{ram}")) s = s.replace("{ram}", sampleMetric(ctx, "RAM").valText);
+        if (s.contains("{cpu}")) s = s.replace("{cpu}", sampleMetric(ctx, "CPU").valText);
+        if (s.contains("{disk}")) s = s.replace("{disk}", sampleMetric(ctx, "DISK").valText);
+        if (s.contains("{temp}") || s.contains("{city}")) {
+            NetClient.WeatherData wd = NetClient.loadWeather(ctx);
+            if (s.contains("{city}")) s = s.replace("{city}", wd.city);
+            if (s.contains("{temp}")) {
+                boolean useF = Prefs.isFahrenheit(ctx);
+                double tv = useF ? wd.tempC * 9.0 / 5.0 + 32.0 : wd.tempC;
+                long tr = Math.round(tv);
+                s = s.replace("{temp}", (tr > 0 ? "+" : "") + tr + (useF ? "°F" : "°C"));
+            }
+        }
+        if (s.contains("{gh}")) {
+            NetClient.GhData gh = NetClient.loadGithub(ctx);
+            s = s.replace("{gh}", gh.total + " CMT/" + gh.currentStreak + "D");
+        }
+        if (s.contains("{btc}")) {
+            NetClient.CryptoData cd = NetClient.loadCrypto(ctx);
+            NetClient.CoinQuote q = cd.quotes[Prefs.getCryptoCoin(ctx) % cd.quotes.length];
+            s = s.replace("{btc}", q.symbol + " " + CryptoRenderer.formatPrice(q));
+        }
+        return s.replace(OPEN, "{").replace(CLOSE, "}");
     }
 
     private static final class StatSample {

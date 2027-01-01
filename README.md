@@ -8,7 +8,7 @@
 |_|  |_|\___/|_| \_|\___/ / // /     /_/   \_\____/ \____|___|___|
 ```
 
-[![Download v2.9](https://img.shields.io/badge/Download-v2.9%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
+[![Download v3.0](https://img.shields.io/badge/Download-v3.0%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
 [![Releases](https://img.shields.io/badge/GitHub-Releases-18181B?style=for-the-badge&logo=github)](https://github.com/zen-dix/mono-ascii/releases)
 
 ![Widgets](https://img.shields.io/badge/Widgets-52-18181B?style=flat-square)
@@ -50,7 +50,11 @@ You don't have to stick to black & white — **all colors and custom layouts can
   - **Pipes.sh:** orthogonal twisting terminal pipes with fading trails and glowing heads (`MULTI` / `ACCENT` / `DOUBLE`).
   - **SL Steam Train:** classic Unix `sl` locomotive adding extra wagons (`[MONO]`, `[LINUX]`, `[ASCII]`) when widened and starry skies + headlight beam when stretched tall.
 - **Launcher Picker Groups (`[1 STUDIO]` .. `[6 INFO]`):** all **52 widgets** are prefixed by group (`[1 STUDIO]`, `[2 SYS]`, `[3 VFX]`, `[4 PET]`, `[5 XMAS]`, `[6 INFO]`) so OneUI, Pixel Launcher, HyperOS, and Nova cluster them cleanly in order and let you search by group name.
-- **Visual Widget Constructor (`+ OPEN CUSTOM WIDGET CONSTRUCTOR`):** build your own 1- or 2-column TUI widget (`Custom TUI Widget`) with live animated canvas preview (`4×2` / `2×2` / `4×3`), **6 quick templates**, editable blocks (`CLOCK`, `TEXT`, `BAR`, `CMATRIX`, `CAVA`, `WAVE`, `STARS`, `SPARK`, `WEATHER`, `GITHUB`, `CRYPTO`, `DIVIDER`, `DOTS`), and customizable borders (`ROUNDED`, `SHARP`, `DASHED`, `NONE`).
+- **Deep Custom Widget Editor (`+ OPEN CUSTOM WIDGET CONSTRUCTOR`):** build your own 1- or 2-column TUI widget (`Custom TUI Widget`) with live animated canvas preview (`4×2` / `2×2` / `4×3`), **7 quick templates** (including `ASCII ART`), editable blocks (`CLOCK`, `TEXT`, `ART`, `BAR`, `CMATRIX`, `CAVA`, `WAVE`, `STARS`, `SPARK`, `WEATHER`, `GITHUB`, `CRYPTO`, `DIVIDER`, `DOTS`), and customizable borders (`ROUNDED`, `SHARP`, `DASHED`, `NONE`).
+  - **Editor modes:** `VISUAL` block stack + inspector, `ART` grid canvas + raw text editor, and `JSON` schema v2 editor with `APPLY` / `FORMAT` / `COPY` / `PASTE` and strict validation errors.
+  - **Per-block styling:** custom `#RRGGBB` / `#AARRGGBB` colors, inner padding (`0 / 2 / 4 / 8 dp`), frame color, alignment, size, tint, width.
+  - **TEXT tokens:** `{time}`, `{date}`, `{bat}`, `{ram}`, `{cpu}`, `{disk}`, `{temp}`, `{city}`, `{gh}`, `{btc}` (`{{` / `}}` = literal braces) with quick-insert chips.
+  - **Workflow:** 4 profile slots `P1..P4` (long-press to rename), undo/redo (`40` steps, typing is coalesced), debounced autosave and draft restore across rotation.
 - **Photo & Video -> High-Detail ASCII Art (`4 Slots`):** import **photos or short videos** directly from your **Gallery** into 4 independent slots. Photos render crisp and clean with **no effects by default (`FX: NONE`)**, with an optional **Starry-Sky twinkle (`FX: STARS`)** toggle; videos extract **12 smooth frames** and play natively in **`1:1 Color`**, **`Mono`**, or **`Accent`** (`SCREEN_OFF` auto-pause). Tap the widget to cycle slots or corner to cycle color mode.
 - **Categorized & Sortable Widget Browser:** filter all **52 widgets** across **7 category tabs** (`ALL`, `STUDIO & MEDIA`, `SYSTEM & CLI`, `AUDIO & VFX`, `PETS & FUN`, `HOLIDAY`, `INFO & DAILY`), cycle sorting (`GROUPED`, `A-Z`, `SIZE`), or search live by name/feature.
 - **Material 3 Dynamic (`Android 12+`):** pick `M3 A1`, `M3 A2`, or `M3 A3` directly from your live wallpaper palette, auto-adapting to light/dark themes.
@@ -73,14 +77,35 @@ You don't have to stick to black & white — **all colors and custom layouts can
 
 ---
 
+## What's New in v3.0 — Deep Custom Widget Editor
+
+- **Schema v2 (`CustomWidgetSpec`):** backward-compatible with v1 stored widgets; adds top-level `frameColor`, per-block `color` and `pad`, the new `ART` block type, strict validation with readable error messages (`parseStrict`), and pretty-printed JSON output.
+- **New `ART` block:** ASCII art rendered inside the custom widget with scaling and clipping; supports up to `4096` characters and up to `8` blocks per widget.
+- **Three editor modes in `WidgetBuilderActivity`:**
+  - `VISUAL` — block stack with reorder/duplicate/remove and an inspector for width, alignment, size, tint, color, padding, and type-specific options.
+  - `ART` — grid canvas (`AsciiArtView`) with palette brush, touch drawing, row/column resize, clear, and a synchronized raw text editor.
+  - `JSON` — schema v2 editor with `APPLY`, `FORMAT`, `COPY`, `PASTE`, strict error reporting, and discard confirmation when leaving with unapplied edits.
+- **Undo / Redo:** up to `40` steps; typing bursts are coalesced while structural changes create immediate snapshots.
+- **Profiles `P1..P4`:** four independent custom widget slots with active profile tracking, long-press renaming, and automatic migration of the legacy `custom_widget_json` into slot 1.
+- **Autosave & state restore:** debounced autosave (`600 ms`), forced flush on pause/back/destroy, and draft/mode/history restoration across rotation.
+- **Template tokens for `TEXT` blocks:** `{time}`, `{date}`, `{bat}`, `{ram}`, `{cpu}`, `{disk}`, `{temp}`, `{city}`, `{gh}`, `{btc}` (with `{{` / `}}` escapes and quick-insert chips).
+- **Custom styling:** per-block `#RRGGBB` / `#AARRGGBB` colors, padding `0 / 2 / 4 / 8 dp`, custom frame color, alignment, size, tint, and width.
+- **Seventh preset:** `ASCII ART` quick template added to the constructor.
+- **Portable build:** `build.sh` now resolves JDK/SDK from `JAVA_HOME`, `ANDROID_HOME` / `ANDROID_SDK_ROOT`, or local `.tools/`; version is read from `AndroidManifest.xml`; signing and paths can be overridden with environment variables. `tools/setup-toolchain.sh` downloads a self-contained JDK 17 + Android SDK platform 35 + build-tools 35.0.0 into `.tools/` without root.
+
+---
+
 ## Install & Build
 
-- **Download APK:** [**mono-ascii-widgets-v2.9.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
+- **Download APK:** [**mono-ascii-widgets-v3.0.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
 - **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases on launch and opens a full-screen terminal updater when a newer release is available.
-- **Build from source:**
+- **Build from source** (Linux x86_64; downloads a self-contained JDK 17 + Android SDK 35 into `.tools/`, no root required):
 
 ```bash
-bash build.sh
+bash tools/setup-toolchain.sh   # one-time toolchain download
+bash build.sh                   # output: build/out/mono-ascii-widgets-v<version>.apk
 ```
+
+  Or use an existing toolchain: set `JAVA_HOME` and `ANDROID_HOME` / `ANDROID_SDK_ROOT` (platform 35 + build-tools with `aapt2`, `d8.jar`, `apksigner.jar`). Version is read from `AndroidManifest.xml`; override with `APP_VERSION_CODE` / `APP_VERSION_NAME`. Signing can be overridden with `MONO_KEYSTORE`, `MONO_KS_PASS`, `MONO_KEY_PASS`, `MONO_KEY_ALIAS`.
 
 > 100% Vibecoded · MIT License
