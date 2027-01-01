@@ -74,6 +74,100 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Mode switch + history controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btn_bld_mode_visual"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:background="@drawable/card_mono"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:text="VISUAL"
+            android:textColor="@color/mono_ink_secondary"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_bld_mode_art"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/card_mono"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:text="ART"
+            android:textColor="@color/mono_ink_secondary"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_bld_mode_json"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/card_mono"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:text="JSON"
+            android:textColor="@color/mono_ink_secondary"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_bld_undo"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/card_mono"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="UNDO"
+            android:textColor="@color/mono_ink_secondary"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_bld_redo"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/card_mono"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="REDO"
+            android:textColor="@color/mono_ink_secondary"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Profile slots P1..P4 (long-press to rename) -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/row_bld_profiles"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
     <!-- Sticky Live Preview Card -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -128,6 +222,13 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingBottom="10dp">
+
+            <!-- ==================== VISUAL MODE ==================== -->
+            <LinearLayout
+                android:id="@+id/col_bld_visual"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
             <!-- 01 // Presets -->
             <LinearLayout
@@ -222,6 +323,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:orientation="horizontal" />
+
+                <LinearLayout
+                    android:id="@+id/row_bld_framecolor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
             </LinearLayout>
 
             <!-- 03 // Block Stack -->
@@ -300,6 +409,244 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:orientation="vertical" />
+            </LinearLayout>
+            </LinearLayout>
+
+            <!-- ==================== ART MODE ==================== -->
+            <LinearLayout
+                android:id="@+id/col_bld_art"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/card_mono"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="05 // ASCII ART EDITOR"
+                        android:textColor="@color/mono_ink_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_bld_art_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="monospace"
+                        android:text="Select an ART block or create a new one."
+                        android:textColor="@color/mono_ink_muted"
+                        android:textSize="9.5sp" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/row_bld_art_blocks"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <com.mono.asciiwidgets.AsciiArtView
+                        android:id="@+id/art_bld_canvas"
+                        android:layout_width="match_parent"
+                        android:layout_height="190dp"
+                        android:layout_marginTop="8dp" />
+
+                    <LinearLayout
+                        android:id="@+id/row_bld_art_grid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="horizontal" />
+
+                    <TextView
+                        android:id="@+id/tv_bld_art_brush"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="monospace"
+                        android:text="BRUSH: #"
+                        android:textColor="@color/mono_ink_secondary"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/row_bld_art_palette"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:fontFamily="monospace"
+                        android:text="RAW TEXT (SYNCED WITH CANVAS)"
+                        android:textColor="@color/mono_ink_muted"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/et_bld_art_raw"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@color/mono_surface_elevated"
+                        android:fontFamily="monospace"
+                        android:gravity="top|start"
+                        android:hint="ASCII art lines..."
+                        android:inputType="textMultiLine|textNoSuggestions"
+                        android:maxLines="10"
+                        android:minLines="4"
+                        android:padding="10dp"
+                        android:textColor="@color/mono_ink"
+                        android:textColorHint="@color/mono_ink_muted"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ==================== JSON MODE ==================== -->
+            <LinearLayout
+                android:id="@+id/col_bld_json"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/card_mono"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="06 // DEEP JSON EDITOR (SCHEMA v2)"
+                        android:textColor="@color/mono_ink_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="monospace"
+                        android:text="Fields: title, rightTag, showFrame, borderStyle, colorMode, tapAction, frameColor, blocks[{type,width,align,size,tint,color,pad,paramA,paramB}]. TEXT tokens: {time} {date} {bat} {ram} {cpu} {disk} {temp} {city} {gh} {btc}; {{ }} = literal braces."
+                        android:textColor="@color/mono_ink_muted"
+                        android:textSize="9sp" />
+
+                    <EditText
+                        android:id="@+id/et_bld_json"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/mono_surface_elevated"
+                        android:fontFamily="monospace"
+                        android:gravity="top|start"
+                        android:hint="JSON spec..."
+                        android:inputType="textMultiLine|textNoSuggestions"
+                        android:maxLines="24"
+                        android:minLines="12"
+                        android:padding="10dp"
+                        android:textColor="@color/mono_ink"
+                        android:textColorHint="@color/mono_ink_muted"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:id="@+id/tv_bld_json_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="monospace"
+                        android:text="READY · PRESS APPLY TO VALIDATE"
+                        android:textColor="@color/mono_ink_muted"
+                        android:textSize="9.5sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btn_bld_json_apply"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_mono"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:text="APPLY"
+                            android:textColor="@color/mono_ink"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_bld_json_format"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/card_mono"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:text="FORMAT"
+                            android:textColor="@color/mono_ink_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_bld_json_copy"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/card_mono"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:text="COPY"
+                            android:textColor="@color/mono_ink_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_bld_json_paste"
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/card_mono"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:text="PASTE"
+                            android:textColor="@color/mono_ink_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

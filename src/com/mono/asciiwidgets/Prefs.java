@@ -729,12 +729,88 @@ public final class Prefs {
     public static int getRippleMode(Context ctx) { return Math.abs(sp(ctx).getInt("ripple_mode", 0)) % 3; }
     public static void setRippleMode(Context ctx, int m) { sp(ctx).edit().putInt("ripple_mode", Math.abs(m) % 3).apply(); }
 
-    // --- Custom Widget Constructor (v2.7) ---
-    public static String getCustomWidgetJson(Context ctx) {
-        return sp(ctx).getString("custom_widget_json", "");
+    // --- Custom Widget Constructor (v2.7) + Deep Editor profiles (v3) ---
+    public static final int CUSTOM_PROFILE_COUNT = 4;
+
+    private static int clampProfile(int slot) {
+        return Math.max(0, Math.min(CUSTOM_PROFILE_COUNT - 1, slot));
     }
+
+    public static int getCustomActiveProfile(Context ctx) {
+        return clampProfile(sp(ctx).getInt("custom_active_slot", 0));
+    }
+
+    public static void setCustomActiveProfile(Context ctx, int slot) {
+        sp(ctx).edit().putInt("custom_active_slot", clampProfile(slot)).apply();
+    }
+
+    public static String getCustomProfileJson(Context ctx, int slot) {
+        String s = sp(ctx).getString("custom_slot_json_" + clampProfile(slot), "");
+        return s == null ? "" : s;
+    }
+
+    /** Writes a profile slot; the active slot is mirrored into the legacy key used by the widget provider. */
+    public static void setCustomProfileJson(Context ctx, int slot, String json) {
+        int s = clampProfile(slot);
+        String val = json == null ? "" : json;
+        SharedPreferences.Editor e = sp(ctx).edit().putString("custom_slot_json_" + s, val);
+        if (s == getCustomActiveProfile(ctx)) {
+            e.putString("custom_widget_json", val);
+        }
+        e.apply();
+    }
+
+    public static String getCustomProfileName(Context ctx, int slot) {
+        String n = sp(ctx).getString("custom_slot_name_" + clampProfile(slot), null);
+        return (n == null || n.trim().isEmpty()) ? ("P" + (clampProfile(slot) + 1)) : n.trim();
+    }
+
+    public static void setCustomProfileName(Context ctx, int slot, String name) {
+        String clean = name == null ? "" : name.trim().toUpperCase(Locale.US);
+        if (clean.length() > 10) clean = clean.substring(0, 10);
+        SharedPreferences.Editor e = sp(ctx).edit();
+        if (clean.isEmpty()) {
+            e.remove("custom_slot_name_" + clampProfile(slot));
+        } else {
+            e.putString("custom_slot_name_" + clampProfile(slot), clean);
+        }
+        e.apply();
+    }
+
+    /** One-time migration of the legacy single custom widget JSON into profile slot 1. */
+    public static void ensureCustomProfiles(Context ctx) {
+        SharedPreferences p = sp(ctx);
+        boolean any = false;
+        for (int i = 0; i < CUSTOM_PROFILE_COUNT; i++) {
+            if (p.contains("custom_slot_json_" + i)) { any = true; break; }
+        }
+        if (any) return;
+        String legacy = p.getString("custom_widget_json", "");
+        if (legacy == null || legacy.trim().isEmpty()) {
+            legacy = CustomWidgetSpec.preset(0).toJson();
+        }
+        p.edit()
+                .putString("custom_slot_json_0", legacy)
+                .putInt("custom_active_slot", 0)
+                .apply();
+    }
+
+    public static String getCustomWidgetJson(Context ctx) {
+        SharedPreferences p = sp(ctx);
+        int active = clampProfile(p.getInt("custom_active_slot", 0));
+        String slotJson = p.getString("custom_slot_json_" + active, null);
+        if (slotJson != null && !slotJson.trim().isEmpty()) return slotJson;
+        String legacy = p.getString("custom_widget_json", "");
+        return legacy == null ? "" : legacy;
+    }
+
     public static void setCustomWidgetJson(Context ctx, String json) {
-        sp(ctx).edit().putString("custom_widget_json", json == null ? "" : json).apply();
+        String val = json == null ? "" : json;
+        int active = getCustomActiveProfile(ctx);
+        sp(ctx).edit()
+                .putString("custom_widget_json", val)
+                .putString("custom_slot_json_" + active, val)
+                .apply();
     }
 
     // --- Photo & Video -> ASCII Art Multi-Slot Widget (v2.8) ---
