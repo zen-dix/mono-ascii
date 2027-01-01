@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 
 public final class UpdateManager {
 
-    public static final String REPO = "zen-dix/mono-ascii";
+    public static final String REPO = "sajfullaevamir83-del/mono-ascii";
     private static final String RELEASES_API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     public static final String RELEASES_PAGE = "https://github.com/" + REPO + "/releases";
 

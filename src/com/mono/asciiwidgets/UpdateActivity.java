@@ -10,7 +10,7 @@ import java.util.Locale;
 
 /**
  * Full-screen terminal OTA update prompt displayed automatically when a newer
- * release exists on GitHub Releases (zen-dix/mono-ascii).
+ * release exists on GitHub Releases (sajfullaevamir83-del/mono-ascii).
  */
 public class UpdateActivity extends Activity {
 

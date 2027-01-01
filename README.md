@@ -8,8 +8,8 @@
 |_|  |_|\___/|_| \_|\___/ / // /     /_/   \_\____/ \____|___|___|
 ```
 
-[![Download v3.0](https://img.shields.io/badge/Download-v3.0%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/zen-dix/mono-ascii/releases/latest)
-[![Releases](https://img.shields.io/badge/GitHub-Releases-18181B?style=for-the-badge&logo=github)](https://github.com/zen-dix/mono-ascii/releases)
+[![Download v3.0](https://img.shields.io/badge/Download-v3.0%20APK-FAFAFA?style=for-the-badge&logo=android&logoColor=09090B)](https://github.com/sajfullaevamir83-del/mono-ascii/releases/latest)
+[![Releases](https://img.shields.io/badge/GitHub-Releases-18181B?style=for-the-badge&logo=github)](https://github.com/sajfullaevamir83-del/mono-ascii/releases)
 
 ![Widgets](https://img.shields.io/badge/Widgets-52-18181B?style=flat-square)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-18181B?style=flat-square)
@@ -97,8 +97,8 @@ You don't have to stick to black & white — **all colors and custom layouts can
 
 ## Install & Build
 
-- **Download APK:** [**mono-ascii-widgets-v3.0.apk**](https://github.com/zen-dix/mono-ascii/releases/latest) (`Android 8.0+`, `API 26–35`)
-- **Auto-Updates:** checks `zen-dix/mono-ascii` GitHub Releases on launch and opens a full-screen terminal updater when a newer release is available.
+- **Download APK:** [**mono-ascii-widgets-v3.0.apk**](https://github.com/sajfullaevamir83-del/mono-ascii/releases/download/v3.0/mono-ascii-widgets-v3.0.apk) (`Android 8.0+`, `API 26–35`)
+- **Auto-Updates:** checks `sajfullaevamir83-del/mono-ascii` GitHub Releases on launch and opens a full-screen terminal updater when a newer release is available.
 - **Build from source** (Linux x86_64; downloads a self-contained JDK 17 + Android SDK 35 into `.tools/`, no root required):
 
 ```bash
